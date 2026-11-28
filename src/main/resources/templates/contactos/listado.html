@@ -53,14 +53,15 @@
                             <td th:text="${contacto.telefonoContacto != null ? contacto.telefonoContacto : '—'}">Teléfono</td>
                             <td th:text="${contacto.correoContacto != null ? contacto.correoContacto : '—'}">Correo</td>
                             <td th:text="${contacto.nombreEstado}">ACTIVO</td>
-                            <td><a class="btn btn-sm btn-outline-secondary" th:href="@{/contactos/{id}/incidentes(id=${contacto.id})}">Ver relaciones</a></td>
-                            <td><div class="d-flex gap-2 align-items-center">
-                                <a class="action-btn edit" th:href="@{/contactos/editar/{id}(id=${contacto.id})}" title="Editar contacto"><i class="bi bi-pencil-square"></i></a>
+                            <td><div class="action-buttons"><a class="action-btn view" th:href="@{/contactos/{id}/incidentes(id=${contacto.id})}" title="Ver incidentes relacionados" aria-label="Ver incidentes relacionados"><i class="bi bi-eye"></i></a></div></td>
+                            <td><div class="action-buttons">
+                                <a class="action-btn view" th:href="@{/contactos/{id}(id=${contacto.id})}" title="Ver contacto" aria-label="Ver contacto"><i class="bi bi-eye"></i></a>
+                                <a class="action-btn edit" th:href="@{/contactos/editar/{id}(id=${contacto.id})}" title="Editar contacto" aria-label="Editar contacto"><i class="bi bi-pencil-square"></i></a>
                                 <form th:if="${contacto.nombreEstado == 'ACTIVO'}" th:action="@{/contactos/{id}/desactivar(id=${contacto.id})}" method="post" onsubmit="return confirm('¿Desactivar este contacto?');">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">Desactivar</button>
+                                    <button type="submit" class="action-btn delete" title="Desactivar contacto" aria-label="Desactivar contacto"><i class="bi bi-archive"></i></button>
                                 </form>
                                 <form th:unless="${contacto.nombreEstado == 'ACTIVO'}" th:action="@{/contactos/{id}/reactivar(id=${contacto.id})}" method="post" onsubmit="return confirm('¿Reactivar este contacto?');">
-                                    <button type="submit" class="btn btn-sm btn-outline-success">Reactivar</button>
+                                    <button type="submit" class="action-btn reactivate" title="Reactivar contacto" aria-label="Reactivar contacto"><i class="bi bi-arrow-counterclockwise"></i></button>
                                 </form>
                             </div></td>
                         </tr>

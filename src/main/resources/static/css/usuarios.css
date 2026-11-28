@@ -706,12 +706,21 @@ textarea {
 
 .action-buttons {
     display: flex;
+    align-items: center;
     gap: 6px;
 }
 
+.action-buttons form {
+    margin: 0;
+}
+
 .action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     width: 31px;
     height: 31px;
+    padding: 0;
     border: 1px solid var(--border);
     border-radius: 7px;
     background: white;

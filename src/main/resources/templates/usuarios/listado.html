@@ -30,7 +30,7 @@
                         <td th:text="${usuario.fechaModificacion != null ? #temporals.format(usuario.fechaModificacion.atZone(T(java.time.ZoneId).of('America/Costa_Rica')), 'dd/MM/yyyy HH:mm') : '—'}">—</td>
                         <td th:text="${usuario.tipoUsuarioNombre}">CLIENTE</td>
                         <td th:text="${usuario.estadoNombre}">ACTIVO</td>
-                        <td><a class="action-btn edit" title="Editar usuario" th:href="@{/usuarios/modificar/{id}(id=${usuario.id})}"><i class="bi bi-pencil-square"></i></a></td>
+                        <td><div class="action-buttons"><a class="action-btn edit" title="Editar usuario" aria-label="Editar usuario" th:href="@{/usuarios/modificar/{id}(id=${usuario.id})}"><i class="bi bi-pencil-square"></i></a></div></td>
                     </tr>
                     <tr th:if="${#lists.isEmpty(usuarios)}"><td colspan="8" class="text-center">No hay usuarios registrados.</td></tr></tbody>
                 </table></div>

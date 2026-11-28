@@ -54,6 +54,17 @@ public class ContactoController {
         return "contactos/formulario";
     }
 
+    @GetMapping("/{id}")
+    public String ver(@PathVariable Long id, Model model, RedirectAttributes mensajes) {
+        var contacto = servicio.buscar(id);
+        if (contacto.isEmpty()) {
+            mensajes.addFlashAttribute("mensajeError", "Contacto no encontrado.");
+            return "redirect:/contactos";
+        }
+        model.addAttribute("contacto", contacto.get());
+        return "contactos/detalle";
+    }
+
     @PostMapping("/guardar")
     public String guardar(@Valid @ModelAttribute("contactoForm") Contacto contacto,
                           BindingResult errores, Model model, RedirectAttributes mensajes) {
