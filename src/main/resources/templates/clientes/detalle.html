@@ -12,7 +12,7 @@
     <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
     <div class="main-content">
-        <header class="topbar"><div class="topbar-left"><button type="button" class="menu-button" id="menuButton"><i class="bi bi-list"></i></button><div><h2>Detalle del cliente</h2><span>Informaci&oacute;n y relaciones registradas</span></div></div></header>
+        <header class="topbar"><div class="topbar-left"><button type="button" class="menu-button" id="menuButton"><i class="bi bi-list"></i></button><div><h2>Detalle del cliente</h2><span>Informaci&oacute;n y relaciones registradas</span></div></div><div th:replace="~{fragments/perfil-topbar :: perfil}"></div></header>
         <main class="page-content client-readonly">
             <section class="page-heading">
                 <div><span class="section-label">GESTI&Oacute;N DEL SISTEMA</span><h2 th:text="${cliente.nombre + ' ' + cliente.primerApellido}">Cliente</h2><p>Consulte todos los datos registrados del cliente.</p></div>

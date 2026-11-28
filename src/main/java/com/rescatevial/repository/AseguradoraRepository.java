@@ -23,7 +23,9 @@ public class AseguradoraRepository {
     }
 
     private SimpleJdbcCall procedimiento(String nombre) {
-        return new SimpleJdbcCall(jdbc).withProcedureName(nombre)
+        return new SimpleJdbcCall(jdbc)
+                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                .withProcedureName(nombre)
                 .withoutProcedureColumnMetaDataAccess();
     }
 
@@ -53,9 +55,7 @@ public class AseguradoraRepository {
     }
 
     public void insertar(Aseguradora a) {
-        new SimpleJdbcCall(jdbc)
-                .withCatalogName("FIDE_SEGUROS_PCK")
-                .withProcedureName("FIDE_INSERTAR_ASEGURADORA_SP")
+        procedimiento("FIDE_INSERTAR_ASEGURADORAS_SP")
                 .withoutProcedureColumnMetaDataAccess()
                 .declareParameters(
                         new SqlParameter("P_NOMBRE_ASEGURADORA", Types.VARCHAR),
@@ -72,7 +72,7 @@ public class AseguradoraRepository {
     }
 
     public void actualizar(Aseguradora a) {
-        procedimiento("FIDE_ACTUALIZAR_ASEGURADORA_SP")
+        procedimiento("FIDE_ACTUALIZAR_ASEGURADORAS_SP")
                 .declareParameters(
                         new SqlParameter("P_ID_ASEGURADORA", Types.NUMERIC),
                         new SqlParameter("P_NOMBRE_ASEGURADORA", Types.VARCHAR),
@@ -90,7 +90,7 @@ public class AseguradoraRepository {
     }
 
     public void desactivar(Long id) {
-        procedimiento("FIDE_DESACTIVAR_ASEGURADORA_SP")
+        procedimiento("FIDE_DESACTIVAR_ASEGURADORAS_SP")
                 .declareParameters(new SqlParameter("P_ID_ASEGURADORA", Types.NUMERIC))
                 .execute(new MapSqlParameterSource("P_ID_ASEGURADORA", id));
     }

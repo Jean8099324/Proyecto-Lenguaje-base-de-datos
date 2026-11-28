@@ -12,7 +12,7 @@
     <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
     <div class="main-content">
-        <header class="topbar"><div class="topbar-left"><button type="button" class="menu-button" id="menuButton" aria-label="Abrir menú"><i class="bi bi-list"></i></button><div><h2>Aseguradoras</h2><span>Gestión de seguros</span></div></div><form th:action="@{/logout}" method="post"><button type="submit" class="topbar-action" aria-label="Cerrar sesión"><i class="bi bi-box-arrow-right"></i></button></form></header>
+        <header class="topbar"><div class="topbar-left"><button type="button" class="menu-button" id="menuButton" aria-label="Abrir menú"><i class="bi bi-list"></i></button><div><h2>Aseguradoras</h2><span>Gestión de seguros</span></div></div><div th:replace="~{fragments/perfil-topbar :: perfil}"></div></header>
         <main class="page-content">
             <section class="page-heading"><div><span class="section-label">GESTIÓN DE SEGUROS</span><h2>Aseguradoras</h2><p>Administre las compañías aseguradoras asociadas a Rescate Vial CR.</p></div><div class="taller-actions"><a class="btn-secondary-custom" th:href="@{/polizas}"><i class="bi bi-shield-check"></i> Ver pólizas</a><a class="btn-primary-custom" th:href="@{/aseguradoras/nuevo}"><i class="bi bi-plus-lg"></i> Agregar aseguradora</a></div></section>
             <div th:if="${mensajeExito}" class="alert alert-success" role="status" th:text="${mensajeExito}"></div>

@@ -12,7 +12,7 @@
     <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
     <div class="main-content">
-        <header class="topbar"><div class="topbar-left"><button type="button" class="menu-button" id="menuButton" aria-label="Abrir menú"><i class="bi bi-list"></i></button><div><h2>Talleres</h2><span>Sucursales y destinos de reparación</span></div></div><form th:action="@{/logout}" method="post"><button type="submit" class="topbar-action" aria-label="Cerrar sesión"><i class="bi bi-box-arrow-right"></i></button></form></header>
+        <header class="topbar"><div class="topbar-left"><button type="button" class="menu-button" id="menuButton" aria-label="Abrir menú"><i class="bi bi-list"></i></button><div><h2>Talleres</h2><span>Sucursales y destinos de reparación</span></div></div><div th:replace="~{fragments/perfil-topbar :: perfil}"></div></header>
         <main class="page-content">
             <section class="page-heading"><div><span class="section-label">GESTIÓN DE SUCURSALES</span><h2>Talleres</h2><p>Administre las sucursales donde se atienden los vehículos.</p></div><a class="btn-primary-custom" th:href="@{/talleres/nuevo}"><i class="bi bi-plus-lg"></i> Agregar taller</a></section>
             <div th:if="${mensajeExito}" class="alert alert-success" role="status" th:text="${mensajeExito}"></div>
