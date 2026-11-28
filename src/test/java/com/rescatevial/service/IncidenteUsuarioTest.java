@@ -22,7 +22,7 @@ class IncidenteUsuarioTest {
     }
     @Test void guardaClienteSeleccionadoAlEditar() {
         IncidenteRepository repo = mock(IncidenteRepository.class);
-        IncidenteService servicio = new IncidenteService(repo, mock(EstadoService.class), mock(VehiculoService.class), mock(ClienteService.class));
+        IncidenteService servicio = new IncidenteService(repo, mock(EstadoService.class), mock(VehiculoService.class), mock(ClienteService.class), mock(TallerService.class));
         Incidente original = new Incidente(); original.setIdUsuario(7L);
         when(repo.findById(1L)).thenReturn(Optional.of(original));
         Incidente i = new Incidente(); i.setId(1L); i.setIdCliente(8L);
@@ -31,7 +31,7 @@ class IncidenteUsuarioTest {
     }
     @Test void permiteCrearIncidenteSinUsuario() {
         IncidenteRepository repo = mock(IncidenteRepository.class);
-        IncidenteService servicio = new IncidenteService(repo, mock(EstadoService.class), mock(VehiculoService.class), mock(ClienteService.class));
+        IncidenteService servicio = new IncidenteService(repo, mock(EstadoService.class), mock(VehiculoService.class), mock(ClienteService.class), mock(TallerService.class));
         Incidente incidente = new Incidente();
         incidente.setIdVehiculo(1L);
         servicio.guardar(incidente);

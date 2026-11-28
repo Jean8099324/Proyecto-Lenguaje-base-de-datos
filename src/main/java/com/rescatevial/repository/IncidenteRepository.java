@@ -61,6 +61,7 @@ public class IncidenteRepository {
     private static Incidente mapIncidenteListado(java.sql.ResultSet rs) throws java.sql.SQLException {
         Incidente incident = new Incidente();
         incident.setId(rs.getLong("ID_INCIDENTE"));
+        incident.setNombreTaller(rs.getString("NOMBRE_TALLER"));
         incident.setPlacaVehiculo(rs.getString("PLACA"));
         incident.setVehiculoEtiqueta(rs.getString("PLACA"));
         incident.setFechaReporte(rs.getDate("FECHA_REPORTE") == null
@@ -118,7 +119,8 @@ public class IncidenteRepository {
                         new SqlOutParameter("P_RESULTADO", Types.REF_CURSOR,
                                 (rs, row) -> mapIncidente(rs)));
         Map<String, Object> result = call.execute(new MapSqlParameterSource("P_ID_INCIDENTE", id));
-        return IncidenteRepository.<Incidente>cursor(result).stream().findFirst();
+        var incidente = IncidenteRepository.<Incidente>cursor(result).stream().findFirst();
+        return incidente;
     }
 
     public boolean existsActiveIncidentForVehicle(Long vehicleId, Long excludedIncidentId) {
@@ -616,6 +618,7 @@ public class IncidenteRepository {
                 new SqlParameter("P_ID_PRIORIDAD", Types.NUMERIC),
                 new SqlParameter("P_ID_ESTADO", Types.NUMERIC),
                 new SqlParameter("P_ID_USUARIO", Types.NUMERIC),
+                new SqlParameter("P_ID_TALLER", Types.NUMERIC),
                 new SqlParameter("P_FECHA_CIERRE", Types.DATE),
                 new SqlParameter("P_HORA_CIERRE", Types.VARCHAR)
         };
@@ -628,6 +631,7 @@ public class IncidenteRepository {
                 new SqlParameter("P_ID_PRIORIDAD", Types.NUMERIC),
                 new SqlParameter("P_ID_ESTADO", Types.NUMERIC),
                 new SqlParameter("P_ID_USUARIO", Types.NUMERIC),
+                new SqlParameter("P_ID_TALLER", Types.NUMERIC),
                 new SqlParameter("P_FECHA_CIERRE", Types.DATE),
                 new SqlParameter("P_HORA_CIERRE", Types.VARCHAR),
                 new SqlOutParameter("P_ID_INCIDENTE", Types.NUMERIC)
@@ -646,7 +650,8 @@ public class IncidenteRepository {
                 .addValue("P_ID_ESTADO", i.getIdEstado(), Types.NUMERIC)
                 .addValue("P_ID_USUARIO", i.getIdUsuario(), Types.NUMERIC)
                 .addValue("P_FECHA_CIERRE", sqlDate(i.getFechaCierre()), Types.DATE)
-                .addValue("P_HORA_CIERRE", i.getHoraCierre(), Types.VARCHAR);
+                .addValue("P_HORA_CIERRE", i.getHoraCierre(), Types.VARCHAR)
+                .addValue("P_ID_TALLER", i.getIdTaller(), Types.NUMERIC);
     }
 
     private static Date sqlDate(java.time.LocalDate value) {
@@ -670,6 +675,8 @@ public class IncidenteRepository {
         i.setIdTipoIncidente(rs.getLong("ID_TIPO_INCIDENTE"));
         i.setIdPrioridad(rs.getLong("ID_PRIORIDAD"));
         i.setIdEstado(rs.getLong("ID_ESTADO"));
+        Number tallerId = (Number) rs.getObject("ID_TALLER");
+        i.setIdTaller(tallerId == null ? null : tallerId.longValue());
         i.setFechaCierre(rs.getDate("FECHA_CIERRE") == null ? null : rs.getDate("FECHA_CIERRE").toLocalDate());
         i.setHoraCierre(rs.getString("HORA_CIERRE"));
         return i;

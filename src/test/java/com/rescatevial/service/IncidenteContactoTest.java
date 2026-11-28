@@ -7,7 +7,7 @@ import static org.mockito.Mockito.*;
 import static org.junit.jupiter.api.Assertions.*;
 class IncidenteContactoTest {
     private final IncidenteRepository repo = mock(IncidenteRepository.class);
-    private final IncidenteService service = new IncidenteService(repo, mock(EstadoService.class), mock(VehiculoService.class), mock(ClienteService.class));
+    private final IncidenteService service = new IncidenteService(repo, mock(EstadoService.class), mock(VehiculoService.class), mock(ClienteService.class), mock(TallerService.class));
     @Test void creaContactoParaIncidenteSinAsociacion() {
         when(repo.findContactsByIncident(1L)).thenReturn(List.of());
         Incidente i = new Incidente(); i.setId(1L); i.setNombreContactoIncidente("Sofia");

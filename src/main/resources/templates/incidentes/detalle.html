@@ -32,7 +32,13 @@
                     <button type="submit" class="btn-primary-custom">Asociar cliente al vehículo</button>
                   </form>
                 </details>
-                <section class="detail-section incident-contact-section">
+                <section class="detail-section"><h3><i class="bi bi-tools"></i> Taller de destino</h3>
+<p th:if="${tallerDestino == null}">Sin taller asignado.</p>
+<div th:if="${tallerDestino != null}"><strong th:text="${tallerDestino.nombreTaller}"></strong>
+<span th:if="${!tallerDestino.activo}"> (inactivo)</span>
+<p th:text="${tallerDestino.ubicacion}"></p><p th:text="${tallerDestino.otrasSenas}"></p>
+<p th:text="${tallerDestino.horarioTaller}"></p></div></section>
+<section class="detail-section incident-contact-section">
                     <h3><i class="bi bi-person-lines-fill"></i> Cliente y contacto</h3>
                     <div class="incident-contact-panel">
                         <div class="incident-contact-row">

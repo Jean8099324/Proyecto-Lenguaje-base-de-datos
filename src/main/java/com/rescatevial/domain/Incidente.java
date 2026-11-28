@@ -11,6 +11,8 @@ public class Incidente implements Serializable {
     private static final long serialVersionUID = 1L;
 
     private Long id;
+    private Long idTaller;
+    private String nombreTaller;
     private Long idUsuario;
     @NotNull private Long idVehiculo;
     @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE)

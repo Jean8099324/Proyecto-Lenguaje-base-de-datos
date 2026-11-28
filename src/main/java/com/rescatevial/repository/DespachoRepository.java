@@ -111,7 +111,8 @@ public class DespachoRepository {
                         .addValue("P_ID_ESTADO", estadoAsignado)
                         .addValue("P_ID_USUARIO", incident.get("ID_USUARIO"))
                         .addValue("P_FECHA_CIERRE", incident.get("FECHA_CIERRE"), Types.DATE)
-                        .addValue("P_HORA_CIERRE", incident.get("HORA_CIERRE"), Types.VARCHAR),
+                        .addValue("P_HORA_CIERRE", incident.get("HORA_CIERRE"), Types.VARCHAR)
+                        .addValue("P_ID_TALLER", incident.get("ID_TALLER"), Types.NUMERIC),
                 new SqlParameter("P_ID_INCIDENTE", Types.NUMERIC),
                 new SqlParameter("P_ID_VEHICULO", Types.NUMERIC),
                 new SqlParameter("P_FECHA_REPORTE", Types.DATE),
@@ -121,6 +122,7 @@ public class DespachoRepository {
                 new SqlParameter("P_ID_PRIORIDAD", Types.NUMERIC),
                 new SqlParameter("P_ID_ESTADO", Types.NUMERIC),
                 new SqlParameter("P_ID_USUARIO", Types.NUMERIC),
+                new SqlParameter("P_ID_TALLER", Types.NUMERIC),
                 new SqlParameter("P_FECHA_CIERRE", Types.DATE),
                 new SqlParameter("P_HORA_CIERRE", Types.VARCHAR));
 

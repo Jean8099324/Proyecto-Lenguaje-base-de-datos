@@ -43,6 +43,7 @@ public class SecurityConfig {
                 .requestMatchers("/contactos/**").hasRole("ADMIN")
                 .requestMatchers("/datos-contacto/**").hasRole("ADMIN")
                 .requestMatchers("/configuracion/**").hasRole("ADMIN")
+                .requestMatchers("/talleres", "/talleres/**").hasRole("ADMIN")
                 .requestMatchers("/dashboard",
                         "/incidentes/**",
                         "/despacho/**",

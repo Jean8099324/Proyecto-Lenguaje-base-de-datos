@@ -21,12 +21,14 @@ public class IncidenteService {
     private final EstadoService estadoService;
     private final VehiculoService vehiculoService;
     private final ClienteService clienteService;
+    private final TallerService tallerService;
 
-    public IncidenteService(IncidenteRepository repository, EstadoService estadoService, VehiculoService vehiculoService, ClienteService clienteService) {
+    public IncidenteService(IncidenteRepository repository, EstadoService estadoService, VehiculoService vehiculoService, ClienteService clienteService, TallerService tallerService) {
         this.repository = repository;
         this.estadoService = estadoService;
         this.vehiculoService = vehiculoService;
         this.clienteService = clienteService;
+        this.tallerService = tallerService;
     }
 
     @Transactional(readOnly = true)
@@ -145,8 +147,12 @@ public class IncidenteService {
         });
     }
     @Transactional public void guardar(Incidente incidente) {
+        Long tallerActual = null;
         if (incidente.getId() != null) {
+            tallerActual = repository.findById(incidente.getId())
+                    .orElseThrow(() -> new IllegalArgumentException("El incidente no existe.")).getIdTaller();
         }
+        tallerService.validarAsignacion(incidente.getIdTaller(), tallerActual);
         // ID_USUARIO representa el cliente opcional vinculado al incidente.
         incidente.setIdUsuario(incidente.getIdCliente());
         if (repository.existsActiveIncidentForVehicle(incidente.getIdVehiculo(), incidente.getId())) {
@@ -167,6 +173,10 @@ public class IncidenteService {
         repository.insertReporter(datos);
     }
     @Transactional public void desactivar(Long id) { repository.deactivate(id); }
+    public List<com.rescatevial.domain.Taller> talleres(Long actual) { return tallerService.disponibles(actual); }
+    public Optional<com.rescatevial.domain.Taller> taller(Long id) {
+        return id == null ? Optional.empty() : tallerService.buscar(id);
+    }
     @Transactional(readOnly = true) public List<ContactoIncidente> contactos(Long id) { return repository.findContactsByIncident(id); }
     @Transactional(readOnly = true) public Optional<VehiculoDetalleIncidente> vehiculoDetalle(Long id) { return repository.findVehicleDetail(id); }
     @Transactional(readOnly = true) public Optional<String> nombrePropietarioVehiculo(Long id) { return repository.findVehicleOwnerName(id); }

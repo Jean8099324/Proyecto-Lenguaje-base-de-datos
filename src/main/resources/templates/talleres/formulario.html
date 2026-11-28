@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Rescate Vial CR | Guardar taller</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="/css/usuarios.css" rel="stylesheet"><link href="/css/talleres.css" rel="stylesheet">
+</head>
+<body>
+<div class="app-layout">
+    <aside th:replace="~{fragments/sidebar :: sidebar}"></aside><div class="sidebar-overlay" id="sidebarOverlay"></div>
+    <div class="main-content">
+        <header class="topbar"><div class="topbar-left"><button type="button" class="menu-button" id="menuButton" aria-label="Abrir menú"><i class="bi bi-list"></i></button><div><h2>Talleres</h2><span>Datos de la sucursal</span></div></div></header>
+        <main class="page-content">
+            <section class="page-heading"><div><span class="section-label">GESTIÓN DE SUCURSALES</span><h2 th:text="${taller.id == null ? 'Agregar taller' : 'Editar taller'}"></h2><p>Registre la ubicación y el horario de atención.</p></div><a href="/talleres" class="btn-secondary-custom"><i class="bi bi-arrow-left"></i> Volver</a></section>
+            <div th:if="${mensajeError}" class="alert alert-danger" role="alert" th:text="${mensajeError}"></div>
+            <section class="content-card taller-form">
+                <form th:action="@{/talleres/guardar}" th:object="${taller}" method="post">
+                    <input type="hidden" th:field="*{id}">
+                    <div th:if="${#fields.hasErrors('*')}" class="alert alert-danger" role="alert"><p>Revise los campos del formulario.</p><ul><li th:each="error : ${#fields.errors('*')}" th:text="${error}"></li></ul></div>
+                    <p class="required-fields-note">Los campos con * son obligatorios.</p>
+                    <div class="form-grid">
+                        <div class="form-group-custom"><label for="nombreTaller">Nombre del taller *</label><input th:field="*{nombreTaller}" maxlength="100" required placeholder="Ej. Taller Central"></div>
+                        <div class="form-group-custom"><label for="horarioTaller">Horario de atención</label><input th:field="*{horarioTaller}" maxlength="100" placeholder="Ej. Lunes a sábado, 8:00 a. m. a 5:00 p. m."></div>
+                        <div class="form-group-custom"><label for="idProvincia">Provincia *</label><select th:field="*{idProvincia}" required><option value="">Seleccione provincia</option><option th:each="p : ${provincias}" th:value="${p.id}" th:text="${p.etiqueta}"></option></select></div>
+                        <div class="form-group-custom"><label for="idCanton">Cantón *</label><select th:field="*{idCanton}" required><option value="">Seleccione cantón</option><option th:each="c : ${cantones}" th:value="${c.id}" th:text="${c.etiqueta}" th:attr="data-padre=${c.relacionId}"></option></select></div>
+                        <div class="form-group-custom"><label for="idDistrito">Distrito *</label><select th:field="*{idDistrito}" required><option value="">Seleccione distrito</option><option th:each="d : ${distritos}" th:value="${d.id}" th:text="${d.etiqueta}" th:attr="data-padre=${d.relacionId}"></option></select></div>
+                        <div class="form-group-custom"><label for="idEstado">Estado *</label><select th:field="*{idEstado}" required><option value="1">Activo</option><option value="2">Inactivo</option></select></div>
+                        <div class="form-group-custom full-width"><label for="otrasSenas">Otras señas</label><textarea th:field="*{otrasSenas}" maxlength="200" rows="3" placeholder="Calles, edificio o puntos de referencia"></textarea></div>
+                    </div>
+                    <p class="taller-help">Los talleres inactivos conservan sus incidentes, pero no reciben nuevas asignaciones.</p>
+                    <div class="taller-actions"><a href="/talleres" class="btn-secondary-custom">Cancelar</a><button type="submit" class="btn-primary-custom"><i class="bi bi-check-lg"></i> Guardar taller</button></div>
+                </form>
+            </section>
+        </main>
+    </div>
+</div>
+<script src="/js/sidebar.js"></script><script src="/js/talleres.js"></script>
+</body></html>

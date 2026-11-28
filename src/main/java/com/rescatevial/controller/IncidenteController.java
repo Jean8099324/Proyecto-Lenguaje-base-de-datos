@@ -139,6 +139,7 @@ public class IncidenteController {
             return "redirect:/incidentes/listado";
         }
         model.addAttribute("incidente", incidente);
+        model.addAttribute("tallerDestino", incidenteService.taller(incidente.getIdTaller()).orElse(null));
         model.addAttribute("contactos", incidenteService.contactos(id));
         var vehiculo = incidenteService.vehiculoDetalle(incidente.getIdVehiculo()).orElse(null);
         model.addAttribute("vehiculo", vehiculo);
@@ -356,6 +357,7 @@ public class IncidenteController {
     }
 
     private void catalogosVacios(Model model) {
+        model.addAttribute("talleres", incidenteService.talleres(null));
         model.addAttribute("vehiculos", java.util.List.of());
         model.addAttribute("tiposIncidente", java.util.List.of());
         model.addAttribute("prioridades", java.util.List.of());
@@ -371,6 +373,8 @@ public class IncidenteController {
     }
 
     private void catalogos(Model model, Long incidentId) {
+        Incidente formulario = (Incidente) model.getAttribute("incidenteForm");
+        model.addAttribute("talleres", incidenteService.talleres(formulario == null ? null : formulario.getIdTaller()));
         model.addAttribute("vehiculos", incidentId == null
                 ? incidenteService.vehiculos() : incidenteService.vehiculos(incidentId));
         model.addAttribute("tiposIncidente", incidenteService.tipos());

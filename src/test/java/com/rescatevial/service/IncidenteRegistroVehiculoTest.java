@@ -34,7 +34,7 @@ class IncidenteRegistroVehiculoTest {
         var repository = mock(IncidenteRepository.class);
         var clientes = mock(ClienteService.class);
         var service = new IncidenteService(repository, mock(EstadoService.class),
-                mock(VehiculoService.class), clientes);
+                mock(VehiculoService.class), clientes, mock(TallerService.class));
         var form = new VehiculoIncidenteForm();
         form.setPlaca("902754");
         form.setIdMarca(1L);

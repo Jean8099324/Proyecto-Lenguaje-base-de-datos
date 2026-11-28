@@ -102,7 +102,7 @@ class PortalClienteServiceTest {
         Incidente propio=new Incidente();propio.setIdUsuario(8L);
         Incidente ajeno=new Incidente();ajeno.setIdUsuario(99L);
         when(repo.findAll()).thenReturn(List.of(propio,ajeno));
-        var service=new IncidenteService(repo,estados,vehiculos,mock(ClienteService.class));
+        var service=new IncidenteService(repo,estados,vehiculos,mock(ClienteService.class), mock(TallerService.class));
         assertEquals(List.of(propio),service.listarPorCliente(8L));
         VehiculoRepository vr=mock(VehiculoRepository.class);
         Vehiculo mio=new Vehiculo();mio.setIdUsuario(8L);
