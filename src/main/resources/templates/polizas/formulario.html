@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Rescate Vial CR | Guardar póliza</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="/css/usuarios.css" rel="stylesheet"><link href="/css/talleres.css" rel="stylesheet">
+</head>
+<body>
+<div class="app-layout">
+    <aside th:replace="~{fragments/sidebar :: sidebar}"></aside><div class="sidebar-overlay" id="sidebarOverlay"></div>
+    <div class="main-content">
+        <header class="topbar"><div class="topbar-left"><button type="button" class="menu-button" id="menuButton" aria-label="Abrir menú"><i class="bi bi-list"></i></button><div><h2>Pólizas</h2><span>Datos de cobertura</span></div></div></header>
+        <main class="page-content">
+            <section class="page-heading"><div><span class="section-label">GESTIÓN DE SEGUROS</span><h2 th:text="${poliza.id == null ? 'Agregar póliza' : 'Editar póliza'}"></h2><p>Asocie una póliza a una aseguradora y un vehículo.</p></div><a th:href="@{/polizas}" class="btn-secondary-custom"><i class="bi bi-arrow-left"></i> Volver</a></section>
+            <div th:if="${mensajeError}" class="alert alert-danger" role="alert" th:text="${mensajeError}"></div>
+            <section class="content-card taller-form">
+                <form th:action="@{/polizas/guardar}" th:object="${poliza}" method="post">
+                    <input type="hidden" th:field="*{id}">
+                    <div th:if="${#fields.hasErrors('*')}" class="alert alert-danger" role="alert"><p>Revise los campos del formulario.</p><ul><li th:each="error : ${#fields.errors('*')}" th:text="${error}"></li></ul></div>
+                    <p class="required-fields-note">Los campos con * son obligatorios.</p>
+                    <div class="form-grid">
+                        <div class="form-group-custom"><label for="numeroPoliza">Número de póliza *</label><input th:field="*{numeroPoliza}" maxlength="50" required placeholder="Ej. POL-2026-001"></div>
+                        <div class="form-group-custom"><label for="idAseguradora">Aseguradora *</label><select th:field="*{idAseguradora}" required><option value="">Seleccione aseguradora</option><option th:each="a : ${aseguradoras}" th:if="${a.activa or a.id == poliza.idAseguradora}" th:value="${a.id}" th:text="${a.nombreAseguradora}"></option></select></div>
+                        <div class="form-group-custom"><label for="idVehiculo">Vehículo *</label><select th:field="*{idVehiculo}" required><option value="">Seleccione vehículo</option><option th:each="v : ${vehiculos}" th:value="${v.id}" th:text="${v.placa}"></option></select></div>
+                        <div class="form-group-custom"><label for="tipoCobertura">Tipo de cobertura</label><input th:field="*{tipoCobertura}" maxlength="100" placeholder="Ej. Cobertura completa"></div>
+                        <div class="form-group-custom"><label for="fechaInicio">Fecha de inicio *</label><input type="date" th:field="*{fechaInicio}" required></div>
+                        <div class="form-group-custom"><label for="fechaVencimiento">Fecha de vencimiento *</label><input type="date" th:field="*{fechaVencimiento}" required></div>
+                        <div class="form-group-custom"><label for="estado">Estado *</label><select th:field="*{estado}" required><option value="ACTIVA">Activa</option><option value="INACTIVA">Inactiva</option><option value="VENCIDA">Vencida</option></select></div>
+                        <div class="form-group-custom full-width"><label for="descripcionCobertura">Detalle de cobertura</label><textarea th:field="*{descripcionCobertura}" maxlength="500" rows="3" placeholder="Describa qué incluye la póliza"></textarea></div>
+                    </div>
+                    <p class="taller-help">Las fechas de vigencia deben corresponder a las indicadas por la aseguradora.</p>
+                    <div class="taller-actions"><a th:href="@{/polizas}" class="btn-secondary-custom">Cancelar</a><button type="submit" class="btn-primary-custom"><i class="bi bi-check-lg"></i> Guardar póliza</button></div>
+                </form>
+            </section>
+        </main>
+    </div>
+</div>
+<script src="/js/sidebar.js"></script>
+</body></html>

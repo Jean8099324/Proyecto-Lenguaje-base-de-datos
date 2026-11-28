@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Rescate Vial CR | Aseguradoras</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="/css/usuarios.css" rel="stylesheet"><link href="/css/talleres.css" rel="stylesheet">
+</head>
+<body>
+<div class="app-layout">
+    <aside th:replace="~{fragments/sidebar :: sidebar}"></aside><div class="sidebar-overlay" id="sidebarOverlay"></div>
+    <div class="main-content">
+        <header class="topbar"><div class="topbar-left"><button type="button" class="menu-button" id="menuButton" aria-label="Abrir menú"><i class="bi bi-list"></i></button><div><h2>Aseguradoras</h2><span>Datos de la compañía</span></div></div></header>
+        <main class="page-content">
+            <section class="page-heading"><div><span class="section-label">GESTIÓN DE SEGUROS</span><h2 th:text="${aseguradora.id == null ? 'Agregar aseguradora' : 'Editar aseguradora'}"></h2><p>Registre los datos de contacto de la compañía.</p></div><a th:href="@{/aseguradoras}" class="btn-secondary-custom"><i class="bi bi-arrow-left"></i> Volver</a></section>
+            <div th:if="${mensajeError}" class="alert alert-danger" role="alert" th:text="${mensajeError}"></div>
+            <section class="content-card taller-form">
+                <form th:action="@{/aseguradoras/guardar}" th:object="${aseguradora}" method="post">
+                    <input type="hidden" th:field="*{id}">
+                    <div th:if="${#fields.hasErrors('*')}" class="alert alert-danger" role="alert"><p>Revise los campos del formulario.</p><ul><li th:each="error : ${#fields.errors('*')}" th:text="${error}"></li></ul></div>
+                    <p class="required-fields-note">Los campos con * son obligatorios.</p>
+                    <div class="form-grid">
+                        <div class="form-group-custom"><label for="nombreAseguradora">Nombre de aseguradora *</label><input th:field="*{nombreAseguradora}" maxlength="100" required placeholder="Nombre de la compañía"></div>
+                        <div class="form-group-custom"><label for="telefono">Teléfono</label><input th:field="*{telefono}" maxlength="20" placeholder="Ej. 2222-3333"></div>
+                        <div class="form-group-custom"><label for="correo">Correo electrónico</label><input type="email" th:field="*{correo}" maxlength="100" placeholder="contacto@aseguradora.com"></div>
+                        <div class="form-group-custom"><label for="estado">Estado *</label><select th:field="*{estado}" required><option value="ACTIVA">Activa</option><option value="INACTIVA">Inactiva</option></select></div>
+                        <div class="form-group-custom full-width"><label for="descripcion">Descripción</label><textarea th:field="*{descripcion}" maxlength="500" rows="3" placeholder="Servicios o información de la aseguradora"></textarea></div>
+                    </div>
+                    <p class="taller-help">Las aseguradoras con pólizas activas deben conservarse disponibles para esas pólizas.</p>
+                    <div class="taller-actions"><a th:href="@{/aseguradoras}" class="btn-secondary-custom">Cancelar</a><button type="submit" class="btn-primary-custom"><i class="bi bi-check-lg"></i> Guardar aseguradora</button></div>
+                </form>
+            </section>
+        </main>
+    </div>
+</div>
+<script src="/js/sidebar.js"></script>
+</body></html>
