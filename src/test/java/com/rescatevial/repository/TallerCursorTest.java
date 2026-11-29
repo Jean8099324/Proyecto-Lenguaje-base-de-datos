@@ -58,7 +58,7 @@ class TallerCursorTest {
             Matcher parametro = Pattern.compile("\\b(P_\\w+)\\s+(?:IN|OUT)\\b").matcher(procedimiento.group(1));
             while (parametro.find()) parametros.add(parametro.group(1));
             var java = (SqlParameter[]) method.invoke(null, modificar);
-            assertEquals(parametros, Arrays.stream(java).map(SqlParameter::getName).toList(), nombre);
+            assertEquals(parametros, Arrays.stream(java).map(parametroSql -> parametroSql.getName()).toList(), nombre);
         }
     }
 

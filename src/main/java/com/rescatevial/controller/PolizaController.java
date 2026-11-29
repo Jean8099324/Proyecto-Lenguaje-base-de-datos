@@ -26,7 +26,7 @@ public class PolizaController {
     public String listado(Model model) {
         var polizas = servicio.listar();
         model.addAttribute("polizas", polizas);
-        model.addAttribute("activas", polizas.stream().filter(Poliza::isActiva).count());
+        model.addAttribute("activas", polizas.stream().filter(poliza -> poliza.isActiva()).count());
         return "polizas/listado";
     }
 

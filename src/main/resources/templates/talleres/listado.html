@@ -4,16 +4,17 @@
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Rescate Vial CR | Talleres</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet"><link href="/css/talleres.css" rel="stylesheet">
-<link rel="stylesheet" href="/css/estilos.css"></head>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/css/estilos.css?v=20261129-10">
+</head>
 <body>
 <div class="app-layout">
     <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
     <div class="main-content">
-        <header class="topbar"><div class="topbar-left"><button type="button" class="menu-button" id="menuButton" aria-label="Abrir menú"><i class="bi bi-list"></i></button><div><h2>Talleres</h2><span>Sucursales y destinos de reparación</span></div></div><div th:replace="~{fragments/perfil-topbar :: perfil}"></div></header>
+        <header class="topbar"><div class="topbar-left"><button type="button" class="menu-button" id="menuButton" aria-label="Abrir menú"><i class="bi bi-list"></i></button></div><div th:replace="~{fragments/perfil-topbar :: perfil}"></div></header>
         <main class="page-content">
-            <section class="page-heading"><div><span class="section-label">GESTIÓN DE SUCURSALES</span><h2>Talleres</h2><p>Administre las sucursales donde se atienden los vehículos.</p></div><a class="btn-primary-custom" th:href="@{/talleres/nuevo}"><i class="bi bi-plus-lg"></i> Agregar taller</a></section>
+            <section class="page-heading"><div><h2>Talleres</h2></div><a class="btn-primary-custom" th:href="@{/talleres/nuevo}"><i class="bi bi-plus-lg"></i> Agregar taller</a></section>
             <div th:if="${mensajeExito}" class="alert alert-success" role="status" th:text="${mensajeExito}"></div>
             <div th:if="${mensajeError}" class="alert alert-danger" role="alert" th:text="${mensajeError}"></div>
             <div class="taller-summary"><div><span>Sucursales registradas</span><strong th:text="${#lists.size(talleres)}">0</strong></div><div><span>Activas</span><strong th:text="${activos}">0</strong></div><div><span>Inactivas</span><strong th:text="${#lists.size(talleres) - activos}">0</strong></div></div>
@@ -24,7 +25,7 @@
                         <td th:text="${t.nombreTaller ?: 'Sin nombre'}"></td>
                         <td><span th:text="${t.ubicacion}"></span><small class="taller-secondary" th:text="${t.otrasSenas ?: 'Sin otras señas'}"></small></td>
                         <td th:text="${t.horarioTaller ?: 'Sin horario registrado'}"></td>
-                        <td><span class="taller-status" th:classappend="${t.activo} ? 'activo' : 'inactivo'" th:text="${t.nombreEstado}"></span></td>
+                        <td><span class="status-label" th:classappend="${t.activo} ? 'status-active' : 'status-inactive'" th:text="${t.nombreEstado}"></span></td>
                         <td><div class="action-buttons"><a class="action-btn edit" th:href="@{/talleres/modificar/{id}(id=${t.id})}" title="Editar taller" th:aria-label="${'Editar ' + t.nombreTaller}"><i class="bi bi-pencil-square"></i></a><form th:if="${t.activo}" th:action="@{/talleres/desactivar/{id}(id=${t.id})}" method="post" data-desactivar><button class="action-btn delete" type="submit" title="Desactivar taller" th:aria-label="${'Desactivar ' + t.nombreTaller}"><i class="bi bi-archive"></i></button></form></div></td>
                     </tr>
                     <tr th:if="${#lists.isEmpty(talleres)}"><td colspan="5" class="taller-empty">No hay talleres registrados. Agregue la primera sucursal para asignarla a incidentes.</td></tr>

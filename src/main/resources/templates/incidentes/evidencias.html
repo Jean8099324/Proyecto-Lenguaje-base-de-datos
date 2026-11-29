@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Evidencias | Rescate Vial CR</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/css/estilos.css?v=20261129-10">
+</head>
+<body>
+<div class="app-layout">
+    <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    <div class="main-content">
+        <header class="topbar">
+            <div class="topbar-left"><button class="menu-button" id="menuButton" type="button" aria-label="Abrir menú"><i class="bi bi-list"></i></button></div>
+            <div th:replace="~{fragments/perfil-topbar :: perfil}"></div>
+        </header>
+        <main class="page-content">
+        <section class="page-heading"><div><h2>Galería de evidencias</h2></div><span class="evidence-count"><i class="bi bi-images"></i> <span th:text="${totalEvidencias} + ' imágenes'">0 imágenes</span></span></section>
+        <section class="storage-usage" th:if="${bucketUsoDisponible}">
+            <div class="storage-summary"><span>Espacio ocupado en Appwrite</span><strong><span th:text="${#numbers.formatDecimal(bucketBytesUsados / 1073741824.0, 1, 2)}">0.00</span> GB de 2 GB <span th:text="${' · ' + bucketPorcentaje + '%'}">· 0%</span></strong></div>
+            <div class="storage-meter" th:classappend="${bucketPorcentaje >= 75 ? ' warning' : ''}" role="progressbar" aria-label="Uso del almacenamiento de Appwrite" aria-valuemin="0" aria-valuemax="100" th:aria-valuenow="${bucketPorcentaje}"><span th:style="${'width:' + bucketPorcentaje + '%'}"></span></div>
+            <small class="storage-note" th:if="${bucketPorcentaje >= 75}"><strong>Atención:</strong> el espacio del bucket se acerca al límite.</small>
+        </section>
+        <p class="storage-usage storage-note" th:if="${!bucketUsoDisponible}">No se pudo consultar el espacio del bucket en este momento.</p>
+        <section class="evidence-gallery" th:if="${!#lists.isEmpty(gruposEvidencias)}">
+            <article class="evidence-group" th:each="grupo : ${gruposEvidencias}">
+                <div class="evidence-group-head">
+                    <div>
+                        <h2 th:text="${'Incidente #' + grupo.key.id + ' · ' + (grupo.key.tipoEtiqueta != null ? grupo.key.tipoEtiqueta : 'Incidente')}">Incidente</h2>
+                        <span th:text="${grupo.key.fechaReporte != null ? #temporals.format(grupo.key.fechaReporte, 'dd/MM/yyyy') : 'Fecha sin registrar'}">Fecha</span>
+                    </div>
+                    <a th:href="@{/incidentes/detalle/{id}(id=${grupo.key.id})}">Ver incidente <i class="bi bi-arrow-up-right"></i></a>
+                </div>
+                <div class="evidence-grid">
+                    <a class="evidence-tile" th:each="foto : ${grupo.value}"
+                       th:href="@{/incidentes/{id}/evidencias/{evidenciaId}/archivo(id=${grupo.key.id}, evidenciaId=${foto.idEvidencia})}" target="_blank" rel="noopener">
+                        <img loading="lazy" th:src="@{/incidentes/{id}/evidencias/{evidenciaId}/archivo(id=${grupo.key.id}, evidenciaId=${foto.idEvidencia})}" th:alt="${foto.nombreArchivoOriginal}">
+                        <span th:text="${foto.nombreArchivoOriginal + ' · ' + foto.fechaCarga}">foto.jpg</span>
+                    </a>
+                </div>
+            </article>
+        </section>
+        <div class="evidence-empty" th:if="${#lists.isEmpty(gruposEvidencias)}"><i class="bi bi-images"></i><div><strong>No hay evidencias todavía</strong><br><span>Las fotos que se carguen desde el detalle de un incidente aparecerán aquí, organizadas por caso.</span></div></div>
+        </main>
+    </div>
+</div>
+<script src="/js/sidebar.js"></script>
+</body>
+</html>

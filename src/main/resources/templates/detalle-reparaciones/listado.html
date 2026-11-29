@@ -7,8 +7,8 @@
     <title>Rescate Vial CR | Detalle de Reparaciones</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" th:href="@{/css/reparaciones.css}">
-<link rel="stylesheet" href="/css/estilos.css"></head>
+    <link rel="stylesheet" href="/css/estilos.css?v=20261129-10">
+</head>
 
 <body>
     <div class="app-layout">
@@ -26,10 +26,6 @@
                     <button class="menu-button" id="menuButton" type="button">
                         <i class="bi bi-list"></i>
                     </button>
-                    <div>
-                        <h2>Detalle de Reparaciones</h2>
-                        <span>Repuestos utilizados en cada reparación</span>
-                    </div>
                 </div>
 
                 <div class="topbar-right">
@@ -56,10 +52,8 @@
             <main class="page-content">
                 <section class="page-heading">
                     <div>
-                        <span class="section-label">GESTIÓN DEL SISTEMA</span>
                         <h2>Detalle de Reparaciones</h2>
-                        <p>Consulte y administre los repuestos utilizados en las reparaciones.</p>
-                    </div>
+                        </div>
                     <button type="button" class="btn-primary-custom" id="btnNuevoDetalle"
                         th:disabled="${#lists.isEmpty(reparaciones)}">
                         <i class="bi bi-plus-circle"></i> Nuevo detalle
@@ -75,7 +69,6 @@
                 <section class="content-card">
                     <div class="content-card-header">
                         <div>
-                            <span class="section-label">REGISTROS</span>
                             <h3>Detalles registrados</h3>
                         </div>
                         <div class="table-tools">
@@ -145,7 +138,6 @@
         <div class="modal-panel">
             <div class="modal-header-custom">
                 <div>
-                    <span class="section-label">NUEVO REGISTRO</span>
                     <h3>Registrar detalle</h3>
                     <p>Indique el repuesto utilizado y su precio aplicado.</p>
                 </div>

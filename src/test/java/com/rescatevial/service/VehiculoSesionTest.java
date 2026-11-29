@@ -21,7 +21,8 @@ class VehiculoSesionTest {
     @Test void registroDesdeIncidenteUsaClienteSeleccionado() {
         sesion();
         IncidenteController controller = new IncidenteController(incidentes, mock(EstadoService.class), usuarios,
-                mock(ContactoService.class), mock(DatoContactoService.class));
+                mock(ContactoService.class), mock(DatoContactoService.class),
+                mock(EvidenciaService.class));
         VehiculoIncidenteForm v = new VehiculoIncidenteForm(); v.setIdUsuario(999L);
         OpcionIncidente saved = new OpcionIncidente(); saved.setId(1L); saved.setEtiqueta("ABC123");
         when(incidentes.registrarVehiculo(any())).thenReturn(saved);

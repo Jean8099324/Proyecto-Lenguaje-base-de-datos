@@ -12,11 +12,6 @@
     let unavailable = false;
     let footerStatus;
 
-    const stylesheet = document.createElement("link");
-    stylesheet.rel = "stylesheet";
-    stylesheet.href = "/css/certificate-expiry-alert.css?v=20261126-2";
-    document.head.appendChild(stylesheet);
-
     if (!aboutPanel) {
         const mainContent = document.querySelector(".main-content");
         const loginFooter = document.querySelector(".login-footer");

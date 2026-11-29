@@ -6,8 +6,7 @@
     <title>Mi cuenta | Rescate Vial CR</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
-    <link rel="stylesheet" th:href="@{/css/cliente-inicio.css}">
+    <link rel="stylesheet" href="/css/estilos.css?v=20261129-10">
 </head>
 <body class="cliente-inicio">
 <div class="app-layout">
@@ -17,7 +16,6 @@
         <header class="topbar">
             <div class="topbar-left">
                 <button class="menu-button" id="menuButton" type="button" aria-label="Abrir menú"><i class="bi bi-list"></i></button>
-                <div><h2>Mi cuenta</h2><span>Consulta y actualiza tus datos</span></div>
             </div>
             <div class="topbar-right">
                 <div class="user-profile"><div class="user-avatar" th:text="${session.inicialesUsuario != null ? session.inicialesUsuario : 'U'}">U</div><div class="user-info"><strong th:text="${cliente.nombre}">Cliente</strong><span th:text="${cliente.username}">usuario</span></div></div>
@@ -29,10 +27,10 @@
             <div th:if="${mensajeExito}" class="alert alert-success" role="status" th:text="${mensajeExito}"></div>
             <div th:if="${mensajeError}" class="alert alert-danger" role="alert" th:text="${mensajeError}"></div>
             <section class="welcome-section">
-                <div><span class="section-label">MI CUENTA</span><h2>Mis datos</h2><p>Consulta y actualiza tu información personal, contactos y dirección.</p></div>
+                <div><h2>Mis datos</h2><p>Consulta y actualiza tu información personal, contactos y dirección.</p></div>
             </section>
             <section class="dashboard-card account-section" id="informacion-cuenta">
-                <div class="card-header-custom"><div><span class="section-label">DATOS PERSONALES</span><h3>Mi información</h3></div><i class="bi bi-person-circle"></i></div>
+                <div class="card-header-custom"><div><h3>Mi información</h3></div><i class="bi bi-person-circle"></i></div>
                 <div class="portal-body">
                     <p>Usuario: <strong th:text="${cliente.username}"></strong></p>
                     <form th:action="@{/cliente/perfil}" method="post" class="portal-form profile-form">
@@ -44,7 +42,7 @@
                 </div>
             </section>
             <section class="dashboard-card account-section contact-overview" id="contactos-cuenta">
-                <div class="card-header-custom"><div><span class="section-label">CONTACTO</span><h3>Mis datos de contacto</h3></div><i class="bi bi-person-lines-fill"></i></div>
+                <div class="card-header-custom"><div><h3>Mis datos de contacto</h3></div><i class="bi bi-person-lines-fill"></i></div>
                 <div class="portal-body">
                     <div class="cliente-grid contact-grid">
                         <section th:replace="~{cliente/formularios :: contacto('correo', 'Correos electrónicos', ${correos})}"></section>
@@ -81,7 +79,7 @@
                 </div>
             </section>
             <section class="dashboard-card account-section" id="seguridad-cuenta">
-                <div class="card-header-custom"><div><span class="section-label">SEGURIDAD</span><h3>Cambiar mi contraseña</h3></div><i class="bi bi-shield-lock"></i></div>
+                <div class="card-header-custom"><div><h3>Cambiar mi contraseña</h3></div><i class="bi bi-shield-lock"></i></div>
                 <div class="portal-body"><p>Al cambiar la contraseña, deberás iniciar sesión nuevamente.</p>
                     <form th:action="@{/cliente/password}" method="post" class="portal-form portal-columns">
                         <label class="portal-wide">Contraseña actual<input type="password" name="actual" required autocomplete="current-password"></label>

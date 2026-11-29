@@ -180,7 +180,7 @@ public class IncidenteRepository {
                 .filter(incident -> incident.getEstadoEtiqueta() != null
                         && activos.contains(incident.getEstadoEtiqueta().trim().toUpperCase(java.util.Locale.ROOT)))
                 .filter(incident -> !java.util.Objects.equals(incidentId, incident.getId()))
-                .map(Incidente::getPlacaVehiculo)
+                .map(incident -> incident.getPlacaVehiculo())
                 .filter(java.util.Objects::nonNull)
                 .map(IncidenteRepository::normalizePlate)
                 .collect(java.util.stream.Collectors.toSet());

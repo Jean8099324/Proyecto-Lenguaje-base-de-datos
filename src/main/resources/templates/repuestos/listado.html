@@ -7,9 +7,8 @@
     <title>Repuestos | Rescate Vial CR</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
-    <link rel="stylesheet" th:href="@{/css/repuestos.css}">
-<link rel="stylesheet" href="/css/estilos.css"></head>
+    <link rel="stylesheet" href="/css/estilos.css?v=20261129-10">
+</head>
 
 <body>
     <div class="app-layout">
@@ -23,11 +22,6 @@
                     <button class="menu-button" id="menuButton">
                         <i class="bi bi-list"></i>
                     </button>
-
-                    <div>
-                        <h2>Repuestos</h2>
-                        <span>Gestión de inventario y repuestos</span>
-                    </div>
 
                 </div>
 
@@ -72,8 +66,7 @@
             </header>
             <main class="dashboard-content repuestos-page">
                 <section class="welcome-section repuestos-heading">
-                    <div><span class="section-label">SERVICIOS / INVENTARIO</span>
-                        <h2>Gestión de repuestos</h2>
+                    <div><h2>Gestión de repuestos</h2>
                         <p>Consulta, registra y administra los repuestos de Rescate Vial CR.</p>
                     </div>
                     <a th:href="@{/repuestos/nuevo}" class="btn-repuestos-primary"><i class="bi bi-plus-lg"></i> Nuevo
@@ -87,8 +80,7 @@
                         aria-label="Cerrar"></button></div>
                 <section class="dashboard-card repuestos-card">
                     <div class="card-header-custom repuestos-card-header">
-                        <div><span class="section-label">INVENTARIO</span>
-                            <h3>Listado de repuestos</h3>
+                        <div><h3>Listado de repuestos</h3>
                         </div><label class="repuestos-search"><i class="bi bi-search"></i><input type="search"
                                 id="buscarRepuesto" placeholder="Buscar repuesto..."
                                 aria-label="Buscar repuesto"></label>
@@ -113,8 +105,8 @@
                                     <td
                                         th:text="${repuesto.precioUnitario != null ? '₡ ' + #numbers.formatDecimal(repuesto.precioUnitario, 1, 'COMMA', 2, 'POINT') : '—'}">
                                         ₡ 0.00</td>
-                                    <td><span class="repuestos-status"
-                                            th:classappend="${repuesto.idEstado == 1 ? ' is-active' : ' is-inactive'}"
+                                    <td><span class="status-label"
+                                            th:classappend="${repuesto.idEstado == 1 ? ' status-active' : ' status-inactive'}"
                                             th:text="${repuesto.idEstado == 1 ? 'ACTIVO' : (repuesto.idEstado == 2 ? 'INACTIVO' : 'ESTADO ' + repuesto.idEstado)}">ACTIVO</span>
                                     </td>
                                     <td>

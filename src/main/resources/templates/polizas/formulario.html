@@ -4,16 +4,16 @@
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Rescate Vial CR | Guardar póliza</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link href="/css/estilos.css" rel="stylesheet"><link href="/css/talleres.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/css/estilos.css?v=20261129-10">
 </head>
 <body>
 <div class="app-layout">
     <aside th:replace="~{fragments/sidebar :: sidebar}"></aside><div class="sidebar-overlay" id="sidebarOverlay"></div>
     <div class="main-content">
-        <header class="topbar"><div class="topbar-left"><button type="button" class="menu-button" id="menuButton" aria-label="Abrir menú"><i class="bi bi-list"></i></button><div><h2>Pólizas</h2><span>Datos de cobertura</span></div></div><div th:replace="~{fragments/perfil-topbar :: perfil}"></div></header>
+        <header class="topbar"><div class="topbar-left"><button type="button" class="menu-button" id="menuButton" aria-label="Abrir menú"><i class="bi bi-list"></i></button></div><div th:replace="~{fragments/perfil-topbar :: perfil}"></div></header>
         <main class="page-content">
-            <section class="page-heading"><div><span class="section-label">GESTIÓN DE SEGUROS</span><h2 th:text="${poliza.id == null ? 'Agregar póliza' : 'Editar póliza'}"></h2><p>Asocie una póliza a una aseguradora y un vehículo.</p></div><a th:href="@{/polizas}" class="btn-secondary-custom"><i class="bi bi-arrow-left"></i> Volver</a></section>
+            <section class="page-heading"><div><h2 th:text="${poliza.id == null ? 'Agregar póliza' : 'Editar póliza'}"></h2></div><a th:href="@{/polizas}" class="btn-secondary-custom"><i class="bi bi-arrow-left"></i> Volver</a></section>
             <div th:if="${mensajeError}" class="alert alert-danger" role="alert" th:text="${mensajeError}"></div>
             <section class="content-card taller-form">
                 <form th:action="@{/polizas/guardar}" th:object="${poliza}" method="post">

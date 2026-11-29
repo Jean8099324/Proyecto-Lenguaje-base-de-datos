@@ -5,8 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Acerca de | Rescate Vial CR</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="/css/dashboard.css">
-    <link rel="stylesheet" href="/css/certificate-expiry-alert.css?v=20261126-1">
+    <link rel="stylesheet" href="/css/estilos.css?v=20261129-10">
 </head>
 <body class="certificate-about-page">
 <div class="app-layout">
@@ -18,15 +17,7 @@
                 <button class="menu-button" id="menuButton" type="button" aria-label="Abrir menú">
                     <i class="bi bi-list"></i>
                 </button>
-                <div><h2>Acerca de</h2><span>Información de la aplicación</span></div>
             </div>
-            <section class="certificate-status-panel certificate-status-panel--unavailable"
-                     data-certificate-about role="status" aria-live="polite">
-                <span class="certificate-status-panel__eyebrow">Seguridad de conexión</span>
-                <strong class="certificate-status-panel__state" data-certificate-state>Consultando certificado HTTPS…</strong>
-                <span class="certificate-status-panel__countdown" data-certificate-countdown>—</span>
-                <span class="certificate-status-panel__note">El contador se actualiza automáticamente con la vigencia del certificado que entrega el servidor.</span>
-            </section>
             <div class="topbar-right">
                 <button class="topbar-action" type="button" title="Notificaciones (en construcción)" disabled aria-label="Notificaciones en construcción">
                     <i class="bi bi-bell"></i>
@@ -67,6 +58,14 @@
                         <li>Xavier Antonio Marin Araya</li>
                     </ul>
                 </div>
+            </section>
+
+            <section class="certificate-status-panel certificate-status-panel--unavailable"
+                     data-certificate-about role="status" aria-live="polite">
+                <span class="certificate-status-panel__eyebrow">Seguridad de conexión</span>
+                <strong class="certificate-status-panel__state" data-certificate-state>Consultando certificado HTTPS…</strong>
+                <span class="certificate-status-panel__countdown" data-certificate-countdown>—</span>
+                <span class="certificate-status-panel__note">El contador se actualiza automáticamente con la vigencia del certificado que entrega el servidor.</span>
             </section>
 
         </main>

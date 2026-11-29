@@ -7,6 +7,7 @@ import com.rescatevial.domain.VehiculoDetalleIncidente;
 import com.rescatevial.service.ContactoService;
 import com.rescatevial.service.DatoContactoService;
 import com.rescatevial.service.EstadoService;
+import com.rescatevial.service.EvidenciaService;
 import com.rescatevial.service.IncidenteService;
 import com.rescatevial.service.UsuarioService;
 import java.util.List;
@@ -35,7 +36,7 @@ class IncidenteDetalleControllerTest {
         when(datos.correos(20L)).thenReturn(List.of(dato("cliente@ejemplo.com", "ACTIVO")));
         when(datos.telefonos(20L)).thenReturn(List.of(dato("88888888", "ACTIVO")));
         IncidenteController controller = new IncidenteController(incidentes, mock(EstadoService.class),
-                usuarios, mock(ContactoService.class), datos);
+                usuarios, mock(ContactoService.class), datos, mock(EvidenciaService.class));
         ExtendedModelMap modelo = new ExtendedModelMap();
 
         assertEquals("incidentes/detalle", controller.detalle(2L, modelo, new RedirectAttributesModelMap()));
@@ -61,7 +62,8 @@ class IncidenteDetalleControllerTest {
         when(datos.correos(20L)).thenReturn(List.of(dato("uno@ejemplo.com", "ACTIVO"), dato("viejo@ejemplo.com", "INACTIVO")));
         when(datos.telefonos(20L)).thenReturn(List.of(dato("88888888", "ACTIVO"), dato("77777777", "ACTIVO")));
         IncidenteController controller = new IncidenteController(incidentes, mock(EstadoService.class),
-                mock(UsuarioService.class), mock(ContactoService.class), datos);
+                mock(UsuarioService.class), mock(ContactoService.class), datos,
+                mock(EvidenciaService.class));
         ExtendedModelMap modelo = new ExtendedModelMap();
 
         assertEquals("incidentes/detalle", controller.detalle(1L, modelo, new RedirectAttributesModelMap()));

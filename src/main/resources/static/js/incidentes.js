@@ -24,7 +24,7 @@ document.addEventListener("DOMContentLoaded", () => {
         select.replaceChildren(new Option(placeholder, ""), ...options);
         if (options.some(option => option.value === previous)) select.value = previous;
     };
-    document.querySelectorAll("#tablaIncidentes .status-pill").forEach((pill) => {
+    document.querySelectorAll("#tablaIncidentes .status-label").forEach((pill) => {
         const estado = pill.textContent.trim().toUpperCase();
         const clases = {
             "REPORTADO": "status-reported",

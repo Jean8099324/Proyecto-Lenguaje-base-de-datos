@@ -24,9 +24,11 @@ public class ClienteInicioController {
     private final DatoContactoService datos;
     private final VehiculoService vehiculos;
     private final IncidenteService incidentes;
+    private final EvidenciaService evidencias;
     public ClienteInicioController(PortalClienteService portal, UsuarioService usuarios, DatoContactoService datos,
-                                    VehiculoService vehiculos, IncidenteService incidentes) {
+                                    VehiculoService vehiculos, IncidenteService incidentes, EvidenciaService evidencias) {
         this.portal=portal; this.usuarios=usuarios; this.datos=datos; this.vehiculos=vehiculos; this.incidentes=incidentes;
+        this.evidencias=evidencias;
     }
     @GetMapping({"", "/inicio"})
     public String inicio(Authentication auth, Model model) {
@@ -102,6 +104,7 @@ public class ClienteInicioController {
     public String incidente(@PathVariable Long id, Authentication auth, Model model) {
         var i=portal.incidentePropio(auth,id);
         model.addAttribute("incidente",i);
+        model.addAttribute("evidencias", evidencias.listar(id));
         model.addAttribute("estado",incidentes.listarPorCliente(portal.actual(auth).getId()).stream()
                 .filter(item -> id.equals(item.getId())).map(item -> item.getEstadoEtiqueta()).findFirst().orElse("Sin estado"));
         return "cliente/incidente";

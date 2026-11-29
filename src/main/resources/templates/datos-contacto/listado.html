@@ -4,16 +4,16 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rescate Vial CR | Datos de contacto</title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
-<link rel="stylesheet" href="/css/estilos.css"></head>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/css/estilos.css?v=20261129-10">
+</head>
 <body>
 <div class="app-layout">
 <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 <div class="main-content">
 <header class="topbar">
- <div class="topbar-left"><button type="button" class="menu-button" id="menuButton"><i class="bi bi-list"></i></button>
-  <div><h2>Datos de contacto</h2><span>Administración de usuarios</span></div></div>
+ <div class="topbar-left"><button type="button" class="menu-button" id="menuButton"><i class="bi bi-list"></i></button></div>
  <div class="topbar-right"><div class="user-divider"></div>
   <div class="user-profile"><div class="user-avatar" th:text="${session.inicialesUsuario != null ? session.inicialesUsuario : 'U'}">U</div>
    <div class="user-info"><strong th:text="${session.nombreUsuario != null ? session.nombreUsuario : #authentication.name}">Usuario</strong>
@@ -23,12 +23,11 @@
 </header>
 <main class="page-content">
 
-<section class="page-heading"><div><span class="section-label">GESTIÓN DEL SISTEMA</span>
- <h2>Datos de contacto</h2><p>Administre teléfonos, correos y direcciones vinculados a cada usuario.</p></div></section>
+<section class="page-heading"><div><h2>Datos de contacto</h2></div></section>
 <div th:if="${mensajeExito}" class="alert alert-success" th:text="${mensajeExito}"></div>
 <div th:if="${mensajeError}" class="alert alert-danger" th:text="${mensajeError}"></div>
 <section class="content-card mb-4">
- <div class="content-card-header"><div><span class="section-label">SELECCIÓN</span><h3>Usuario</h3></div></div>
+ <div class="content-card-header"><div><h3>Usuario</h3></div></div>
  <form method="get" action="/datos-contacto" style="padding: 22px 25px;">
   <label for="usuario" class="form-label">Seleccione un usuario para consultar y modificar sus datos de contacto</label>
   <select name="usuario" id="usuario" class="form-select" required onchange="this.form.submit()">
@@ -42,7 +41,7 @@
 </section>
 <div th:if="${usuarioSeleccionado != null}">
  <section class="content-card mb-4">
-  <div class="content-card-header"><div><span class="section-label">TELÉFONOS</span><h3>Números de teléfono</h3></div>
+  <div class="content-card-header"><div><h3>Números de teléfono</h3></div>
    <a class="btn-primary-custom" th:href="@{/datos-contacto/telefono/nuevo(usuario=${usuarioSeleccionado})}"><i class="bi bi-plus-lg"></i> Nuevo teléfono</a></div>
   <div class="table-responsive"><table class="clients-table"><thead><tr><th>NÚMERO</th><th>ESTADO</th><th>ACCIONES</th></tr></thead><tbody>
    <tr th:each="tel : ${telefonos}"><td th:text="${tel.valor}">8888-8888</td><td th:text="${tel.nombreEstado}">ACTIVO</td><td>
@@ -59,7 +58,7 @@
   </tbody></table></div>
  </section>
  <section class="content-card mb-4">
-  <div class="content-card-header"><div><span class="section-label">CORREOS</span><h3>Correos electrónicos</h3></div>
+  <div class="content-card-header"><div><h3>Correos electrónicos</h3></div>
    <a class="btn-primary-custom" th:href="@{/datos-contacto/correo/nuevo(usuario=${usuarioSeleccionado})}"><i class="bi bi-plus-lg"></i> Nuevo correo</a></div>
   <div class="table-responsive"><table class="clients-table"><thead><tr><th>CORREO</th><th>ESTADO</th><th>ACCIONES</th></tr></thead><tbody>
    <tr th:each="correo : ${correos}"><td th:text="${correo.valor}">correo@ejemplo.com</td><td th:text="${correo.nombreEstado}">ACTIVO</td><td>
@@ -76,7 +75,7 @@
   </tbody></table></div>
  </section>
  <section class="content-card mb-4">
-  <div class="content-card-header"><div><span class="section-label">DIRECCIONES</span><h3>Direcciones del usuario</h3></div>
+  <div class="content-card-header"><div><h3>Direcciones del usuario</h3></div>
    <a class="btn-primary-custom" th:href="@{/datos-contacto/direccion/nuevo(usuario=${usuarioSeleccionado})}"><i class="bi bi-plus-lg"></i> Nueva dirección</a></div>
   <div class="table-responsive"><table class="clients-table"><thead><tr><th>PROVINCIA</th><th>CANTÓN</th><th>DISTRITO</th><th>OTRAS SEÑAS</th><th>ESTADO</th><th>ACCIONES</th></tr></thead><tbody>
    <tr th:each="dir : ${direcciones}">
