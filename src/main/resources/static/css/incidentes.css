@@ -10,7 +10,6 @@
 .btn-primary-custom { font-size: 14px; }
 .content-card-header h3 { font-size: 18px; }
 .search-box input, .incident-filters select { font-size: 12px; }
-.clients-table th { background: #123a5a; border-bottom-color: #123a5a; color: #fff; font-size: 10px; }
 .sort-button { display: inline-flex; align-items: center; gap: 6px; border: 0; padding: 0; color: inherit; background: transparent; font: inherit; font-weight: 700; letter-spacing: inherit; cursor: pointer; }
 .units-table td:last-child { white-space: nowrap; }
 .units-table td:last-child form { display: inline-flex !important; margin: 0 0 0 6px; vertical-align: middle; }
@@ -23,7 +22,7 @@
 .units-table td:last-child .action-btn.delete { color: #b42332; }
 .sort-button i { font-size: 11px; opacity: .7; }
 .sort-button:hover i, .sort-button.active i { opacity: 1; }
-.sort-button:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 2px; }
+.sort-button:focus-visible { outline: 2px solid var(--primary-light); outline-offset: 4px; border-radius: 2px; }
 .clients-table td { font-size: 13px; }
 .table-footer > span { font-size: 12px; }
 .form-group-custom label { font-size: 12px; }

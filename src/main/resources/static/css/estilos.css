@@ -593,16 +593,17 @@ textarea {
     font-size: 10px;
 }
 
+/* TABLAS COMPARTIDAS */
 .clients-table {
     width: 100%;
     border-collapse: collapse;
 }
 
-.clients-table th {
+table thead th {
     padding: 8px 14px;
-    background: #fafbfc;
-    border-bottom: 1px solid var(--border);
-    color: #8b959f;
+    background: #123a5a;
+    border-bottom: 1px solid #123a5a;
+    color: #fff;
     font-size: 8px;
     font-weight: 700;
     letter-spacing: 0.7px;
@@ -802,8 +803,7 @@ textarea {
     .client-view-contacts { grid-template-columns: minmax(0, 1fr); }
 }
 
-.client-related-table .clients-table td,
-.client-related-table .clients-table th {
+.client-related-table .clients-table td {
     font-size: 11px;
 }
 

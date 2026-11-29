@@ -4,9 +4,8 @@
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Rescate Vial CR | Aseguradoras</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link href="/css/usuarios.css" rel="stylesheet"><link href="/css/talleres.css" rel="stylesheet">
-</head>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet"><link href="/css/talleres.css" rel="stylesheet">
+<link rel="stylesheet" href="/css/estilos.css"></head>
 <body>
 <div class="app-layout">
     <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
@@ -22,11 +21,11 @@
                 <div class="taller-filters"><div><label for="buscarSeguro">Buscar aseguradora</label><input id="buscarSeguro" type="search" placeholder="Nombre, teléfono o correo"></div><div><label for="estadoSeguro">Estado</label><select id="estadoSeguro"><option value="">Todos</option><option value="ACTIVA">Activa</option><option value="INACTIVA">Inactiva</option></select></div></div>
                 <div class="table-responsive"><table class="clients-table"><thead><tr><th>ASEGURADORA</th><th>CONTACTO</th><th>DESCRIPCIÓN</th><th>ESTADO</th><th>ACCIONES</th></tr></thead><tbody>
                     <tr th:each="a : ${aseguradoras}" data-seguro th:attr="data-estado=${a.estado}">
-                        <td><strong th:text="${a.nombreAseguradora}"></strong><small class="taller-secondary" th:text="${'Aseguradora #' + a.id}"></small></td>
+                        <td><span th:text="${a.nombreAseguradora}"></span><small class="taller-secondary" th:text="${'Aseguradora #' + a.id}"></small></td>
                         <td><span th:text="${a.telefono ?: 'Sin teléfono'}"></span><small class="taller-secondary" th:text="${a.correo ?: 'Sin correo'}"></small></td>
                         <td th:text="${a.descripcion ?: 'Sin descripción'}"></td>
                         <td><span class="taller-status" th:classappend="${a.activa} ? 'activo' : 'inactivo'" th:text="${a.estado}"></span></td>
-                        <td><div class="taller-actions"><a class="btn-secondary-custom" th:href="@{/aseguradoras/modificar/{id}(id=${a.id})}"><i class="bi bi-pencil"></i> Editar</a><form th:if="${a.activa}" th:action="@{/aseguradoras/desactivar/{id}(id=${a.id})}" method="post" data-desactivar><button class="btn-secondary-custom" type="submit"><i class="bi bi-archive"></i> Desactivar</button></form></div></td>
+                        <td><div class="action-buttons"><a class="action-btn edit" th:href="@{/aseguradoras/modificar/{id}(id=${a.id})}" title="Editar aseguradora" th:aria-label="${'Editar ' + a.nombreAseguradora}"><i class="bi bi-pencil-square"></i></a><form th:if="${a.activa}" th:action="@{/aseguradoras/desactivar/{id}(id=${a.id})}" method="post" data-desactivar><button class="action-btn delete" type="submit" title="Desactivar aseguradora" th:aria-label="${'Desactivar ' + a.nombreAseguradora}"><i class="bi bi-archive"></i></button></form></div></td>
                     </tr>
                     <tr th:if="${#lists.isEmpty(aseguradoras)}"><td colspan="5" class="taller-empty">No hay aseguradoras registradas.</td></tr>
                     <tr id="sinSeguros" hidden><td colspan="5" class="taller-empty">No hay aseguradoras que coincidan con la búsqueda.</td></tr>

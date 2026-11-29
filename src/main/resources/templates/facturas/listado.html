@@ -14,7 +14,7 @@
 
     <link rel="stylesheet" th:href="@{/css/dashboard.css}">
     <link rel="stylesheet" th:href="@{/css/facturas.css}">
-</head>
+<link rel="stylesheet" href="/css/estilos.css"></head>
 
 <body>
 
@@ -214,7 +214,7 @@
 
                                             <!-- EDITAR -->
                                             <a th:href="@{/facturas/modificar(idFactura=${factura.idFactura})}"
-                                                class="btn-accion editar" title="Modificar factura">
+                                                class="action-btn edit" title="Modificar factura">
 
                                                 <i class="bi bi-pencil-square"></i>
 
@@ -238,10 +238,10 @@
                                                 <input type="hidden" th:if="${_csrf != null}"
                                                     th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 
-                                                <button type="submit" class="btn-accion eliminar"
+                                                <button type="submit" class="action-btn delete"
                                                     title="Eliminar factura">
 
-                                                    <i class="bi bi-trash"></i>
+                                                    <i class="bi bi-archive"></i>
 
                                                 </button>
 

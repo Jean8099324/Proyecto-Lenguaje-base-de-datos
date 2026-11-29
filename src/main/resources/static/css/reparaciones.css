@@ -581,22 +581,6 @@ textarea {
     font-size: 10px;
 }
 
-.clients-table {
-    width: 100%;
-    border-collapse: collapse;
-}
-
-.clients-table th {
-    padding: 12px 18px;
-    background: #fafbfc;
-    border-bottom: 1px solid var(--border);
-    color: #8b959f;
-    font-size: 8px;
-    font-weight: 700;
-    letter-spacing: 0.7px;
-    white-space: nowrap;
-}
-
 .clients-table td {
     padding: 14px 18px;
     border-bottom: 1px solid #edf0f2;

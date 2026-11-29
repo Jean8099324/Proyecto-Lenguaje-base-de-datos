@@ -613,22 +613,6 @@ a {
    TABLA
    ========================= */
 
-.incidents-table {
-    width: 100%;
-    border-collapse: collapse;
-}
-
-.incidents-table th {
-    padding: 12px 20px;
-    background: #fafbfc;
-    border-bottom: 1px solid var(--border);
-    color: #8b959f;
-    font-size: 8px;
-    letter-spacing: 0.7px;
-    font-weight: 700;
-    white-space: nowrap;
-}
-
 .incidents-table td {
     padding: 15px 20px;
     border-bottom: 1px solid #edf0f2;

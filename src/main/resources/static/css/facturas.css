@@ -33,16 +33,6 @@
     border-collapse: collapse;
 }
 
-.tabla-facturas th {
-    padding: 15px;
-    background: #fafbfc;
-    color: #8b959f;
-    font-size: 9px;
-    letter-spacing: 0.6px;
-    white-space: nowrap;
-    border-bottom: 1px solid #e3e8ed;
-}
-
 .tabla-facturas td {
     padding: 16px 15px;
     color: #56616c;
