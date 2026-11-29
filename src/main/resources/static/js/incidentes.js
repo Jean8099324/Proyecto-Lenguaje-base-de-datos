@@ -272,7 +272,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }));
     rows.forEach(row => row.addEventListener("dblclick", event => {
-        if (event.target.closest(".incident-actions")) return;
+        if (event.target.closest(".action-buttons")) return;
         if (row.dataset.detalleUrl) window.location.href = row.dataset.detalleUrl;
     }));
 
