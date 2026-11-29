@@ -81,6 +81,13 @@
             <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
 
+        <!-- APPWRITE SERVER SDK (compatible con Java 21) -->
+        <dependency>
+            <groupId>io.appwrite</groupId>
+            <artifactId>sdk-for-kotlin</artifactId>
+            <version>24.3.0</version>
+        </dependency>
+
         <!-- ENVIO DE CORREOS -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
