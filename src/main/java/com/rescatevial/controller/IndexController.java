@@ -1,7 +1,9 @@
 package com.rescatevial.controller;
 
+import com.rescatevial.SecurityConfig;
 import com.rescatevial.service.DashboardService;
 import java.util.Locale;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -16,13 +18,12 @@ public class IndexController {
         this.dashboardService = dashboardService;
     }
 
-    @GetMapping("/")
-    public String inicio() {
-        return "auth/login";
-    }
-
-    @GetMapping("/login")
-    public String login() {
+    @GetMapping({"/", "/login"})
+    public String login(Authentication authentication) {
+        if (authentication != null && authentication.isAuthenticated()
+                && !(authentication instanceof AnonymousAuthenticationToken)) {
+            return "redirect:" + SecurityConfig.paginaInicio(authentication);
+        }
         return "auth/login";
     }
 

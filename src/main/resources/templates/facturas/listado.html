@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="/css/estilos.css?v=20261129-13">
+    <link rel="stylesheet" href="/css/estilos.css?v=20261129-18">
 </head>
 
 <body>
@@ -98,7 +98,7 @@
 
                     </div>
 
-                    <a th:href="@{/facturas/nuevo}" class="btn-factura-nueva">
+                    <a th:href="@{/facturas/nuevo}" class="btn-primary-custom">
 
                         <i class="bi bi-plus-lg"></i>
                         Nueva factura
@@ -136,14 +136,16 @@
 
                         </div>
 
-                        <input type="search" id="buscarFactura" class="form-control buscador-facturas"
-                            placeholder="Buscar factura...">
+                        <div class="search-box">
+                            <i class="bi bi-search" aria-hidden="true"></i>
+                            <input type="search" id="buscarFactura" placeholder="Buscar factura..." aria-label="Buscar factura">
+                        </div>
 
                     </div>
 
                     <div class="table-responsive">
 
-                        <table class="tabla-facturas" id="tablaFacturas">
+                        <table id="tablaFacturas">
 
                             <thead>
                                 <tr>
@@ -184,18 +186,18 @@
                                         th:text="${factura.totalImpuestos != null ? '₡ ' + #numbers.formatDecimal(factura.totalImpuestos, 1, 'COMMA', 2, 'POINT') : '—'}">
                                     </td>
 
-                                    <td class="fw-bold"
+                                    <td
                                         th:text="${factura.totalFactura != null ? '₡ ' + #numbers.formatDecimal(factura.totalFactura, 1, 'COMMA', 2, 'POINT') : '—'}">
                                     </td>
 
                                     <td>
-                                        <span class="estado-factura" th:text="${factura.idEstado}">
+                                        <span class="status-label" th:text="${factura.idEstado}">
                                         </span>
                                     </td>
 
                                     <td>
 
-                                        <div class="acciones-factura">
+                                        <div class="action-buttons">
 
                                             <!-- EDITAR -->
                                             <a th:href="@{/facturas/modificar(idFactura=${factura.idFactura})}"
@@ -207,7 +209,7 @@
 
                                             <!-- DESCARGAR PDF -->
                                             <a th:href="@{/facturas/pdf(idFactura=${factura.idFactura})}"
-                                                class="btn-accion pdf" title="Descargar factura PDF"
+                                                class="action-btn pdf" title="Descargar factura PDF"
                                                 aria-label="Descargar factura PDF">
 
                                                 <i class="bi bi-file-earmark-pdf"></i>

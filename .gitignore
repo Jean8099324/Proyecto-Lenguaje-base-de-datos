@@ -35,3 +35,8 @@ build/
 ### CONFIGURACION PRIVADA DE ORACLE ###
 src/main/resources/application.properties
 
+### VARIABLES LOCALES Y SECRETOS ###
+.env
+.env.*
+!.env.example
+

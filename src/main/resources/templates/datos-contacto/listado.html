@@ -5,7 +5,7 @@
 <title>Rescate Vial CR | Datos de contacto</title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="/css/estilos.css?v=20261129-13">
+    <link rel="stylesheet" href="/css/estilos.css?v=20261129-18">
 </head>
 <body>
 <div class="app-layout">
@@ -43,8 +43,8 @@
  <section class="content-card mb-4">
   <div class="content-card-header"><div><h3>Números de teléfono</h3></div>
    <a class="btn-primary-custom" th:href="@{/datos-contacto/telefono/nuevo(usuario=${usuarioSeleccionado})}"><i class="bi bi-plus-lg"></i> Nuevo teléfono</a></div>
-  <div class="table-responsive"><table class="clients-table"><thead><tr><th>NÚMERO</th><th>ESTADO</th><th>ACCIONES</th></tr></thead><tbody>
-   <tr th:each="tel : ${telefonos}"><td th:text="${tel.valor}">8888-8888</td><td th:text="${tel.nombreEstado}">ACTIVO</td><td>
+  <div class="table-responsive"><table><thead><tr><th>NÚMERO</th><th>ESTADO</th><th>ACCIONES</th></tr></thead><tbody>
+   <tr th:each="tel : ${telefonos}"><td th:text="${tel.valor}">8888-8888</td><td><span class="status-label" th:classappend="${tel.nombreEstado == 'ACTIVO'} ? ' status-active' : ' status-inactive'" th:text="${tel.nombreEstado}">ACTIVO</span></td><td>
     <div class="d-flex align-items-center gap-2">
      <a class="action-btn edit" th:href="@{/datos-contacto/telefono/editar(usuario=${usuarioSeleccionado},valor=${tel.valor})}" title="Editar teléfono"><i class="bi bi-pencil-square"></i></a>
      <form th:action="@{/datos-contacto/telefono/estado}" method="post" onsubmit="return confirm('¿Cambiar el estado de este teléfono?');">
@@ -60,8 +60,8 @@
  <section class="content-card mb-4">
   <div class="content-card-header"><div><h3>Correos electrónicos</h3></div>
    <a class="btn-primary-custom" th:href="@{/datos-contacto/correo/nuevo(usuario=${usuarioSeleccionado})}"><i class="bi bi-plus-lg"></i> Nuevo correo</a></div>
-  <div class="table-responsive"><table class="clients-table"><thead><tr><th>CORREO</th><th>ESTADO</th><th>ACCIONES</th></tr></thead><tbody>
-   <tr th:each="correo : ${correos}"><td th:text="${correo.valor}">correo@ejemplo.com</td><td th:text="${correo.nombreEstado}">ACTIVO</td><td>
+  <div class="table-responsive"><table><thead><tr><th>CORREO</th><th>ESTADO</th><th>ACCIONES</th></tr></thead><tbody>
+   <tr th:each="correo : ${correos}"><td th:text="${correo.valor}">correo@ejemplo.com</td><td><span class="status-label" th:classappend="${correo.nombreEstado == 'ACTIVO'} ? ' status-active' : ' status-inactive'" th:text="${correo.nombreEstado}">ACTIVO</span></td><td>
     <div class="d-flex align-items-center gap-2">
      <a class="action-btn edit" th:href="@{/datos-contacto/correo/editar(usuario=${usuarioSeleccionado},valor=${correo.valor})}" title="Editar correo"><i class="bi bi-pencil-square"></i></a>
      <form th:action="@{/datos-contacto/correo/estado}" method="post" onsubmit="return confirm('¿Cambiar el estado de este correo?');">
@@ -77,11 +77,11 @@
  <section class="content-card mb-4">
   <div class="content-card-header"><div><h3>Direcciones del usuario</h3></div>
    <a class="btn-primary-custom" th:href="@{/datos-contacto/direccion/nuevo(usuario=${usuarioSeleccionado})}"><i class="bi bi-plus-lg"></i> Nueva dirección</a></div>
-  <div class="table-responsive"><table class="clients-table"><thead><tr><th>PROVINCIA</th><th>CANTÓN</th><th>DISTRITO</th><th>OTRAS SEÑAS</th><th>ESTADO</th><th>ACCIONES</th></tr></thead><tbody>
+  <div class="table-responsive"><table><thead><tr><th>PROVINCIA</th><th>CANTÓN</th><th>DISTRITO</th><th>OTRAS SEÑAS</th><th>ESTADO</th><th>ACCIONES</th></tr></thead><tbody>
    <tr th:each="dir : ${direcciones}">
     <td th:text="${dir.nombreProvincia}">Provincia</td><td th:text="${dir.nombreCanton}">Cantón</td>
     <td th:text="${dir.nombreDistrito}">Distrito</td><td th:text="${dir.otrasSenas != null ? dir.otrasSenas : '—'}">Señas</td>
-    <td th:text="${dir.nombreEstado}">ACTIVO</td><td><div class="d-flex align-items-center gap-2">
+     <td><span class="status-label" th:classappend="${dir.nombreEstado == 'ACTIVO'} ? ' status-active' : ' status-inactive'" th:text="${dir.nombreEstado}">ACTIVO</span></td><td><div class="d-flex align-items-center gap-2">
      <a class="action-btn edit" th:href="@{/datos-contacto/direccion/editar(usuario=${usuarioSeleccionado},provincia=${dir.idProvincia},canton=${dir.idCanton},distrito=${dir.idDistrito})}" title="Editar otras señas"><i class="bi bi-pencil-square"></i></a>
      <form th:action="@{/datos-contacto/direccion/estado}" method="post" onsubmit="return confirm('¿Cambiar el estado de esta dirección?');">
       <input type="hidden" name="idUsuario" th:value="${usuarioSeleccionado}">

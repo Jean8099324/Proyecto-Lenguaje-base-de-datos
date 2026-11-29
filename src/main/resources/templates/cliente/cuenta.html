@@ -6,7 +6,7 @@
     <title>Mi cuenta | Rescate Vial CR</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="/css/estilos.css?v=20261129-13">
+    <link rel="stylesheet" href="/css/estilos.css?v=20261129-18">
 </head>
 <body class="cliente-inicio">
 <div class="app-layout">
@@ -37,7 +37,7 @@
                         <label>Nombre<input name="nombre" th:value="${cliente.nombre}" required maxlength="100" autocomplete="given-name"></label>
                         <label>Primer apellido<input name="primerApellido" th:value="${cliente.primerApellido}" required maxlength="100" autocomplete="family-name"></label>
                         <label>Segundo apellido<input name="segundoApellido" th:value="${cliente.segundoApellido}" maxlength="100"></label>
-                        <button class="btn-new-incident" type="submit">Actualizar mis datos</button>
+                        <button class="btn-primary-custom" type="submit">Actualizar mis datos</button>
                     </form>
                 </div>
             </section>
@@ -67,12 +67,12 @@
                                         <button class="portal-secondary" type="submit" th:text="${d.nombreEstado == 'ACTIVO' ? 'Desactivar' : 'Reactivar'}"></button>
                                     </form>
                                     <details th:if="${estado.last}"><summary class="portal-secondary">Agregar dirección</summary>
-                                        <form th:action="@{/cliente/datos/direccion}" method="post" class="portal-form"><div th:replace="~{cliente/formularios :: ubicacion}"></div><label>Otras señas<input name="otrasSenas" maxlength="200"></label><button class="btn-new-incident" type="submit">Agregar dirección</button></form>
+                                        <form th:action="@{/cliente/datos/direccion}" method="post" class="portal-form"><div th:replace="~{cliente/formularios :: ubicacion}"></div><label>Otras señas<input name="otrasSenas" maxlength="200"></label><button class="btn-primary-custom" type="submit">Agregar dirección</button></form>
                                     </details>
                                 </div>
                             </article>
                             <details th:if="${#lists.isEmpty(direcciones)}"><summary class="portal-secondary">Agregar dirección</summary>
-                                <form th:action="@{/cliente/datos/direccion}" method="post" class="portal-form"><div th:replace="~{cliente/formularios :: ubicacion}"></div><label>Otras señas<input name="otrasSenas" maxlength="200"></label><button class="btn-new-incident" type="submit">Agregar dirección</button></form>
+                                <form th:action="@{/cliente/datos/direccion}" method="post" class="portal-form"><div th:replace="~{cliente/formularios :: ubicacion}"></div><label>Otras señas<input name="otrasSenas" maxlength="200"></label><button class="btn-primary-custom" type="submit">Agregar dirección</button></form>
                             </details>
                         </div>
                     </section>
@@ -85,7 +85,7 @@
                         <label class="portal-wide">Contraseña actual<input type="password" name="actual" required autocomplete="current-password"></label>
                         <label>Nueva contraseña<input type="password" name="nueva" minlength="8" maxlength="72" required autocomplete="new-password"></label>
                         <label>Confirmar contraseña<input type="password" name="confirmacion" minlength="8" maxlength="72" required autocomplete="new-password"></label>
-                        <button class="btn-new-incident" type="submit">Cambiar contraseña</button>
+                        <button class="btn-primary-custom" type="submit">Cambiar contraseña</button>
                     </form>
                 </div>
             </section>

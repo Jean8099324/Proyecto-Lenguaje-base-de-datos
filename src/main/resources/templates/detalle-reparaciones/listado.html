@@ -7,7 +7,7 @@
     <title>Rescate Vial CR | Detalle de Reparaciones</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="/css/estilos.css?v=20261129-13">
+    <link rel="stylesheet" href="/css/estilos.css?v=20261129-18">
 </head>
 
 <body>
@@ -79,7 +79,7 @@
                         </div>
                     </div>
                     <div class="table-responsive">
-                        <table class="clients-table">
+                        <table>
                             <thead>
                                 <tr>
                                     <th>REPARACIÓN</th>
@@ -103,7 +103,7 @@
                                     <td
                                         th:text="${item.cantidadRepuestos != null and item.precioUnitarioAplicado != null ? item.subtotal : '—'}">
                                         0</td>
-                                    <td th:text="${item.estado}">1</td>
+                                    <td><span class="status-label" th:text="${item.estado}">1</span></td>
                                     <td>
                                         <div class="action-buttons">
                                             <a class="action-btn edit" title="Modificar detalle"

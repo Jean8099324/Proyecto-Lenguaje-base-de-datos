@@ -7,7 +7,7 @@
     <title>Repuestos | Rescate Vial CR</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="/css/estilos.css?v=20261129-13">
+    <link rel="stylesheet" href="/css/estilos.css?v=20261129-18">
 </head>
 
 <body>
@@ -69,7 +69,7 @@
                     <div><h2>Gestión de repuestos</h2>
                         <p>Consulta, registra y administra los repuestos de Rescate Vial CR.</p>
                     </div>
-                    <a th:href="@{/repuestos/nuevo}" class="btn-repuestos-primary"><i class="bi bi-plus-lg"></i> Nuevo
+                    <a th:href="@{/repuestos/nuevo}" class="btn-primary-custom"><i class="bi bi-plus-lg"></i> Nuevo
                         repuesto</a>
                 </section>
                 <div th:if="${mensaje}" class="alert alert-success alert-dismissible fade show" role="alert"><span
@@ -81,7 +81,7 @@
                 <section class="dashboard-card repuestos-card">
                     <div class="card-header-custom repuestos-card-header">
                         <div><h3>Listado de repuestos</h3>
-                        </div><label class="repuestos-search"><i class="bi bi-search"></i><input type="search"
+                        </div><label class="search-box"><i class="bi bi-search" aria-hidden="true"></i><input type="search"
                                 id="buscarRepuesto" placeholder="Buscar repuesto..."
                                 aria-label="Buscar repuesto"></label>
                     </div>

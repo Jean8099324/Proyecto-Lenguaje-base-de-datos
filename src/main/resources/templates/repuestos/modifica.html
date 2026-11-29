@@ -7,7 +7,7 @@
     <title>Repuestos | Rescate Vial CR</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="/css/estilos.css?v=20261129-13">
+    <link rel="stylesheet" href="/css/estilos.css?v=20261129-18">
 </head>
 
 <body>
@@ -69,7 +69,7 @@
                     <div><h2 th:text="${modoEdicion} ? 'Modificar repuesto' : 'Registrar nuevo repuesto'">Registrar
                             repuesto</h2>
                         <p>Complete la información del repuesto.</p>
-                    </div><a th:href="@{/repuestos/listado}" class="btn-repuestos-secondary"><i
+                    </div><a th:href="@{/repuestos/listado}" class="btn-secondary-custom"><i
                             class="bi bi-arrow-left"></i> Volver al listado</a>
                 </section>
                 <section class="dashboard-card repuestos-card">
@@ -101,8 +101,8 @@
                                 </select></div>
                         </div>
                         <div class="repuestos-form-actions"><a th:href="@{/repuestos/listado}"
-                                class="btn-repuestos-secondary"><i class="bi bi-x-lg"></i> Cancelar</a><button
-                                type="submit" class="btn-repuestos-primary"><i class="bi bi-check2-circle"></i> <span
+                                class="btn-secondary-custom"><i class="bi bi-x-lg"></i> Cancelar</a><button
+                                type="submit" class="btn-primary-custom"><i class="bi bi-check2-circle"></i> <span
                                     th:text="${modoEdicion} ? 'Guardar cambios' : 'Registrar repuesto'">Registrar
                                     repuesto</span></button></div>
                     </form>

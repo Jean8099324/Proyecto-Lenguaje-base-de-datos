@@ -5,7 +5,7 @@
     <title>Rescate Vial CR | Talleres</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="/css/estilos.css?v=20261129-13">
+    <link rel="stylesheet" href="/css/estilos.css?v=20261129-18">
 </head>
 <body>
 <div class="app-layout">
@@ -17,19 +17,19 @@
             <section class="page-heading"><div><h2>Talleres</h2></div><a class="btn-primary-custom" th:href="@{/talleres/nuevo}"><i class="bi bi-plus-lg"></i> Agregar taller</a></section>
             <div th:if="${mensajeExito}" class="alert alert-success" role="status" th:text="${mensajeExito}"></div>
             <div th:if="${mensajeError}" class="alert alert-danger" role="alert" th:text="${mensajeError}"></div>
-            <div class="taller-summary"><div><span>Sucursales registradas</span><strong th:text="${#lists.size(talleres)}">0</strong></div><div><span>Activas</span><strong th:text="${activos}">0</strong></div><div><span>Inactivas</span><strong th:text="${#lists.size(talleres) - activos}">0</strong></div></div>
+            <div class="list-summary"><div><span>Sucursales registradas</span><strong th:text="${#lists.size(talleres)}">0</strong></div><div><span>Activas</span><strong th:text="${activos}">0</strong></div><div><span>Inactivas</span><strong th:text="${#lists.size(talleres) - activos}">0</strong></div></div>
             <section class="content-card">
-                <div class="taller-filters"><div><label for="buscarTaller">Buscar taller</label><input id="buscarTaller" type="search" placeholder="Nombre o ubicación"></div><div><label for="estadoTaller">Estado</label><select id="estadoTaller"><option value="">Todos</option><option value="1">Activo</option><option value="2">Inactivo</option></select></div></div>
-                <div class="table-responsive"><table class="clients-table talleres-table"><thead><tr><th>TALLER</th><th>UBICACIÓN</th><th>HORARIO</th><th>ESTADO</th><th>ACCIONES</th></tr></thead><tbody>
+                <div class="list-filters"><div><label for="buscarTaller">Buscar taller</label><input id="buscarTaller" type="search" placeholder="Nombre o ubicación"></div><div><label for="estadoTaller">Estado</label><select id="estadoTaller"><option value="">Todos</option><option value="1">Activo</option><option value="2">Inactivo</option></select></div></div>
+                <div class="table-responsive"><table class="talleres-table"><thead><tr><th>TALLER</th><th>UBICACIÓN</th><th>HORARIO</th><th>ESTADO</th><th>ACCIONES</th></tr></thead><tbody>
                     <tr th:each="t : ${talleres}" data-taller th:attr="data-estado=${t.activo ? '1' : '2'}">
                         <td th:text="${t.nombreTaller ?: 'Sin nombre'}"></td>
-                        <td><span th:text="${t.ubicacion}"></span><small class="taller-secondary" th:text="${t.otrasSenas ?: 'Sin otras señas'}"></small></td>
+                        <td><span th:text="${t.ubicacion}"></span><small class="cell-note" th:text="${t.otrasSenas ?: 'Sin otras señas'}"></small></td>
                         <td th:text="${t.horarioTaller ?: 'Sin horario registrado'}"></td>
                         <td><span class="status-label" th:classappend="${t.activo} ? 'status-active' : 'status-inactive'" th:text="${t.nombreEstado}"></span></td>
                         <td><div class="action-buttons"><a class="action-btn edit" th:href="@{/talleres/modificar/{id}(id=${t.id})}" title="Editar taller" th:aria-label="${'Editar ' + t.nombreTaller}"><i class="bi bi-pencil-square"></i></a><form th:if="${t.activo}" th:action="@{/talleres/desactivar/{id}(id=${t.id})}" method="post" data-desactivar><button class="action-btn delete" type="submit" title="Desactivar taller" th:aria-label="${'Desactivar ' + t.nombreTaller}"><i class="bi bi-archive"></i></button></form></div></td>
                     </tr>
-                    <tr th:if="${#lists.isEmpty(talleres)}"><td colspan="5" class="taller-empty">No hay talleres registrados. Agregue la primera sucursal para asignarla a incidentes.</td></tr>
-                    <tr id="sinTalleres" hidden><td colspan="5" class="taller-empty">No hay talleres que coincidan con la búsqueda.</td></tr>
+                    <tr th:if="${#lists.isEmpty(talleres)}"><td colspan="5" class="table-empty">No hay talleres registrados. Agregue la primera sucursal para asignarla a incidentes.</td></tr>
+                    <tr id="sinTalleres" hidden><td colspan="5" class="table-empty">No hay talleres que coincidan con la búsqueda.</td></tr>
                 </tbody></table></div>
             </section>
         </main>

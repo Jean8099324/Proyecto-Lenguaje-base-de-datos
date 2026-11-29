@@ -5,7 +5,7 @@
     <title>Rescate Vial CR | Cliente</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="/css/estilos.css?v=20261129-13">
+    <link rel="stylesheet" href="/css/estilos.css?v=20261129-18">
 </head>
 <body>
 <div class="app-layout">
@@ -137,11 +137,11 @@
                 </section>
                 <section th:if="${!esNuevo}" class="client-detail-section">
                     <h3>Vehículos registrados</h3>
-                    <div class="table-responsive client-related-table"><table class="clients-table"><thead><tr><th>PLACA</th><th>MARCA</th><th>MODELO</th><th>AÑO</th><th>ESTADO</th></tr></thead><tbody><tr th:each="vehiculo : ${vehiculos}"><td th:text="${vehiculo.placa != null ? vehiculo.placa : 'Sin placa'}">Placa</td><td th:text="${vehiculo.nombreMarca}">Marca</td><td th:text="${vehiculo.nombreModelo}">Modelo</td><td th:text="${vehiculo.anioTexto}">Año</td><td th:text="${vehiculo.nombreEstado}">ACTIVO</td></tr><tr th:if="${#lists.isEmpty(vehiculos)}"><td colspan="5">No hay vehículos registrados.</td></tr></tbody></table></div>
+                    <div class="table-responsive client-related-table"><table><thead><tr><th>PLACA</th><th>MARCA</th><th>MODELO</th><th>AÑO</th><th>ESTADO</th></tr></thead><tbody><tr th:each="vehiculo : ${vehiculos}"><td th:text="${vehiculo.placa != null ? vehiculo.placa : 'Sin placa'}">Placa</td><td th:text="${vehiculo.nombreMarca}">Marca</td><td th:text="${vehiculo.nombreModelo}">Modelo</td><td th:text="${vehiculo.anioTexto}">Año</td><td><span class="status-label" th:classappend="${vehiculo.nombreEstado != null and vehiculo.nombreEstado.equalsIgnoreCase('ACTIVO')} ? ' status-active' : ' status-inactive'" th:text="${vehiculo.nombreEstado}">ACTIVO</span></td></tr><tr th:if="${#lists.isEmpty(vehiculos)}"><td colspan="5">No hay vehículos registrados.</td></tr></tbody></table></div>
                 </section>
                 <section th:if="${!esNuevo}" class="client-detail-section">
                     <h3>Incidentes activos</h3>
-                    <div class="table-responsive client-related-table"><table class="clients-table"><thead><tr><th>#</th><th>FECHA</th><th>VEHÍCULO</th><th>TIPO</th><th>ESTADO</th></tr></thead><tbody><tr th:each="incidente : ${incidentesActivos}"><td th:text="${incidente.id}">1</td><td th:text="${incidente.fechaReporte}">Fecha</td><td th:text="${incidente.vehiculoEtiqueta}">Vehículo</td><td th:text="${incidente.tipoEtiqueta}">Tipo</td><td th:text="${incidente.estadoEtiqueta}">Estado</td></tr><tr th:if="${#lists.isEmpty(incidentesActivos)}"><td colspan="5">No hay incidentes activos.</td></tr></tbody></table></div>
+                    <div class="table-responsive client-related-table"><table><thead><tr><th>#</th><th>FECHA</th><th>VEHÍCULO</th><th>TIPO</th><th>ESTADO</th></tr></thead><tbody><tr th:each="incidente : ${incidentesActivos}"><td th:text="${incidente.id}">1</td><td th:text="${incidente.fechaReporte}">Fecha</td><td th:text="${incidente.vehiculoEtiqueta}">Vehículo</td><td th:text="${incidente.tipoEtiqueta}">Tipo</td><td><span class="status-label" th:classappend="${incidente.idEstado == 3 ? ' status-reported' : (incidente.idEstado == 4 ? ' status-assigned' : (incidente.idEstado == 5 ? ' status-dispatched' : (incidente.idEstado == 6 ? ' status-attending' : (incidente.idEstado == 7 ? ' status-transfer' : (incidente.idEstado == 8 ? ' status-completed' : '')))))}" th:text="${incidente.estadoEtiqueta}">Estado</span></td></tr><tr th:if="${#lists.isEmpty(incidentesActivos)}"><td colspan="5">No hay incidentes activos.</td></tr></tbody></table></div>
                 </section>
                     <div class="modal-actions form-actions"><a th:href="${retorno != null ? retorno : '/clientes'}" class="btn-secondary-custom">Cancelar</a><button type="submit" class="btn-primary-custom"><i class="bi bi-check-lg"></i> Guardar cliente</button></div>
                 </form>

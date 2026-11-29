@@ -6,7 +6,7 @@
     <title>Rescate Vial CR | Personal</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="/css/estilos.css?v=20261129-13">
+    <link rel="stylesheet" href="/css/estilos.css?v=20261129-18">
 </head>
 <body>
 <div class="app-layout">
@@ -21,14 +21,14 @@
             <section class="content-card">
                 <div class="content-card-header"><div><h3>Personal registrado</h3></div><div class="table-tools"><div class="search-box"><i class="bi bi-search"></i><input type="search" id="buscarPersonal" placeholder="Buscar por nombre o usuario..."></div></div></div>
                 <div class="table-responsive">
-                    <table class="clients-table"><thead><tr><th>ID</th><th>NOMBRE</th><th>USERNAME</th><th>TIPO</th><th>ESTADO</th><th>ACCIONES</th></tr></thead>
+                    <table><thead><tr><th>ID</th><th>NOMBRE</th><th>USERNAME</th><th>TIPO</th><th>ESTADO</th><th>ACCIONES</th></tr></thead>
                         <tbody id="tablaPersonal">
                         <tr th:each="persona : ${personas}">
                             <td th:text="${persona.id}">1</td>
                             <td th:text="${persona.nombre + ' ' + persona.primerApellido + (persona.segundoApellido != null ? ' ' + persona.segundoApellido : '')}">Nombre</td>
                             <td th:text="${persona.username}">usuario</td>
                             <td th:text="${persona.tipoUsuarioNombre}">Tipo</td>
-                            <td th:text="${persona.estadoNombre}">ACTIVO</td>
+                            <td><span class="status-label" th:classappend="${persona.estadoNombre != null and persona.estadoNombre.equalsIgnoreCase('ACTIVO')} ? ' status-active' : ' status-inactive'" th:text="${persona.estadoNombre}">ACTIVO</span></td>
                             <td><div class="action-buttons">
                                 <a class="action-btn edit" th:href="@{/personal/editar/{id}(id=${persona.id})}" title="Editar persona" aria-label="Editar persona"><i class="bi bi-pencil-square"></i></a>
                                 <form th:if="${persona.estadoNombre == 'ACTIVO'}" th:action="@{/personal/{id}/desactivar(id=${persona.id})}" method="post" onsubmit="return confirm('¿Desactivar esta persona?');"><button type="submit" class="action-btn delete" title="Desactivar persona" aria-label="Desactivar persona"><i class="bi bi-archive"></i></button></form>

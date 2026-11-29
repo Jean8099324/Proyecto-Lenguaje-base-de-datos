@@ -6,7 +6,7 @@
     <title>Mi inicio | Rescate Vial CR</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="/css/estilos.css?v=20261129-13">
+    <link rel="stylesheet" href="/css/estilos.css?v=20261129-18">
 </head>
 <body class="cliente-inicio">
 <div class="app-layout">
@@ -41,7 +41,7 @@
                         <span class="cliente-eyebrow">CONTIGO EN EL CAMINO</span>
                         <h2 id="asistencia-titulo">Tu asistencia vial<br>empieza aquí.</h2>
                         <p>Si tienes un inconveniente con tu vehículo, cuéntanos qué ocurrió y dónde te encuentras.</p>
-                        <button class="btn-new-incident" type="button" data-open-incident><i class="bi bi-plus-lg"></i> Reportar un incidente <i class="bi bi-arrow-right"></i></button>
+                        <button class="btn-primary-custom" type="button" data-open-incident><i class="bi bi-plus-lg"></i> Reportar un incidente <i class="bi bi-arrow-right"></i></button>
                     </div>
                     <div class="cliente-hero-icon" aria-hidden="true"><i class="bi bi-truck-front"></i><span>RESCATE VIAL CR</span></div>
                 </section>
@@ -55,16 +55,16 @@
                 </section>
             </div>
             <section class="dashboard-card portal-section" id="mis-vehiculos">
-                <div class="card-header-custom"><div><h3>Vehículos asociados</h3></div><a class="btn-new-incident" th:href="@{/cliente/vehiculos/nuevo}"><i class="bi bi-plus-lg"></i> Agregar vehículo</a></div>
-                <div class="table-responsive"><table class="incidents-table"><thead><tr><th>PLACA</th><th>MARCA</th><th>MODELO</th><th>AÑO</th><th class="text-end">CHASIS</th></tr></thead><tbody>
-                    <tr th:each="v : ${vehiculos}"><td th:text="${v.placa != null ? v.placa : 'Sin placa'}"></td><td th:text="${v.nombreMarca}"></td><td th:text="${v.nombreModelo}"></td><td th:text="${v.anioTexto}"></td><td class="text-end" th:text="${v.codigoChasis != null ? v.codigoChasis : 'Sin chasis'}"></td></tr>
+                <div class="card-header-custom"><div><h3>Vehículos asociados</h3></div><a class="btn-primary-custom" th:href="@{/cliente/vehiculos/nuevo}"><i class="bi bi-plus-lg"></i> Agregar vehículo</a></div>
+                <div class="table-responsive"><table><thead><tr><th>PLACA</th><th>MARCA</th><th>MODELO</th><th>AÑO</th><th>CHASIS</th></tr></thead><tbody>
+                    <tr th:each="v : ${vehiculos}"><td th:text="${v.placa != null ? v.placa : 'Sin placa'}"></td><td th:text="${v.nombreMarca}"></td><td th:text="${v.nombreModelo}"></td><td th:text="${v.anioTexto}"></td><td th:text="${v.codigoChasis != null ? v.codigoChasis : 'Sin chasis'}"></td></tr>
                     <tr th:if="${#lists.isEmpty(vehiculos)}"><td colspan="5">No tienes vehículos asociados. Usa el botón Agregar vehículo para registrar el tuyo.</td></tr>
                 </tbody></table></div>
             </section>
             <section class="dashboard-card portal-section" id="mis-incidentes">
-                <div class="card-header-custom"><div><h3>Incidentes reportados</h3></div><button class="btn-new-incident" type="button" data-open-incident><i class="bi bi-plus-lg"></i> Nuevo incidente</button></div>
-                <div class="table-responsive"><table class="incidents-table"><thead><tr><th>NÚMERO</th><th>FECHA</th><th>TIPO</th><th>ESTADO</th><th>DETALLE</th></tr></thead><tbody>
-                    <tr th:each="i : ${incidentes}"><td th:text="${i.id}"></td><td th:text="${i.fechaReporte}"></td><td th:text="${i.tipoEtiqueta}"></td><td><span class="status-label status-dispatched" th:text="${i.estadoEtiqueta}"></span></td><td><a th:href="@{/cliente/incidentes/{id}(id=${i.id})}">Ver detalle</a></td></tr>
+                <div class="card-header-custom"><div><h3>Incidentes reportados</h3></div><button class="btn-primary-custom" type="button" data-open-incident><i class="bi bi-plus-lg"></i> Nuevo incidente</button></div>
+                <div class="table-responsive"><table><thead><tr><th>NÚMERO</th><th>FECHA</th><th>TIPO</th><th>ESTADO</th><th>DETALLE</th></tr></thead><tbody>
+                    <tr th:each="i : ${incidentes}"><td th:text="${i.id}"></td><td th:text="${i.fechaReporte}"></td><td th:text="${i.tipoEtiqueta}"></td><td><span class="status-label" th:classappend="${i.idEstado == 3 ? ' status-reported' : (i.idEstado == 4 ? ' status-assigned' : (i.idEstado == 5 ? ' status-dispatched' : (i.idEstado == 6 ? ' status-attending' : (i.idEstado == 7 ? ' status-transfer' : (i.idEstado == 8 ? ' status-completed' : '')))))}" th:text="${i.estadoEtiqueta}"></span></td><td><a th:href="@{/cliente/incidentes/{id}(id=${i.id})}">Ver detalle</a></td></tr>
                     <tr th:if="${#lists.isEmpty(incidentes)}"><td colspan="5">Aún no has reportado incidentes.</td></tr>
                 </tbody></table></div>
             </section>
@@ -95,7 +95,7 @@
                 <label>Correo de contacto (opcional)<input name="correo" type="email" maxlength="150" autocomplete="email"></label>
                 <div class="portal-wide incident-modal-actions">
                     <button class="portal-secondary" type="button" data-close-incident>Cancelar</button>
-                    <button class="btn-new-incident" type="submit"><i class="bi bi-send"></i> Enviar reporte</button>
+                    <button class="btn-primary-custom" type="submit"><i class="bi bi-send"></i> Enviar reporte</button>
                 </div>
             </form>
         </div>

@@ -6,7 +6,7 @@
     <title>Rescate Vial CR | Contactos</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="/css/estilos.css?v=20261129-13">
+    <link rel="stylesheet" href="/css/estilos.css?v=20261129-18">
 </head>
 <body>
 <div class="app-layout">
@@ -41,7 +41,7 @@
                     </div></div>
                 </div>
                 <div class="table-responsive">
-                    <table class="clients-table">
+                    <table>
                         <thead><tr><th>ID</th><th>NOMBRE</th><th>TELÉFONO</th><th>CORREO</th><th>ESTADO</th><th>INCIDENTES</th><th>ACCIONES</th></tr></thead>
                         <tbody id="tablaContactos">
                         <tr th:each="contacto : ${contactos}">
@@ -49,7 +49,7 @@
                             <td th:text="${contacto.nombreContacto + ' ' + contacto.primerApellido + (contacto.segundoApellido != null ? ' ' + contacto.segundoApellido : '')}">Contacto</td>
                             <td th:text="${contacto.telefonoContacto != null ? contacto.telefonoContacto : '—'}">Teléfono</td>
                             <td th:text="${contacto.correoContacto != null ? contacto.correoContacto : '—'}">Correo</td>
-                            <td th:text="${contacto.nombreEstado}">ACTIVO</td>
+                            <td><span class="status-label" th:classappend="${contacto.nombreEstado != null and contacto.nombreEstado.equalsIgnoreCase('ACTIVO')} ? ' status-active' : ' status-inactive'" th:text="${contacto.nombreEstado}">ACTIVO</span></td>
                             <td><div class="action-buttons"><a class="action-btn view" th:href="@{/contactos/{id}/incidentes(id=${contacto.id})}" title="Ver incidentes relacionados" aria-label="Ver incidentes relacionados"><i class="bi bi-eye"></i></a></div></td>
                             <td><div class="action-buttons">
                                 <a class="action-btn view" th:href="@{/contactos/{id}(id=${contacto.id})}" title="Ver contacto" aria-label="Ver contacto"><i class="bi bi-eye"></i></a>

@@ -6,7 +6,7 @@
     <title>Rescate Vial CR | Clientes</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="/css/estilos.css?v=20261129-13">
+    <link rel="stylesheet" href="/css/estilos.css?v=20261129-18">
 </head>
 <body>
 <div class="app-layout">
@@ -21,7 +21,7 @@
             <section class="content-card">
                 <div class="content-card-header"><div><h3>Clientes registrados</h3></div><div class="table-tools"><div class="search-box"><i class="bi bi-search"></i><input type="search" id="buscarCliente" placeholder="Buscar por nombre o usuario..."></div></div></div>
                 <div class="table-responsive">
-                    <table class="clients-table"><thead><tr><th>NOMBRE</th><th>FECHA NACIMIENTO</th><th>USERNAME</th><th>FECHA CREACIÓN</th><th>FECHA MODIFICACIÓN</th><th>ESTADO</th><th>ACCIONES</th></tr></thead>
+                    <table><thead><tr><th>NOMBRE</th><th>FECHA NACIMIENTO</th><th>USERNAME</th><th>FECHA CREACIÓN</th><th>FECHA MODIFICACIÓN</th><th>ESTADO</th><th>ACCIONES</th></tr></thead>
                         <tbody id="tablaClientes">
                         <tr th:each="cliente : ${clientes}">
                             <td th:text="${cliente.nombre + ' ' + cliente.primerApellido + (cliente.segundoApellido != null ? ' ' + cliente.segundoApellido : '')}">Nombre</td>
@@ -29,7 +29,7 @@
                             <td th:text="${cliente.usernameParaMostrar()}">usuario</td>
                             <td th:text="${cliente.fechaCreacion != null ? #temporals.format(cliente.fechaCreacion.atZone(T(java.time.ZoneId).of('America/Costa_Rica')), 'dd/MM/yyyy HH:mm') : '—'}">—</td>
                             <td th:text="${cliente.fechaModificacion != null ? #temporals.format(cliente.fechaModificacion.atZone(T(java.time.ZoneId).of('America/Costa_Rica')), 'dd/MM/yyyy HH:mm') : '—'}">—</td>
-                            <td th:text="${cliente.estadoNombre}">ACTIVO</td>
+                            <td><span class="status-label" th:classappend="${cliente.estadoNombre != null and cliente.estadoNombre.equalsIgnoreCase('ACTIVO')} ? ' status-active' : ' status-inactive'" th:text="${cliente.estadoNombre}">ACTIVO</span></td>
                             <td><div class="action-buttons">
                                 <a class="action-btn view" th:href="@{/clientes/detalle/{id}(id=${cliente.id})}" title="Observar cliente"><i class="bi bi-eye"></i></a>
                                 <a class="action-btn edit" th:href="@{/clientes/editar/{id}(id=${cliente.id})}" title="Editar cliente"><i class="bi bi-pencil-square"></i></a>

@@ -28,7 +28,7 @@
                     <summary class="portal-secondary" th:text="${tipo == 'correo' ? 'Agregar correo' : 'Agregar teléfono'}"></summary>
                     <form th:action="@{/cliente/datos/{tipo}(tipo=${tipo})}" method="post" class="portal-form">
                         <input name="valor" th:attr="aria-label=${titulo},pattern=${tipo == 'telefono' ? '[0-9]{8}' : null}" th:type="${tipo == 'correo' ? 'email' : 'tel'}" th:maxlength="${tipo == 'correo' ? 150 : 8}" required>
-                        <button class="btn-new-incident" type="submit">Agregar</button>
+                        <button class="btn-primary-custom" type="submit">Agregar</button>
                     </form>
                 </details>
             </div>
@@ -36,7 +36,7 @@
         <details th:if="${#lists.isEmpty(registros)}"><summary class="portal-secondary" th:text="${tipo == 'correo' ? 'Agregar correo' : 'Agregar teléfono'}"></summary>
             <form th:action="@{/cliente/datos/{tipo}(tipo=${tipo})}" method="post" class="portal-form">
                 <input name="valor" th:attr="aria-label=${titulo},pattern=${tipo == 'telefono' ? '[0-9]{8}' : null}" th:type="${tipo == 'correo' ? 'email' : 'tel'}" th:maxlength="${tipo == 'correo' ? 150 : 8}" required>
-                <button class="btn-new-incident" type="submit">Agregar</button>
+                <button class="btn-primary-custom" type="submit">Agregar</button>
             </form>
         </details>
     </div>

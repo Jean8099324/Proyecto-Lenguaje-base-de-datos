@@ -4,15 +4,20 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.rememberme.TokenBasedRememberMeServices;
 import org.springframework.security.web.csrf.CsrfFilter;
 import com.rescatevial.config.RequestTimingFilter;
 
@@ -26,8 +31,22 @@ public class SecurityConfig {
     }
 
     @Bean
+    public TokenBasedRememberMeServices rememberMeServices(
+            UserDetailsService userDetailsService,
+            @Value("${APP_SECURITY_REMEMBER_ME_KEY:}") String configuredKey) {
+        // Una clave fija permite reconocer las cookies después de reiniciar el servidor.
+        String key = configuredKey.isBlank() ? UUID.randomUUID().toString() : configuredKey;
+        var services = new TokenBasedRememberMeServices(key, userDetailsService);
+        services.setParameter("recordar");
+        services.setTokenValiditySeconds(TokenBasedRememberMeServices.TWO_WEEKS_S);
+        services.setCookieCustomizer(cookie -> cookie.setAttribute("SameSite", "Lax"));
+        return services;
+    }
+
+    @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
-                                                   RequestTimingFilter requestTimingFilter) throws Exception {
+                                                   RequestTimingFilter requestTimingFilter,
+                                                   TokenBasedRememberMeServices rememberMeServices) throws Exception {
         http.authorizeHttpRequests(authorize -> authorize
                 .requestMatchers("/", "/login", "/error", "/api/certificate-status", "/api/deployment-info", "/css/**", "/js/**", "/img/**", "/fav/**",
                         "/webjars/**", "/favicon.ico", "/error/**")
@@ -65,6 +84,7 @@ public class SecurityConfig {
                             response.sendRedirect(request.getContextPath() + "/login?error=true");
                         })
                         .permitAll())
+                .rememberMe(remember -> remember.rememberMeServices(rememberMeServices))
                 .addFilterBefore(requestTimingFilter, CsrfFilter.class)
                 .logout(logout -> logout
                         .logoutUrl("/logout")
@@ -95,24 +115,23 @@ public class SecurityConfig {
     @Bean
     public AuthenticationSuccessHandler authenticationSuccessHandler() {
         return (request, response, authentication) -> {
-            boolean administrador = authentication.getAuthorities().stream()
-                    .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
-            boolean cliente = authentication.getAuthorities().stream()
-                    .anyMatch(authority -> "ROLE_CLIENT".equals(authority.getAuthority()));
-            String destino;
-            if (administrador) {
-                destino = "/dashboard";
-            } else if (cliente) {
-                destino = "/cliente/inicio";
-            } else {
-                destino = "/error/403";
-            }
+            String destino = paginaInicio(authentication);
             authLog.info("event=authentication-success traceId={} roles={} redirect={}",
                     request.getAttribute(RequestTimingFilter.TRACE_ID_ATTRIBUTE),
                     authentication.getAuthorities().stream()
                             .map(authority -> authority.getAuthority()).sorted().toList(), destino);
             response.sendRedirect(request.getContextPath() + destino);
         };
+    }
+
+    public static String paginaInicio(Authentication authentication) {
+        if (authentication.getAuthorities().stream().anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()))) {
+            return "/dashboard";
+        }
+        if (authentication.getAuthorities().stream().anyMatch(authority -> "ROLE_CLIENT".equals(authority.getAuthority()))) {
+            return "/cliente/inicio";
+        }
+        return "/error/403";
     }
 
     /**
