@@ -23,7 +23,7 @@ public class TallerController {
     public String listado(Model model) {
         var lista = talleres.listar();
         model.addAttribute("talleres", lista);
-        model.addAttribute("activos", lista.stream().filter(Taller::isActivo).count());
+        model.addAttribute("activos", lista.stream().filter(taller -> taller.isActivo()).count());
         return "talleres/listado";
     }
     @GetMapping("/nuevo")

@@ -7,6 +7,7 @@ import com.rescatevial.service.ContactoService;
 import com.rescatevial.service.DatoContactoService;
 import com.rescatevial.service.EstadoService;
 import com.rescatevial.service.IncidenteService;
+import com.rescatevial.service.EvidenciaService;
 import com.rescatevial.service.UsuarioService;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
@@ -27,20 +28,23 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping("/incidentes")
 public class IncidenteController {
     private static final long ESTADO_REPORTADO_ID = 3L;
+    private static final long CUOTA_FREE_BYTES = 2L * 1024 * 1024 * 1024;
     private final IncidenteService incidenteService;
     private final EstadoService estadoService;
     private final UsuarioService usuarioService;
     private final ContactoService contactoService;
     private final DatoContactoService datoContactoService;
+    private final EvidenciaService evidenciaService;
 
     public IncidenteController(IncidenteService incidenteService, EstadoService estadoService,
                                UsuarioService usuarioService, ContactoService contactoService,
-                               DatoContactoService datoContactoService) {
+                               DatoContactoService datoContactoService, EvidenciaService evidenciaService) {
         this.incidenteService = incidenteService;
         this.estadoService = estadoService;
         this.usuarioService = usuarioService;
         this.contactoService = contactoService;
         this.datoContactoService = datoContactoService;
+        this.evidenciaService = evidenciaService;
     }
 
     @GetMapping("/listado")
@@ -64,6 +68,18 @@ public class IncidenteController {
             model.addAttribute("modalAbierto", true);
         }
         return "incidentes/listado";
+    }
+
+    @GetMapping("/evidencias")
+    public String evidencias(Model model) {
+        var grupos = incidenteService.listar().stream()
+                .map(incidente -> java.util.Map.entry(incidente, evidenciaService.listar(incidente.getId())))
+                .filter(grupo -> !grupo.getValue().isEmpty())
+                .toList();
+        model.addAttribute("gruposEvidencias", grupos);
+        model.addAttribute("totalEvidencias", grupos.stream().mapToInt(grupo -> grupo.getValue().size()).sum());
+        agregarUsoBucket(model);
+        return "incidentes/evidencias";
     }
 
     @GetMapping("/modificar/{id}")
@@ -162,7 +178,22 @@ public class IncidenteController {
         model.addAttribute("telefonosCliente", telefonosCliente);
         model.addAttribute("historialServicios", incidenteService.historialServicios(id));
         model.addAttribute("facturacion", incidenteService.facturacion(id));
+        model.addAttribute("evidencias", evidenciaService.listar(id));
+        agregarUsoBucket(model);
         return "incidentes/detalle";
+    }
+
+    private void agregarUsoBucket(Model model) {
+        try {
+            long usado = evidenciaService.consultarBucket().getTotalSize();
+            model.addAttribute("bucketUsoDisponible", true);
+            model.addAttribute("bucketBytesUsados", usado);
+            model.addAttribute("bucketCuotaBytes", CUOTA_FREE_BYTES);
+            model.addAttribute("bucketPorcentaje", Math.min(100, Math.round(usado * 100.0 / CUOTA_FREE_BYTES)));
+            model.addAttribute("bucketBytesRestantes", Math.max(0, CUOTA_FREE_BYTES - usado));
+        } catch (RuntimeException error) {
+            model.addAttribute("bucketUsoDisponible", false);
+        }
     }
 
     @GetMapping("/vehiculos/{id}/propietario")

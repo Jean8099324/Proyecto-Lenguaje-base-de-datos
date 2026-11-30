@@ -37,7 +37,7 @@ class PortalClienteWebTest {
     }
     @BeforeEach void setup() {
         mvc=MockMvcBuilders.webAppContextSetup(context).addFilters(security).build();
-        Usuario u=new Usuario();u.setId(8L);u.setUsername("ana");u.setNombre("Ana");u.setPrimerApellido("Mora");
+        Usuario u=new Usuario();u.setId(8L);u.setUsername("ana");u.setNombre("Ana");u.setPrimerApellido("Mora");u.setPassword("hash");
         when(usuarios.getUsuarioPorUsername("ana")).thenReturn(Optional.of(u));
     }
     @Test void renderizaPortalConTodosLosDatosYFormularios() throws Exception {
@@ -61,6 +61,43 @@ class PortalClienteWebTest {
     @Test void guestYAnonimoNoEntran() throws Exception {
         mvc.perform(get("/cliente/inicio").session(session("GUEST"))).andExpect(status().isForbidden());
         mvc.perform(get("/cliente/inicio")).andExpect(status().is3xxRedirection());
+    }
+    @Test void registroGithubPendientePuedeUsarSusRutasInternas() throws Exception {
+        // Antes solo /registro/github tenía permiso y enviar-codigo/verificar respondían 403.
+        var pendiente=List.of(new SimpleGrantedAuthority("ROLE_GITHUB_PENDING"));
+        var github=new org.springframework.security.oauth2.core.user.DefaultOAuth2User(pendiente,
+                java.util.Map.of("localUsername","github-1","login","ana","id",1),"localUsername");
+        var s=new MockHttpSession();
+        s.setAttribute("SPRING_SECURITY_CONTEXT",new SecurityContextImpl(
+                new org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken(github,pendiente,"github")));
+        var login=mvc.perform(get("/login").session(s)).andReturn();
+        CsrfToken csrf=(CsrfToken)login.getRequest().getAttribute(CsrfToken.class.getName());
+        for (String ruta : List.of("/registro/github/enviar-codigo","/registro/github/verificar"))
+            mvc.perform(post(ruta).session(s).param(csrf.getParameterName(),csrf.getToken())
+                    .param("correo","no-es-correo").param("codigo","000000"))
+                    .andExpect(r -> org.junit.jupiter.api.Assertions.assertNotEquals(403, r.getResponse().getStatus(),
+                            ruta + " no debe negar el acceso durante el registro con GitHub"));
+        mvc.perform(get("/dashboard").session(s)).andExpect(status().isForbidden());
+    }
+    @Test void cuentaDeGithubSinContrasenaNoMuestraElCambioDeContrasena() throws Exception {
+        Usuario github=new Usuario();github.setId(9L);github.setUsername("ana");
+        when(usuarios.getUsuarioPorUsername("ana")).thenReturn(Optional.of(github));
+        var s=session("CLIENT");s.setAttribute("inicialesUsuario","");s.setAttribute("nombreUsuario","");
+        String cuenta=mvc.perform(get("/cliente/cuenta").session(s)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(cuenta.contains("inicia sesión con GitHub"));
+        assertTrue(cuenta.contains("action=\"/cliente/password/crear\""), "Ofrece crear contraseña");
+        assertFalse(cuenta.contains("action=\"/cliente/password\""), "No pide la contraseña actual");
+        assertTrue(cuenta.contains("bi-person-fill"), "Sin iniciales se muestra el ícono de persona");
+    }
+    @Test void soloUnaSesionDeGithubPuedeCrearContrasena() throws Exception {
+        var s=session("CLIENT");
+        var inicio=mvc.perform(get("/cliente/inicio").session(s)).andReturn();
+        CsrfToken csrf=(CsrfToken)inicio.getRequest().getAttribute(CsrfToken.class.getName());
+        mvc.perform(post("/cliente/password/crear").session(s).param(csrf.getParameterName(),csrf.getToken())
+                .param("nueva","clave-segura-1").param("confirmacion","clave-segura-1"))
+                .andExpect(status().isForbidden());
+        verify(usuarios,never()).crearPasswordGithub(any(),any(),any());
     }
     @Test void adminConservaMenuDeRoles() throws Exception {
         mvc.perform(get("/usuarios/roles").session(session("ADMIN"))).andExpect(status().isOk());

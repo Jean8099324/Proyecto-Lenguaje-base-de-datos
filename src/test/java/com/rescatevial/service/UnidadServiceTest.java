@@ -28,13 +28,11 @@ class UnidadServiceTest {
         return unidad;
     }
 
-    @Test void muestraElIncidenteMasRecienteDeLaUnidad() {
-        preparar("ASIGNADA");
-        when(repo.historiales()).thenReturn(List.of(
-                Map.of("ID_UNIDAD", 1L, "ID_HISTORIAL", 2L, "ID_INCIDENTE", 20L),
-                Map.of("ID_UNIDAD", 1L, "ID_HISTORIAL", 1L, "ID_INCIDENTE", 10L),
-                Map.of("ID_UNIDAD", 9L, "ID_HISTORIAL", 3L, "ID_INCIDENTE", 30L)));
+    @Test void muestraElIncidenteQueDevuelveElProcedimientoDeUnidades() {
+        // FIDE_OBTENER_UNIDADES_SP ya devuelve ID_INCIDENTE; el listado no recorre historiales.
+        preparar("ASIGNADA").setIncidenteAsignadoId(20L);
         assertEquals(20L, service.listar().getFirst().getIncidenteAsignadoId());
+        verify(repo, never()).historiales();
     }
 
     @Test void noMuestraAsignacionesHistoricasDeUnaUnidadDisponible() {

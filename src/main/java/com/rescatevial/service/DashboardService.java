@@ -41,11 +41,4 @@ public class DashboardService {
     public Map<String, Long> obtenerEstadosUnidades() {
         return dashboardRepository.obtenerEstadosUnidades();
     }
-
-    @Transactional(readOnly = true)
-    public long contarUnidades() {
-        return dashboardRepository.obtenerEstadosUnidades().values().stream()
-                .mapToLong(valor -> valor.longValue())
-                .sum();
-    }
 }

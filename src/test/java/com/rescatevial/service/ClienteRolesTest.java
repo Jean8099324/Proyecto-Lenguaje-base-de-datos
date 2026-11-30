@@ -21,6 +21,7 @@ class ClienteRolesTest {
         Usuario usuario = new Usuario();
         usuario.setId(8L);
         usuario.setTipoUsuario(5L);
+        usuario.setTipoUsuarioNombre("CLIENTE");
         usuario.setNombre("Ana");
         usuario.setUsername("ana");
         usuario.setPassword("hash");
@@ -32,7 +33,7 @@ class ClienteRolesTest {
         return usuario;
     }
     private UsuarioService service() {
-        return new UsuarioService(repository, mock(PasswordEncoder.class), mock(DatoContactoRepository.class), mock(EstadoService.class));
+        return new UsuarioService(repository, mock(PasswordEncoder.class), mock(DatoContactoRepository.class), mock(EstadoService.class), mock(TipoUsuarioService.class));
     }
     @Test void clienteConRolAntiguoAdminSoloObtieneClientYEntraAlPortal() throws Exception {
         cliente();
@@ -66,8 +67,8 @@ class ClienteRolesTest {
         assertEquals(Set.of("CLIENT"), usuario.getRolesNombresSeleccionados());
     }
     @Test void administradorConservaSusPermisos() {
-        cliente();
-        when(repository.esPerfilCliente(5L)).thenReturn(false);
+        var usuario = cliente();
+        usuario.setTipoUsuarioNombre("ADMINISTRADOR");
         var details = new UsuarioDetailsService(repository, mock(HttpSession.class)).loadUserByUsername("ana");
         assertTrue(details.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN")));
     }

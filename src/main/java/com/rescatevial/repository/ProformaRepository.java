@@ -1,8 +1,6 @@
-
 package com.rescatevial.repository;
 
-import java.sql.CallableStatement;
-import java.sql.PreparedStatement;
+import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -12,7 +10,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.SqlOutParameter;
 import org.springframework.jdbc.core.SqlParameter;
@@ -40,8 +37,6 @@ import com.rescatevial.domain.Proforma;
 @Repository
 public class ProformaRepository {
 
-        private static final String PAQUETE = "FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK";
-
         private final JdbcTemplate jdbc;
 
         public ProformaRepository(JdbcTemplate jdbc) {
@@ -55,7 +50,8 @@ public class ProformaRepository {
         private SimpleJdbcCall procedimiento(String nombre) {
 
                 return new SimpleJdbcCall(jdbc)
-                                .withCatalogName(PAQUETE)
+                                .withCatalogName(
+                                                OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                                 .withProcedureName(nombre)
                                 .withoutProcedureColumnMetaDataAccess();
         }
@@ -68,6 +64,7 @@ public class ProformaRepository {
                 var call = procedimiento(
                                 "FIDE_OBTENER_PROFORMAS_SP")
                                 .declareParameters(
+
                                                 new SqlOutParameter(
                                                                 "P_RESULTADO",
                                                                 Types.REF_CURSOR,
@@ -198,8 +195,13 @@ public class ProformaRepository {
          * EL IDENTIFICADOR, LA FECHA
          * Y EL ESTADO PENDIENTE.
          *
-         * RECUPERA EL IDENTIFICADOR MEDIANTE
-         * CURRVAL EN LA MISMA SESION.
+         * EL PROCEDIMIENTO ALMACENADO
+         * VALIDA EL INCIDENTE, BLOQUEA
+         * SU REGISTRO Y VERIFICA QUE
+         * LA VERSION NO ESTE DUPLICADA.
+         *
+         * RECUPERA EL IDENTIFICADOR
+         * MEDIANTE UN PARAMETRO OUT.
          */
         @Transactional(propagation = Propagation.MANDATORY)
         public Long insertar(Proforma proforma) {
@@ -235,158 +237,123 @@ public class ProformaRepository {
                                         "El total estimado debe ser mayor a cero.");
                 }
 
-                return jdbc.execute(
-                                (ConnectionCallback<Long>) conexion -> {
+                /*
+                 * CONFIGURAR PROCEDIMIENTO ALMACENADO
+                 * PARA CREAR PROFORMA Y RETORNAR SU ID.
+                 */
+                var call = procedimiento(
+                                "FIDE_CREAR_PROFORMA_APP_SP")
+                                .declareParameters(
 
-                                        /*
-                                         * BLOQUEAR INCIDENTE PARA EVITAR
-                                         * CREACIONES SIMULTANEAS DESDE LA APP.
-                                         */
-                                        String bloqueo = "SELECT ID_INCIDENTE "
-                                                        + "FROM FIDE_INCIDENTES_TB "
-                                                        + "WHERE ID_INCIDENTE = ? "
-                                                        + "FOR UPDATE";
+                                                new SqlParameter(
+                                                                "P_ID_INCIDENTE",
+                                                                Types.NUMERIC),
 
-                                        try (PreparedStatement sentenciaBloqueo = conexion.prepareStatement(bloqueo)) {
+                                                new SqlParameter(
+                                                                "P_NUMERO_VERSION",
+                                                                Types.NUMERIC),
 
-                                                sentenciaBloqueo.setLong(
-                                                                1,
-                                                                proforma.getIdIncidente());
+                                                new SqlParameter(
+                                                                "P_TOTAL_ESTIMADO",
+                                                                Types.NUMERIC),
 
-                                                try (ResultSet resultado = sentenciaBloqueo.executeQuery()) {
+                                                new SqlOutParameter(
+                                                                "P_ID_PROFORMA",
+                                                                Types.NUMERIC));
 
-                                                        if (!resultado.next()) {
+                /*
+                 * EJECUTAR PROCEDIMIENTO ALMACENADO
+                 */
+                Map<String, Object> resultado = call.execute(
+                                new MapSqlParameterSource()
 
-                                                                throw new IllegalArgumentException(
-                                                                                "El incidente indicado no existe.");
-                                                        }
-                                                }
-                                        }
+                                                .addValue(
+                                                                "P_ID_INCIDENTE",
+                                                                proforma.getIdIncidente(),
+                                                                Types.NUMERIC)
 
-                                        /*
-                                         * VERIFICAR VERSION DUPLICADA
-                                         */
-                                        String consultaVersion = "SELECT COUNT(*) "
-                                                        + "FROM FIDE_PROFORMAS_TB "
-                                                        + "WHERE ID_INCIDENTE = ? "
-                                                        + "AND NUMERO_VERSION = ?";
+                                                .addValue(
+                                                                "P_NUMERO_VERSION",
+                                                                proforma.getNumeroVersion(),
+                                                                Types.NUMERIC)
 
-                                        try (PreparedStatement sentenciaVersion = conexion
-                                                        .prepareStatement(consultaVersion)) {
+                                                .addValue(
+                                                                "P_TOTAL_ESTIMADO",
+                                                                proforma.getTotalEstimado(),
+                                                                Types.NUMERIC));
 
-                                                sentenciaVersion.setLong(
-                                                                1,
-                                                                proforma.getIdIncidente());
+                /*
+                 * RECUPERAR IDENTIFICADOR GENERADO
+                 * POR ORACLE.
+                 */
+                Object identificador = resultado.get(
+                                "P_ID_PROFORMA");
 
-                                                sentenciaVersion.setLong(
-                                                                2,
-                                                                proforma.getNumeroVersion());
+                if (!(identificador instanceof Number numero)) {
 
-                                                try (ResultSet resultado = sentenciaVersion.executeQuery()) {
+                        throw new IllegalStateException(
+                                        "Oracle no devolvio el ID de la proforma.");
+                }
 
-                                                        if (!resultado.next()) {
+                Long idProforma;
 
-                                                                throw new IllegalStateException(
-                                                                                "No se pudo verificar la version.");
-                                                        }
+                try {
 
-                                                        if (resultado.getInt(1) > 0) {
+                        idProforma = new BigDecimal(
+                                        numero.toString()).longValueExact();
 
-                                                                throw new IllegalStateException(
-                                                                                "Ya existe una proforma "
-                                                                                                + "con esa version.");
-                                                        }
-                                                }
-                                        }
+                } catch (ArithmeticException | NumberFormatException ex) {
 
-                                        /*
-                                         * EJECUTAR PROCEDIMIENTO ALMACENADO
-                                         * Y RECUPERAR IDENTIFICADOR GENERADO.
-                                         */
-                                        String sql = "BEGIN "
-                                                        + PAQUETE
-                                                        + ".FIDE_INSERTAR_PROFORMA_SP(?, ?, ?); "
-                                                        + "SELECT FIDE_PROFORMAS_SEQ.CURRVAL "
-                                                        + "INTO ? FROM DUAL; END;";
+                        throw new IllegalStateException(
+                                        "Oracle devolvio un identificador no valido.",
+                                        ex);
+                }
 
-                                        try (CallableStatement sentencia = conexion.prepareCall(sql)) {
+                // VALIDAR IDENTIFICADOR GENERADO
+                if (idProforma <= 0) {
 
-                                                // PARAMETROS DE ENTRADA
-                                                sentencia.setLong(
-                                                                1,
-                                                                proforma.getIdIncidente());
+                        throw new IllegalStateException(
+                                        "El ID de la proforma generada no es valido.");
+                }
 
-                                                sentencia.setLong(
-                                                                2,
-                                                                proforma.getNumeroVersion());
+                /*
+                 * VERIFICAR PROFORMA REGISTRADA
+                 * MEDIANTE PROCEDIMIENTO ALMACENADO.
+                 */
+                Proforma registrada = buscarPorId(idProforma)
+                                .orElseThrow(() -> new IllegalStateException(
+                                                "No se pudo verificar la proforma creada."));
 
-                                                sentencia.setBigDecimal(
-                                                                3,
-                                                                proforma.getTotalEstimado());
+                // VALIDAR DATOS DE LA PROFORMA REGISTRADA
+                if (!proforma.getIdIncidente().equals(
+                                registrada.getIdIncidente())
 
-                                                // PARAMETRO DE SALIDA
-                                                sentencia.registerOutParameter(
-                                                                4,
-                                                                Types.NUMERIC);
+                                || !proforma.getNumeroVersion().equals(
+                                                registrada.getNumeroVersion())
 
-                                                // EJECUTAR PROCEDIMIENTO
-                                                sentencia.execute();
+                                || !Long.valueOf(27L).equals(
+                                                registrada.getIdEstado())) {
 
-                                                // RECUPERAR IDENTIFICADOR
-                                                long idProforma = sentencia.getLong(4);
+                        throw new IllegalStateException(
+                                        "Los datos de la proforma registrada "
+                                                        + "no coinciden con los datos enviados.");
+                }
 
-                                                if (sentencia.wasNull()
-                                                                || idProforma <= 0) {
+                // VALIDAR TOTAL ESTIMADO REGISTRADO
+                if (registrada.getTotalEstimado() == null
 
-                                                        throw new IllegalStateException(
-                                                                        "Oracle no devolvio "
-                                                                                        + "el ID de la proforma.");
-                                                }
+                                || proforma.getTotalEstimado().compareTo(
+                                                registrada.getTotalEstimado()) != 0) {
 
-                                                /*
-                                                 * VERIFICAR PROFORMA REGISTRADA
-                                                 */
-                                                String consulta = "SELECT COUNT(*) "
-                                                                + "FROM FIDE_PROFORMAS_TB "
-                                                                + "WHERE ID_PROFORMA = ? "
-                                                                + "AND ID_INCIDENTE = ? "
-                                                                + "AND NUMERO_VERSION = ? "
-                                                                + "AND ID_ESTADO = 27";
+                        throw new IllegalStateException(
+                                        "El total estimado registrado no coincide.");
+                }
 
-                                                try (PreparedStatement verificacion = conexion
-                                                                .prepareStatement(consulta)) {
+                // ASIGNAR IDENTIFICADOR GENERADO
+                proforma.setIdProforma(idProforma);
 
-                                                        verificacion.setLong(
-                                                                        1,
-                                                                        idProforma);
-
-                                                        verificacion.setLong(
-                                                                        2,
-                                                                        proforma.getIdIncidente());
-
-                                                        verificacion.setLong(
-                                                                        3,
-                                                                        proforma.getNumeroVersion());
-
-                                                        try (ResultSet resultado = verificacion.executeQuery()) {
-
-                                                                if (!resultado.next()
-                                                                                || resultado.getInt(1) != 1) {
-
-                                                                        throw new IllegalStateException(
-                                                                                        "No se pudo verificar "
-                                                                                                        + "la proforma creada.");
-                                                                }
-                                                        }
-                                                }
-
-                                                // ASIGNAR IDENTIFICADOR GENERADO
-                                                proforma.setIdProforma(idProforma);
-
-                                                // RETORNAR IDENTIFICADOR
-                                                return idProforma;
-                                        }
-                                });
+                // RETORNAR IDENTIFICADOR
+                return idProforma;
         }
 
         /*

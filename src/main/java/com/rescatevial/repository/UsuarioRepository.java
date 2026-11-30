@@ -31,7 +31,7 @@ public class UsuarioRepository {
         this.jdbc = jdbc;
         this.tipoUsuarioRepository = tipoUsuarioRepository;
         this.insertarUsuario = new SimpleJdbcCall(jdbc)
-                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_INSERTAR_USUARIOS_SP")
                 .withoutProcedureColumnMetaDataAccess()
                 .declareParameters(
@@ -44,7 +44,7 @@ public class UsuarioRepository {
                         new SqlParameter("P_TIPO_USUARIO", Types.NUMERIC),
                         new SqlParameter("P_ESTADO", Types.NUMERIC));
         this.obtenerUsuariosPaginados = new SimpleJdbcCall(jdbc)
-                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_OBTENER_USUARIOS_PAGINADOS_SP")
                 .withoutProcedureColumnMetaDataAccess()
                 .declareParameters(
@@ -54,7 +54,7 @@ public class UsuarioRepository {
                         new SqlOutParameter("P_RESULTADO", Types.REF_CURSOR,
                                 (rs, row) -> mapUsuarioPaginado(rs)));
         this.obtenerClientesPaginados = new SimpleJdbcCall(jdbc)
-                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_OBTENER_CLIENTES_PAGINADOS_SP")
                 .withoutProcedureColumnMetaDataAccess()
                 .declareParameters(
@@ -64,7 +64,7 @@ public class UsuarioRepository {
                         new SqlOutParameter("P_RESULTADO", Types.REF_CURSOR,
                                 (rs, row) -> mapUsuarioPaginado(rs)));
         this.actualizarUsuario = new SimpleJdbcCall(jdbc)
-                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_ACTUALIZAR_USUARIO_SP")
                 .withoutProcedureColumnMetaDataAccess()
                 .declareParameters(
@@ -82,7 +82,7 @@ public class UsuarioRepository {
     public Optional<Usuario> findByUsernameAndActivoTrue(String username) {
         // El procedimiento devuelve los datos necesarios para construir los atributos de sesión al autenticar.
         var call = new SimpleJdbcCall(jdbc)
-                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_OBTENER_USUARIO_POR_USERNAME_ESTADO_ACTIVO_SP")
                 .withoutProcedureColumnMetaDataAccess()
                 .declareParameters(new SqlParameter("P_USERNAME", Types.VARCHAR),
@@ -106,7 +106,7 @@ public class UsuarioRepository {
 
     public Optional<Usuario> findByUsername(String username) {
         var call = new SimpleJdbcCall(jdbc)
-                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_OBTENER_USUARIO_POR_USERNAME_SP")
                 .withoutProcedureColumnMetaDataAccess()
                 .declareParameters(new SqlParameter("P_USERNAME", Types.VARCHAR),
@@ -130,7 +130,7 @@ public class UsuarioRepository {
 
     public Optional<Usuario> findById(Long id) {
         var call = new SimpleJdbcCall(jdbc)
-                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_OBTENER_USUARIO_POR_ID_USUARIO_SP")
                 .withoutProcedureColumnMetaDataAccess()
                 .declareParameters(new SqlParameter("P_ID_USUARIO", Types.NUMERIC),
@@ -148,7 +148,7 @@ public class UsuarioRepository {
 
     public List<Usuario> findByActivoTrue() {
         var call = new SimpleJdbcCall(jdbc)
-                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_OBTENER_USUARIOS_ACTIVOS_SP")
                 .withoutProcedureColumnMetaDataAccess()
                 .declareParameters(new SqlOutParameter("P_RESULTADO", Types.REF_CURSOR,
@@ -158,7 +158,7 @@ public class UsuarioRepository {
 
     public List<Usuario> findAll() {
         var call = new SimpleJdbcCall(jdbc)
-                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_OBTENER_USUARIOS_SP")
                 .withoutProcedureColumnMetaDataAccess()
                 .declareParameters(new SqlOutParameter("P_RESULTADO", Types.REF_CURSOR,
@@ -186,7 +186,7 @@ public class UsuarioRepository {
 
     public List<String> findAllUsernames() {
         var call = new SimpleJdbcCall(jdbc)
-                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_OBTENER_USUARIOS_SP")
                 .withoutProcedureColumnMetaDataAccess()
                 .declareParameters(new SqlOutParameter("P_RESULTADO", Types.REF_CURSOR,
@@ -196,7 +196,7 @@ public class UsuarioRepository {
 
     public List<Rol> findRolesByUserId(Long userId) {
         var call = new SimpleJdbcCall(jdbc)
-                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_OBTENER_ROLES_ACTIVOS_POR_ID_USUARIO_SP")
                 .withoutProcedureColumnMetaDataAccess()
                 .declareParameters(new SqlParameter("P_ID_USUARIO", Types.NUMERIC),
@@ -212,7 +212,7 @@ public class UsuarioRepository {
 
     public List<Rol> findAllRoles() {
         var call = new SimpleJdbcCall(jdbc)
-                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_OBTENER_ROLES_SP")
                 .withoutProcedureColumnMetaDataAccess()
                 .declareParameters(new SqlOutParameter("P_RESULTADO", Types.REF_CURSOR,
@@ -222,7 +222,7 @@ public class UsuarioRepository {
 
     public Optional<Long> findRoleIdByName(String nombreRol) {
         var call = new SimpleJdbcCall(jdbc)
-                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_OBTENER_ID_ROL_POR_NOMBRE_ROL_SP")
                 .withoutProcedureColumnMetaDataAccess()
                 .declareParameters(new SqlParameter("P_NOMBRE_ROL", Types.VARCHAR),
@@ -233,7 +233,7 @@ public class UsuarioRepository {
 
     public void assignRoleToUser(Long userId, Long roleId) {
         var call = new SimpleJdbcCall(jdbc)
-                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_ASIGNAR_ROL_A_USUARIO_SP")
                 .withoutProcedureColumnMetaDataAccess()
                 .declareParameters(
@@ -246,7 +246,7 @@ public class UsuarioRepository {
 
     public void removeRoleFromUser(Long userId, Long roleId) {
         var call = new SimpleJdbcCall(jdbc)
-                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_ELIMINAR_ROL_DE_USUARIO_SP")
                 .withoutProcedureColumnMetaDataAccess()
                 .declareParameters(
@@ -258,7 +258,7 @@ public class UsuarioRepository {
     }
     public void deleteById(Long userId) {
         var call = new SimpleJdbcCall(jdbc)
-                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_ELIMINAR_USUARIO_SP")
                 .withoutProcedureColumnMetaDataAccess()
                 .declareParameters(new SqlParameter("P_ID_USUARIO", Types.NUMERIC));
@@ -271,8 +271,8 @@ public class UsuarioRepository {
 
     public void insertUsingProcedure(Usuario usuario, String passwordHash) {
         MapSqlParameterSource params = new MapSqlParameterSource()
-                .addValue("P_NOMBRE", usuario.getNombre().trim())
-                .addValue("P_PRIMER_APELLIDO", usuario.getPrimerApellido().trim())
+                .addValue("P_NOMBRE", emptyToNull(usuario.getNombre()))
+                .addValue("P_PRIMER_APELLIDO", emptyToNull(usuario.getPrimerApellido()))
                 .addValue("P_SEGUNDO_APELLIDO", emptyToNull(usuario.getSegundoApellido()))
                 .addValue("P_FECHA_NACIMIENTO", toTimestamp(usuario.getFechaNacimiento()), Types.DATE)
                 .addValue("P_USERNAME", usuario.getUsername().trim())

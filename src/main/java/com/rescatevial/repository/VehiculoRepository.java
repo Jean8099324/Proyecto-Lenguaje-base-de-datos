@@ -18,7 +18,6 @@ import org.springframework.stereotype.Repository;
 /** No consulta tablas con SQL desde Java: todo pasa por el PACKAGE Oracle. */
 @Repository
 public class VehiculoRepository {
-    private static final String PAQUETE = "FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK";
     private final JdbcTemplate jdbc;
 
     public VehiculoRepository(JdbcTemplate jdbc) {
@@ -27,7 +26,7 @@ public class VehiculoRepository {
 
     private SimpleJdbcCall procedimiento(String nombre, SqlParameter... parametros) {
         return new SimpleJdbcCall(jdbc)
-                .withCatalogName(PAQUETE)
+                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName(nombre)
                 .withoutProcedureColumnMetaDataAccess()
                 .declareParameters(parametros);

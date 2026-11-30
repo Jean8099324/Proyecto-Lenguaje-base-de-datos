@@ -1,4 +1,3 @@
-
 package com.rescatevial.repository;
 
 import java.sql.Date;
@@ -26,18 +25,6 @@ import com.rescatevial.domain.OpcionIncidente;
 import com.rescatevial.domain.VehiculoDetalleIncidente;
 import com.rescatevial.domain.VehiculoIncidenteForm;
 
-/*
- * MODULO DE INCIDENTES
- *
- * DESCRIPCION:
- * REPOSITORIO ENCARGADO DE GESTIONAR
- * INCIDENTES, VEHICULOS, CONTACTOS,
- * UBICACIONES, HISTORIAL DE SERVICIOS,
- * REPARACIONES, FACTURACION Y PAGOS.
- *
- * PROYECTO: RESCATE VIAL CR
- */
-
 @Repository
 public class IncidenteRepository {
 
@@ -49,36 +36,29 @@ public class IncidenteRepository {
                 this.jdbc = jdbc;
         }
 
-        // CONSULTAR TODOS LOS INCIDENTES
         public List<Incidente> findAll() {
                 var call = new SimpleJdbcCall(jdbc)
-                                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                                 .withProcedureName("FIDE_OBTENER_INCIDENTES_SP")
                                 .withoutProcedureColumnMetaDataAccess()
-                                .declareParameters(
-                                                new SqlOutParameter(
-                                                                "P_RESULTADO",
-                                                                Types.REF_CURSOR,
-                                                                (rs, row) -> mapIncidenteListado(rs)));
+                                .declareParameters(new SqlOutParameter(
+                                                "P_RESULTADO", Types.REF_CURSOR,
+                                                (rs, row) -> mapIncidenteListado(rs)));
 
                 return medir("FIDE_OBTENER_INCIDENTES_SP",
                                 () -> cursor(call.execute(new MapSqlParameterSource())));
         }
 
-        // CONSULTAR INCIDENTES PAGINADOS
         public PaginaIncidentes findPage(int page, int pageSize) {
-
                 var call = new SimpleJdbcCall(jdbc)
-                                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                                 .withProcedureName("FIDE_OBTENER_INCIDENTES_PAGINADOS_SP")
                                 .withoutProcedureColumnMetaDataAccess()
                                 .declareParameters(
                                                 new SqlParameter("P_NUMERO_PAGINA", Types.NUMERIC),
                                                 new SqlParameter("P_TAMANIO_PAGINA", Types.NUMERIC),
                                                 new SqlOutParameter("P_TOTAL_INCIDENTES", Types.NUMERIC),
-                                                new SqlOutParameter(
-                                                                "P_RESULTADO",
-                                                                Types.REF_CURSOR,
+                                                new SqlOutParameter("P_RESULTADO", Types.REF_CURSOR,
                                                                 (rs, row) -> mapIncidenteListado(rs)));
 
                 Map<String, Object> result = medir(
@@ -103,7 +83,6 @@ public class IncidenteRepository {
                         int total) {
         }
 
-        // MAPEAR INCIDENTES DEL LISTADO
         private static Incidente mapIncidenteListado(
                         java.sql.ResultSet rs) throws java.sql.SQLException {
 
@@ -146,11 +125,10 @@ public class IncidenteRepository {
                 return incident;
         }
 
-        // CONSULTAR INCIDENTES POR USUARIO
         public List<Incidente> findByUserId(Long userId) {
 
                 var call = new SimpleJdbcCall(jdbc)
-                                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                                 .withProcedureName("FIDE_OBTENER_INCIDENTES_POR_USUARIO_SP")
                                 .withoutProcedureColumnMetaDataAccess()
                                 .declareParameters(
@@ -202,29 +180,27 @@ public class IncidenteRepository {
                                 new MapSqlParameterSource("P_ID_USUARIO", userId)));
         }
 
-        // CONSULTAR INCIDENTE POR ID
         public Optional<Incidente> findById(Long id) {
 
                 var call = new SimpleJdbcCall(jdbc)
-                                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                                 .withProcedureName("FIDE_OBTENER_INCIDENTE_POR_ID_SP")
                                 .withoutProcedureColumnMetaDataAccess()
                                 .declareParameters(
                                                 new SqlParameter("P_ID_INCIDENTE", Types.NUMERIC),
-                                                new SqlOutParameter(
-                                                                "P_RESULTADO",
-                                                                Types.REF_CURSOR,
+                                                new SqlOutParameter("P_RESULTADO", Types.REF_CURSOR,
                                                                 (rs, row) -> mapIncidente(rs)));
 
                 Map<String, Object> result = call.execute(
                                 new MapSqlParameterSource("P_ID_INCIDENTE", id));
 
-                return IncidenteRepository.<Incidente>cursor(result)
+                var incidente = IncidenteRepository.<Incidente>cursor(result)
                                 .stream()
                                 .findFirst();
+
+                return incidente;
         }
 
-        // VERIFICAR INCIDENTES ACTIVOS POR VEHICULO
         public boolean existsActiveIncidentForVehicle(
                         Long vehicleId,
                         Long excludedIncidentId) {
@@ -246,20 +222,21 @@ public class IncidenteRepository {
 
                 return findAll().stream()
                                 .anyMatch(i -> java.util.Objects.equals(vehicleId, i.getIdVehiculo())
-                                                && !java.util.Objects.equals(excludedIncidentId, i.getId())
+                                                && !java.util.Objects.equals(
+                                                                excludedIncidentId, i.getId())
                                                 && activos.contains(i.getIdEstado()));
         }
 
-        // REGISTRAR INCIDENTE
         public void insert(Incidente incidente) {
 
                 var call = new SimpleJdbcCall(jdbc)
-                                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                                 .withProcedureName("FIDE_INSERTAR_INCIDENTES_SP")
                                 .withoutProcedureColumnMetaDataAccess()
                                 .declareParameters(incidentParameters(false));
 
-                Map<String, Object> result = call.execute(parameters(incidente, false));
+                Map<String, Object> result = call.execute(
+                                parameters(incidente, false));
 
                 incidente.setId(
                                 ((Number) result.get("P_ID_INCIDENTE")).longValue());
@@ -268,11 +245,10 @@ public class IncidenteRepository {
                 insertReporter(incidente);
         }
 
-        // MODIFICAR INCIDENTE
         public void update(Incidente incidente) {
 
                 var call = new SimpleJdbcCall(jdbc)
-                                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                                 .withProcedureName("FIDE_MODIFICAR_INCIDENTES_SP")
                                 .withoutProcedureColumnMetaDataAccess()
                                 .declareParameters(incidentParameters(true));
@@ -282,11 +258,10 @@ public class IncidenteRepository {
                 updateLocation(incidente);
         }
 
-        // DESACTIVAR INCIDENTE
         public void deactivate(Long id) {
 
                 var call = new SimpleJdbcCall(jdbc)
-                                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                                 .withProcedureName("FIDE_ELIMINAR_INCIDENTES_SP")
                                 .withoutProcedureColumnMetaDataAccess()
                                 .declareParameters(
@@ -296,7 +271,6 @@ public class IncidenteRepository {
                                 new MapSqlParameterSource("P_ID_INCIDENTE", id));
         }
 
-        // CONSULTAR VEHICULOS
         public List<OpcionIncidente> findVehicles() {
                 return findVehicles(null);
         }
@@ -304,7 +278,7 @@ public class IncidenteRepository {
         public List<OpcionIncidente> findVehicles(Long incidentId) {
 
                 var call = new SimpleJdbcCall(jdbc)
-                                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                                 .withProcedureName("FIDE_OBTENER_VEHICULOS_SP")
                                 .withoutProcedureColumnMetaDataAccess()
                                 .declareParameters(
@@ -347,25 +321,24 @@ public class IncidenteRepository {
                                                                                 .trim()
                                                                                 .toUpperCase(java.util.Locale.ROOT)))
                                 .filter(incident -> !java.util.Objects.equals(incidentId, incident.getId()))
-                                .map(Incidente::getPlacaVehiculo)
+                                .map(incident -> incident.getPlacaVehiculo())
                                 .filter(java.util.Objects::nonNull)
                                 .map(IncidenteRepository::normalizePlate)
                                 .collect(java.util.stream.Collectors.toSet());
 
                 vehicles.forEach(vehicle -> vehicle.setIncidenteEnProceso(
-                                busyPlates.contains(normalizePlate(vehicle.getEtiqueta()))));
+                                busyPlates.contains(
+                                                normalizePlate(vehicle.getEtiqueta()))));
 
                 return vehicles;
         }
 
-        // NORMALIZAR PLACA
         private static String normalizePlate(String plate) {
 
                 return plate.replaceAll("[^a-zA-Z0-9]", "")
                                 .toUpperCase(java.util.Locale.ROOT);
         }
 
-        // CONSULTAR MARCAS
         public List<OpcionIncidente> findBrands() {
 
                 return options(
@@ -376,7 +349,6 @@ public class IncidenteRepository {
                                 "ID_ESTADO");
         }
 
-        // CONSULTAR MODELOS
         public List<OpcionIncidente> findModels() {
 
                 return options(
@@ -387,7 +359,6 @@ public class IncidenteRepository {
                                 "ID_ESTADO");
         }
 
-        // CONSULTAR ANIOS
         public List<OpcionIncidente> findYears() {
 
                 return options(
@@ -398,11 +369,11 @@ public class IncidenteRepository {
                                 "ID_ESTADO");
         }
 
-        // REGISTRAR VEHICULO
-        public void insertVehicle(VehiculoIncidenteForm vehicle) {
+        public void insertVehicle(
+                        com.rescatevial.domain.VehiculoIncidenteForm vehicle) {
 
                 var call = new SimpleJdbcCall(jdbc)
-                                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                                 .withProcedureName("FIDE_INSERTAR_VEHICULOS_SP")
                                 .withoutProcedureColumnMetaDataAccess()
                                 .declareParameters(
@@ -416,9 +387,11 @@ public class IncidenteRepository {
 
                 call.execute(new MapSqlParameterSource()
                                 .addValue("P_PLACA",
-                                                vehicle.getPlaca().trim().toUpperCase(), Types.VARCHAR)
+                                                vehicle.getPlaca().trim().toUpperCase(),
+                                                Types.VARCHAR)
                                 .addValue("P_CODIGO_CHASIS",
-                                                emptyToNull(vehicle.getCodigoChasis()), Types.VARCHAR)
+                                                emptyToNull(vehicle.getCodigoChasis()),
+                                                Types.VARCHAR)
                                 .addValue("P_ID_MARCA", vehicle.getIdMarca(), Types.NUMERIC)
                                 .addValue("P_ID_MODELO", vehicle.getIdModelo(), Types.NUMERIC)
                                 .addValue("P_ID_ANIO", vehicle.getIdAnio(), Types.NUMERIC)
@@ -426,7 +399,6 @@ public class IncidenteRepository {
                                 .addValue("P_ID_USUARIO", vehicle.getIdUsuario(), Types.NUMERIC));
         }
 
-        // CONSULTAR VEHICULO POR PLACA
         public Optional<OpcionIncidente> findVehicleByPlate(String plate) {
 
                 String normalized = VehiculoIncidenteForm.normalizarPlaca(plate);
@@ -441,7 +413,7 @@ public class IncidenteRepository {
         private List<OpcionIncidente> findAllVehicleRows() {
 
                 var call = new SimpleJdbcCall(jdbc)
-                                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                                 .withProcedureName("FIDE_OBTENER_VEHICULOS_SP")
                                 .withoutProcedureColumnMetaDataAccess()
                                 .declareParameters(
@@ -467,7 +439,6 @@ public class IncidenteRepository {
                                 () -> cursor(call.execute(new MapSqlParameterSource())));
         }
 
-        // CONSULTAR TIPOS DE INCIDENTES
         public List<OpcionIncidente> findIncidentTypes() {
 
                 return options(
@@ -476,7 +447,6 @@ public class IncidenteRepository {
                                 "NOMBRE_TIPO_INCIDENTE");
         }
 
-        // CONSULTAR PRIORIDADES
         public List<OpcionIncidente> findPriorities() {
 
                 return options(
@@ -485,7 +455,6 @@ public class IncidenteRepository {
                                 "NOMBRE_PRIORIDAD");
         }
 
-        // CONSULTAR PROVINCIAS
         public List<OpcionIncidente> findProvinces() {
 
                 return options(
@@ -496,7 +465,6 @@ public class IncidenteRepository {
                                 "ID_ESTADO");
         }
 
-        // CONSULTAR CANTONES
         public List<OpcionIncidente> findCantons() {
 
                 return options(
@@ -507,7 +475,6 @@ public class IncidenteRepository {
                                 "ID_ESTADO");
         }
 
-        // CONSULTAR CANTONES POR PROVINCIA
         public List<OpcionIncidente> findCantonsByProvince(Long provinceId) {
 
                 return relatedOptions(
@@ -520,7 +487,6 @@ public class IncidenteRepository {
                                 "ID_ESTADO");
         }
 
-        // CONSULTAR DISTRITOS
         public List<OpcionIncidente> findDistricts() {
 
                 return options(
@@ -531,7 +497,6 @@ public class IncidenteRepository {
                                 "ID_ESTADO");
         }
 
-        // CONSULTAR DISTRITOS POR CANTON
         public List<OpcionIncidente> findDistrictsByCanton(Long cantonId) {
 
                 return relatedOptions(
@@ -554,7 +519,7 @@ public class IncidenteRepository {
                         String statusColumn) {
 
                 var call = new SimpleJdbcCall(jdbc)
-                                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                                 .withProcedureName(procedure)
                                 .withoutProcedureColumnMetaDataAccess()
                                 .declareParameters(
@@ -572,7 +537,8 @@ public class IncidenteRepository {
                                                                         return option;
                                                                 }));
 
-                return medir(procedure,
+                return medir(
+                                procedure,
                                 () -> IncidenteRepository.<OpcionIncidente>cursor(
                                                 call.execute(
                                                                 new MapSqlParameterSource(parameterName, parentId))))
@@ -581,7 +547,6 @@ public class IncidenteRepository {
                                 .toList();
         }
 
-        // REGISTRAR UBICACION DEL INCIDENTE
         private void insertLocation(Incidente incidente) {
 
                 locationCall("FIDE_INSERTAR_UBICACION_INCIDENTES_SP")
@@ -590,7 +555,8 @@ public class IncidenteRepository {
                 boolean stored = packageRows(
                                 "FIDE_OBTENER_UBICACION_POR_ID_SP",
                                 new SqlParameter("P_ID_INCIDENTE", Types.NUMERIC),
-                                new MapSqlParameterSource("P_ID_INCIDENTE", incidente.getId()))
+                                new MapSqlParameterSource(
+                                                "P_ID_INCIDENTE", incidente.getId()))
                                 .stream()
                                 .anyMatch(row -> java.util.Objects.equals(
                                                 incidente.getIdProvincia(),
@@ -603,13 +569,11 @@ public class IncidenteRepository {
                                                                 number(row.get("ID_DISTRITO"))));
 
                 if (!stored) {
-
                         throw new IllegalStateException(
                                         "Oracle no registró la ubicación del incidente.");
                 }
         }
 
-        // MODIFICAR UBICACION DEL INCIDENTE
         private void updateLocation(Incidente incidente) {
 
                 locationCall("FIDE_MODIFICAR_UBICACION_INCIDENTES_SP")
@@ -619,7 +583,7 @@ public class IncidenteRepository {
         private SimpleJdbcCall locationCall(String procedure) {
 
                 return new SimpleJdbcCall(jdbc)
-                                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                                 .withProcedureName(procedure)
                                 .withoutProcedureColumnMetaDataAccess()
                                 .declareParameters(
@@ -640,15 +604,15 @@ public class IncidenteRepository {
                                 .addValue("P_ID_CANTON", incidente.getIdCanton(), Types.NUMERIC)
                                 .addValue("P_ID_DISTRITO", incidente.getIdDistrito(), Types.NUMERIC)
                                 .addValue("P_OTRAS_SENAS",
-                                                emptyToNull(incidente.getOtrasSenas()), Types.VARCHAR)
+                                                emptyToNull(incidente.getOtrasSenas()),
+                                                Types.VARCHAR)
                                 .addValue("P_ID_ESTADO", 1L, Types.NUMERIC);
         }
 
-        // REGISTRAR CONTACTO DEL INCIDENTE
         public void insertReporter(Incidente incidente) {
 
                 var contactCall = new SimpleJdbcCall(jdbc)
-                                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                                 .withProcedureName("FIDE_INSERTAR_CONTACTOS_SP")
                                 .withoutProcedureColumnMetaDataAccess()
                                 .declareParameters(
@@ -688,7 +652,7 @@ public class IncidenteRepository {
                 Long contactId = ((Number) result.get("P_ID_CONTACTO")).longValue();
 
                 var relationCall = new SimpleJdbcCall(jdbc)
-                                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                                 .withProcedureName("FIDE_INSERTAR_INCIDENTES_CONTACTOS_SP")
                                 .withoutProcedureColumnMetaDataAccess()
                                 .declareParameters(
@@ -701,7 +665,8 @@ public class IncidenteRepository {
                                 .addValue("P_ID_CONTACTO", contactId, Types.NUMERIC)
                                 .addValue("P_ID_ESTADO", 1L, Types.NUMERIC));
 
-                if (findContactsByIncident(incidente.getId()).stream()
+                if (findContactsByIncident(incidente.getId())
+                                .stream()
                                 .noneMatch(c -> contactId.equals(c.getId()))) {
 
                         throw new IllegalStateException(
@@ -709,11 +674,10 @@ public class IncidenteRepository {
                 }
         }
 
-        // CONSULTAR CONTACTOS DEL INCIDENTE
         public List<ContactoIncidente> findContactsByIncident(Long incidentId) {
 
                 var call = new SimpleJdbcCall(jdbc)
-                                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                                 .withProcedureName("FIDE_OBTENER_CONTACTOS_POR_INCIDENTE_SP")
                                 .withoutProcedureColumnMetaDataAccess()
                                 .declareParameters(
@@ -742,7 +706,6 @@ public class IncidenteRepository {
                                 new MapSqlParameterSource("P_ID_INCIDENTE", incidentId)));
         }
 
-        // CONSULTAR DETALLES DEL VEHICULO
         public Optional<VehiculoDetalleIncidente> findVehicleDetail(Long vehicleId) {
 
                 Map<String, Object> vehicle = packageRows(
@@ -768,42 +731,27 @@ public class IncidenteRepository {
                                 .orElse(null);
 
                 Map<Long, String> brands = names(
-                                "FIDE_OBTENER_MARCAS_SP",
-                                "ID_MARCA",
-                                "NOMBRE_MARCA");
+                                "FIDE_OBTENER_MARCAS_SP", "ID_MARCA", "NOMBRE_MARCA");
 
                 Map<Long, String> models = names(
-                                "FIDE_OBTENER_MODELOS_SP",
-                                "ID_MODELO",
-                                "NOMBRE_MODELO");
+                                "FIDE_OBTENER_MODELOS_SP", "ID_MODELO", "NOMBRE_MODELO");
 
                 Map<Long, String> years = names(
-                                "FIDE_OBTENER_ANIOS_SP",
-                                "ID_ANIO",
-                                "ANIO");
+                                "FIDE_OBTENER_ANIOS_SP", "ID_ANIO", "ANIO");
 
                 Map<Long, String> provinces = names(
-                                "FIDE_OBTENER_PROVINCIAS_SP",
-                                "ID_PROVINCIA",
-                                "NOMBRE_PROVINCIA");
+                                "FIDE_OBTENER_PROVINCIAS_SP", "ID_PROVINCIA", "NOMBRE_PROVINCIA");
 
                 Map<Long, String> cantons = names(
-                                "FIDE_OBTENER_CANTONES_SP",
-                                "ID_CANTON",
-                                "NOMBRE_CANTON");
+                                "FIDE_OBTENER_CANTONES_SP", "ID_CANTON", "NOMBRE_CANTON");
 
                 Map<Long, String> districts = names(
-                                "FIDE_OBTENER_DISTRITOS_SP",
-                                "ID_DISTRITO",
-                                "NOMBRE_DISTRITO");
+                                "FIDE_OBTENER_DISTRITOS_SP", "ID_DISTRITO", "NOMBRE_DISTRITO");
 
-                List<String> addresses = packageRows(
-                                "FIDE_OBTENER_DIRECCIONES_SP")
+                List<String> addresses = packageRows("FIDE_OBTENER_DIRECCIONES_SP")
                                 .stream()
-                                .filter(row -> clientId != null
-                                                && clientId.equals(number(row.get("ID_USUARIO"))))
-                                .filter(row -> Long.valueOf(1).equals(
-                                                number(row.get("ID_ESTADO"))))
+                                .filter(row -> clientId.equals(number(row.get("ID_USUARIO"))))
+                                .filter(row -> Long.valueOf(1).equals(number(row.get("ID_ESTADO"))))
                                 .map(row -> fullAddress(row, provinces, cantons, districts))
                                 .toList();
 
@@ -811,13 +759,12 @@ public class IncidenteRepository {
 
                 result.setIdCliente(clientId);
 
-                result.setNombreCliente(
-                                client == null
-                                                ? null
-                                                : fullName(
-                                                                text(client.get("NOMBRE")),
-                                                                text(client.get("PRIMER_APELLIDO")),
-                                                                text(client.get("SEGUNDO_APELLIDO"))));
+                result.setNombreCliente(client == null
+                                ? null
+                                : fullName(
+                                                text(client.get("NOMBRE")),
+                                                text(client.get("PRIMER_APELLIDO")),
+                                                text(client.get("SEGUNDO_APELLIDO"))));
 
                 result.setDireccionesCliente(addresses);
                 result.setDireccionCliente(String.join(" | ", addresses));
@@ -830,7 +777,6 @@ public class IncidenteRepository {
                 return Optional.of(result);
         }
 
-        // CONSULTAR NOMBRE DEL PROPIETARIO DEL VEHICULO
         public Optional<String> findVehicleOwnerName(Long vehicleId) {
 
                 Map<String, Object> vehicle = packageRows(
@@ -873,137 +819,124 @@ public class IncidenteRepository {
                                 : Optional.of(name);
         }
 
-        /*
-         * CONSULTAR HISTORIAL DE SERVICIOS
-         *
-         * DESCRIPCION:
-         * CONSULTA LOS SERVICIOS DE ASISTENCIA
-         * VIAL Y LAS REPARACIONES REALIZADAS
-         * EN EL TALLER.
-         */
-        public List<HistorialServicioIncidente> findServiceHistory(
-                        Long incidentId) {
+        public List<HistorialServicioIncidente> findServiceHistory(Long incidentId) {
 
                 List<HistorialServicioIncidente> history = new ArrayList<>();
 
-                Map<Long, Map<String, Object>> units = byId(
-                                "FIDE_OBTENER_UNIDADES_SP",
-                                "ID_UNIDAD");
+                Map<Long, Map<String, Object>> units = byId("FIDE_OBTENER_UNIDADES_SP", "ID_UNIDAD");
 
                 Map<Long, String> unitTypes = names(
                                 "FIDE_OBTENER_TIPOS_UNIDADES_SP",
                                 "ID_TIPO_UNIDAD",
                                 "NOMBRE_TIPO_UNIDAD");
 
-                Map<Long, Map<String, Object>> users = byId(
-                                "FIDE_OBTENER_USUARIOS_SP",
-                                "ID_USUARIO");
+                Map<Long, Map<String, Object>> users = byId("FIDE_OBTENER_USUARIOS_SP", "ID_USUARIO");
 
                 Map<Long, String> states = names(
                                 "FIDE_OBTENER_ESTADOS_SP",
                                 "ID_ESTADO",
                                 "NOMBRE_ESTADO");
 
-                // HISTORIAL DE ASISTENCIA VIAL
-                history.addAll(packageRows(
-                                "FIDE_OBTENER_HISTORIALES_UNIDADES_SP")
-                                .stream()
-                                .filter(row -> incidentId.equals(
-                                                number(row.get("ID_INCIDENTE"))))
-                                .map(row -> {
+                history.addAll(
+                                packageRows("FIDE_OBTENER_HISTORIALES_UNIDADES_SP")
+                                                .stream()
+                                                .filter(row -> incidentId.equals(
+                                                                number(row.get("ID_INCIDENTE"))))
+                                                .map(row -> {
 
-                                        HistorialServicioIncidente item = new HistorialServicioIncidente();
+                                                        HistorialServicioIncidente item = new HistorialServicioIncidente();
 
-                                        item.setEtapa("Asistencia vial");
+                                                        item.setEtapa("Asistencia vial");
 
-                                        Map<String, Object> unit = units.get(number(row.get("ID_UNIDAD")));
+                                                        Map<String, Object> unit = units
+                                                                        .get(number(row.get("ID_UNIDAD")));
 
-                                        Map<String, Object> user = users.get(number(row.get("ID_RESPONSABLE")));
+                                                        Map<String, Object> user = users
+                                                                        .get(number(row.get("ID_RESPONSABLE")));
 
-                                        item.setRecurso(
-                                                        unitTypes.get(number(
-                                                                        unit == null
-                                                                                        ? null
-                                                                                        : unit.get("ID_TIPO_UNIDAD")))
-                                                                        + " · "
-                                                                        + text(unit == null
-                                                                                        ? null
-                                                                                        : unit.get("NOMBRE_UNIDAD"))
-                                                                        + (unit == null || unit
-                                                                                        .get("PLACA_UNIDAD") == null
-                                                                                                        ? ""
-                                                                                                        : " · " + unit.get(
-                                                                                                                        "PLACA_UNIDAD")));
+                                                        item.setRecurso(
+                                                                        unitTypes.get(number(
+                                                                                        unit == null
+                                                                                                        ? null
+                                                                                                        : unit.get("ID_TIPO_UNIDAD")))
+                                                                                        + " · "
+                                                                                        + text(unit == null
+                                                                                                        ? null
+                                                                                                        : unit.get("NOMBRE_UNIDAD"))
+                                                                                        + (unit == null
+                                                                                                        || unit.get("PLACA_UNIDAD") == null
+                                                                                                                        ? ""
+                                                                                                                        : " · " + unit.get(
+                                                                                                                                        "PLACA_UNIDAD")));
 
-                                        item.setResponsable(
-                                                        user == null
+                                                        item.setResponsable(user == null
                                                                         ? null
                                                                         : fullName(
                                                                                         text(user.get("NOMBRE")),
                                                                                         text(user.get("PRIMER_APELLIDO")),
                                                                                         text(user.get("SEGUNDO_APELLIDO"))));
 
-                                        item.setEstado(
-                                                        states.get(number(row.get("ID_ESTADO"))));
+                                                        item.setEstado(
+                                                                        states.get(number(row.get("ID_ESTADO"))));
 
-                                        item.setDetalle(text(row.get("OBSERVACIONES")));
+                                                        item.setDetalle(text(row.get("OBSERVACIONES")));
 
-                                        item.setFechaInicio(
-                                                        toLocalDate(row.get("FECHA_SALIDA_UNIDAD")));
+                                                        item.setFechaInicio(
+                                                                        toLocalDate(row.get("FECHA_SALIDA_UNIDAD")));
 
-                                        item.setHoraInicio(
-                                                        text(row.get("HORA_SALIDA_UNIDAD")));
+                                                        item.setHoraInicio(
+                                                                        text(row.get("HORA_SALIDA_UNIDAD")));
 
-                                        item.setFechaFin(
-                                                        toLocalDate(row.get("FECHA_REGRESO_UNIDAD")));
+                                                        item.setFechaFin(
+                                                                        toLocalDate(row.get("FECHA_REGRESO_UNIDAD")));
 
-                                        item.setHoraFin(
-                                                        text(row.get("HORA_REGRESO_UNIDAD")));
+                                                        item.setHoraFin(
+                                                                        text(row.get("HORA_REGRESO_UNIDAD")));
 
-                                        return item;
+                                                        return item;
 
-                                }).toList());
+                                                }).toList());
 
-                // HISTORIAL DE REPARACIONES EN TALLER
-                history.addAll(packageRows(
-                                "FIDE_OBTENER_REPARACIONES_SP")
-                                .stream()
-                                .filter(row -> incidentId.equals(
-                                                number(row.get("ID_INCIDENTE"))))
-                                .map(row -> {
+                history.addAll(
+                                packageRows("FIDE_OBTENER_REPARACIONES_SP")
+                                                .stream()
+                                                .filter(row -> incidentId.equals(
+                                                                number(row.get("ID_INCIDENTE"))))
+                                                .map(row -> {
 
-                                        HistorialServicioIncidente item = new HistorialServicioIncidente();
+                                                        HistorialServicioIncidente item = new HistorialServicioIncidente();
 
-                                        item.setEtapa("Taller");
+                                                        item.setEtapa("Taller");
 
-                                        Map<String, Object> user = users.get(number(row.get("ID_MECANICO")));
+                                                        Map<String, Object> user = users
+                                                                        .get(number(row.get("ID_MECANICO")));
 
-                                        item.setRecurso(
-                                                        "Reparación #" + number(row.get("ID_REPARACION")));
+                                                        item.setRecurso(
+                                                                        "Reparación #" + number(
+                                                                                        row.get("ID_REPARACION")));
 
-                                        item.setResponsable(
-                                                        user == null
+                                                        item.setResponsable(user == null
                                                                         ? null
                                                                         : fullName(
                                                                                         text(user.get("NOMBRE")),
                                                                                         text(user.get("PRIMER_APELLIDO")),
                                                                                         text(user.get("SEGUNDO_APELLIDO"))));
 
-                                        item.setEstado(
-                                                        states.get(number(row.get("ID_ESTADO"))));
+                                                        item.setEstado(
+                                                                        states.get(number(row.get("ID_ESTADO"))));
 
-                                        item.setDetalle(
-                                                        text(row.get("DESCRIPCION_REPARACION")));
+                                                        item.setDetalle(
+                                                                        text(row.get("DESCRIPCION_REPARACION")));
 
-                                        item.setFechaInicio(
-                                                        toLocalDate(row.get("FECHA_INGRESO_TALLER")));
+                                                        item.setFechaInicio(
+                                                                        toLocalDate(row.get("FECHA_INGRESO_TALLER")));
 
-                                        item.setFechaFin(
-                                                        toLocalDate(row.get("FECHA_SALIDA_TALLER")));
+                                                        item.setFechaFin(
+                                                                        toLocalDate(row.get("FECHA_SALIDA_TALLER")));
 
-                                        return item;
+                                                        return item;
 
-                                }).toList());
+                                                }).toList());
 
                 history.sort(Comparator.comparing(
                                 (HistorialServicioIncidente item) -> item.getFechaInicio(),
@@ -1016,19 +949,15 @@ public class IncidenteRepository {
          * CONSULTAR FACTURACION DEL INCIDENTE
          *
          * DESCRIPCION:
-         * CONSULTA LAS VENTAS, FACTURAS,
-         * ESTADOS Y PAGOS ACTIVOS ASOCIADOS
-         * A UN INCIDENTE.
+         * CONSULTA LAS VENTAS, FACTURAS, ESTADOS
+         * Y PAGOS ACTIVOS ASOCIADOS AL INCIDENTE.
          *
          * ESTADOS DE FACTURACION:
-         * 82 - FACTURA PENDIENTE.
-         * 83 - FACTURA PAGADA.
-         * 84 - FACTURA ANULADA.
-         *
-         * ESTADOS DE PAGOS:
-         * 1 - ACTIVO.
-         * 2 - INACTIVO.
+         * 82 - FACTURA PENDIENTE
+         * 83 - FACTURA PAGADA
+         * 84 - FACTURA ANULADA
          */
+
         public List<FacturacionIncidente> findBilling(Long incidentId) {
 
                 // CONSULTAR FACTURAS
@@ -1042,16 +971,14 @@ public class IncidenteRepository {
                                 "ID_ESTADO",
                                 "NOMBRE_ESTADO");
 
-                // ACUMULAR PAGOS ACTIVOS POR FACTURA
+                // ALMACENAR PAGOS ACTIVOS POR FACTURA
                 Map<Long, java.math.BigDecimal> payments = new java.util.HashMap<>();
 
+                // CONTABILIZAR UNICAMENTE PAGOS ACTIVOS
                 packageRows("FIDE_OBTENER_PAGOS_SP")
                                 .stream()
-
-                                // CONTABILIZAR UNICAMENTE PAGOS ACTIVOS
                                 .filter(row -> Long.valueOf(1).equals(
                                                 number(row.get("ID_ESTADO"))))
-
                                 .forEach(row -> {
 
                                         Long idFactura = number(row.get("ID_FACTURA"));
@@ -1075,7 +1002,8 @@ public class IncidenteRepository {
 
                                 .sorted(Comparator.comparing(
                                                 row -> toLocalDate(row.get("FECHA_VENTA")),
-                                                Comparator.nullsLast(Comparator.naturalOrder())))
+                                                Comparator.nullsLast(
+                                                                Comparator.naturalOrder())))
 
                                 .map(row -> {
 
@@ -1095,7 +1023,8 @@ public class IncidenteRepository {
                                                         decimal(row.get("TOTAL_VENTA")));
 
                                         // CONSULTAR FACTURA ASOCIADA A LA VENTA
-                                        Map<String, Object> invoice = invoices.values().stream()
+                                        Map<String, Object> invoice = invoices.values()
+                                                        .stream()
                                                         .filter(candidate -> java.util.Objects.equals(
                                                                         number(row.get("ID_VENTA")),
                                                                         number(candidate.get("ID_VENTA"))))
@@ -1106,34 +1035,40 @@ public class IncidenteRepository {
                                                         ? null
                                                         : number(invoice.get("ID_FACTURA"));
 
-                                        // INFORMACION DE LA FACTURA
+                                        // IDENTIFICADOR DE LA FACTURA
                                         billing.setIdFactura(invoiceId);
 
+                                        // FECHA DE FACTURACION
                                         billing.setFechaFactura(
                                                         invoice == null
                                                                         ? null
                                                                         : toLocalDate(invoice.get("FECHA_FACTURA")));
 
+                                        // HORA DE FACTURACION
                                         billing.setHoraFactura(
                                                         invoice == null
                                                                         ? null
                                                                         : text(invoice.get("HORA_FACTURA")));
 
+                                        // SUBTOTAL
                                         billing.setSubtotal(
                                                         invoice == null
                                                                         ? null
                                                                         : decimal(invoice.get("SUBTOTAL")));
 
+                                        // DEDUCCIONES
                                         billing.setDeducciones(
                                                         invoice == null
                                                                         ? null
                                                                         : decimal(invoice.get("TOTAL_DEDUCCIONES")));
 
+                                        // IMPUESTOS
                                         billing.setImpuestos(
                                                         invoice == null
                                                                         ? null
                                                                         : decimal(invoice.get("TOTAL_IMPUESTOS")));
 
+                                        // TOTAL DE LA FACTURA
                                         billing.setTotalFactura(
                                                         invoice == null
                                                                         ? null
@@ -1147,13 +1082,15 @@ public class IncidenteRepository {
                                                                                         invoiceId,
                                                                                         java.math.BigDecimal.ZERO));
 
-                                        // OBTENER ESTADO DE FACTURA O VENTA
+                                        // OBTENER ESTADO DE FACTURACION
                                         Long idEstado = invoice == null
                                                         ? number(row.get("ID_ESTADO"))
                                                         : number(invoice.get("ID_ESTADO"));
 
+                                        // IDENTIFICADOR DEL ESTADO
                                         billing.setIdEstado(idEstado);
 
+                                        // NOMBRE DEL ESTADO
                                         billing.setEstado(states.get(idEstado));
 
                                         return billing;
@@ -1161,7 +1098,6 @@ public class IncidenteRepository {
                                 }).toList();
         }
 
-        // CONVERTIR FECHAS DE ORACLE A JAVA
         private static java.time.LocalDate toLocalDate(Object value) {
 
                 return value instanceof Date date
@@ -1171,7 +1107,6 @@ public class IncidenteRepository {
                                                 : null;
         }
 
-        // CONCATENAR NOMBRE COMPLETO
         private static String fullName(String... values) {
 
                 return java.util.Arrays.stream(values)
@@ -1179,7 +1114,6 @@ public class IncidenteRepository {
                                 .collect(java.util.stream.Collectors.joining(" "));
         }
 
-        // CONSULTAR REGISTROS POR IDENTIFICADOR
         private Map<Long, Map<String, Object>> byId(
                         String procedure,
                         String idColumn) {
@@ -1192,7 +1126,6 @@ public class IncidenteRepository {
                                                 (first, second) -> first));
         }
 
-        // CONSULTAR NOMBRES POR IDENTIFICADOR
         private Map<Long, String> names(
                         String procedure,
                         String idColumn,
@@ -1206,10 +1139,10 @@ public class IncidenteRepository {
                                                 (first, second) -> first));
         }
 
-        // EJECUTAR PROCEDIMIENTO SIN PARAMETROS DE ENTRADA
         private List<Map<String, Object>> packageRows(String procedure) {
 
-                return medir(procedure,
+                return medir(
+                                procedure,
                                 () -> OraclePackageSupport.rows(
                                                 OraclePackageSupport.call(
                                                                 jdbc,
@@ -1218,13 +1151,13 @@ public class IncidenteRepository {
                                                                 .execute(new MapSqlParameterSource())));
         }
 
-        // EJECUTAR PROCEDIMIENTO CON PARAMETROS
         private List<Map<String, Object>> packageRows(
                         String procedure,
                         SqlParameter parameter,
                         MapSqlParameterSource values) {
 
-                return medir(procedure,
+                return medir(
+                                procedure,
                                 () -> OraclePackageSupport.rows(
                                                 OraclePackageSupport.call(
                                                                 jdbc,
@@ -1234,7 +1167,6 @@ public class IncidenteRepository {
                                                                 .execute(values)));
         }
 
-        // MEDIR TIEMPO DE EJECUCION
         private <T> T medir(
                         String procedure,
                         java.util.function.Supplier<T> operation) {
@@ -1254,7 +1186,6 @@ public class IncidenteRepository {
                 }
         }
 
-        // CONSTRUIR DIRECCION COMPLETA
         private String fullAddress(
                         Map<String, Object> row,
                         Map<Long, String> provinces,
@@ -1273,7 +1204,6 @@ public class IncidenteRepository {
                                 : base + " - " + notes;
         }
 
-        // CONVERTIR VALORES NUMERICOS
         private static Long number(Object value) {
 
                 return value instanceof Number number
@@ -1281,7 +1211,6 @@ public class IncidenteRepository {
                                 : null;
         }
 
-        // CONVERTIR VALORES DE TEXTO
         private static String text(Object value) {
 
                 return value == null
@@ -1290,22 +1219,28 @@ public class IncidenteRepository {
         }
 
         /*
-         * CONVERTIR IMPORTES MONETARIOS
+         * CONVERTIR MONTOS DE ORACLE
          *
          * DESCRIPCION:
-         * UTILIZA BIGDECIMAL PARA CONSERVAR
-         * LA PRECISION DE LOS IMPORTES.
+         * CONVIERTE LOS VALORES NUMERICOS A BIGDECIMAL
+         * SIN REALIZAR CONVERSIONES INTERMEDIAS A DOUBLE.
          */
+
         private static java.math.BigDecimal decimal(Object value) {
 
-                return value instanceof java.math.BigDecimal decimal
-                                ? decimal
-                                : value instanceof Number number
-                                                ? new java.math.BigDecimal(number.toString())
-                                                : null;
+                if (value instanceof java.math.BigDecimal decimal) {
+
+                        return decimal;
+                }
+
+                if (value instanceof Number number) {
+
+                        return new java.math.BigDecimal(number.toString());
+                }
+
+                return null;
         }
 
-        // CONVERTIR CADENAS VACIAS A NULL
         private static String emptyToNull(String value) {
 
                 return value == null || value.isBlank()
@@ -1313,7 +1248,6 @@ public class IncidenteRepository {
                                 : value.trim();
         }
 
-        // CONSULTAR OPCIONES
         private List<OpcionIncidente> options(
                         String procedure,
                         String idColumn,
@@ -1335,7 +1269,7 @@ public class IncidenteRepository {
                         String statusColumn) {
 
                 var call = new SimpleJdbcCall(jdbc)
-                                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                                 .withProcedureName(procedure)
                                 .withoutProcedureColumnMetaDataAccess()
                                 .declareParameters(
@@ -1380,7 +1314,6 @@ public class IncidenteRepository {
                                                 .toList();
         }
 
-        // PARAMETROS DE PROCEDIMIENTOS DE INCIDENTES
         private static SqlParameter[] incidentParameters(boolean withId) {
 
                 if (withId) {
@@ -1419,7 +1352,6 @@ public class IncidenteRepository {
                 };
         }
 
-        // ASIGNAR VALORES A LOS PARAMETROS
         private static MapSqlParameterSource parameters(
                         Incidente i,
                         boolean withId) {
@@ -1432,62 +1364,29 @@ public class IncidenteRepository {
                 }
 
                 return p.addValue(
-                                "P_ID_VEHICULO",
-                                i.getIdVehiculo(),
-                                Types.NUMERIC)
-
+                                "P_ID_VEHICULO", i.getIdVehiculo(), Types.NUMERIC)
                                 .addValue(
-                                                "P_FECHA_REPORTE",
-                                                sqlDate(i.getFechaReporte()),
-                                                Types.DATE)
-
+                                                "P_FECHA_REPORTE", sqlDate(i.getFechaReporte()), Types.DATE)
                                 .addValue(
-                                                "P_HORA_REPORTE",
-                                                i.getHoraReporte(),
-                                                Types.VARCHAR)
-
+                                                "P_HORA_REPORTE", i.getHoraReporte(), Types.VARCHAR)
                                 .addValue(
-                                                "P_DETALLES_INCIDENTE",
-                                                i.getDetalles(),
-                                                Types.VARCHAR)
-
+                                                "P_DETALLES_INCIDENTE", i.getDetalles(), Types.VARCHAR)
                                 .addValue(
-                                                "P_ID_TIPO_INCIDENTE",
-                                                i.getIdTipoIncidente(),
-                                                Types.NUMERIC)
-
+                                                "P_ID_TIPO_INCIDENTE", i.getIdTipoIncidente(), Types.NUMERIC)
                                 .addValue(
-                                                "P_ID_PRIORIDAD",
-                                                i.getIdPrioridad(),
-                                                Types.NUMERIC)
-
+                                                "P_ID_PRIORIDAD", i.getIdPrioridad(), Types.NUMERIC)
                                 .addValue(
-                                                "P_ID_ESTADO",
-                                                i.getIdEstado(),
-                                                Types.NUMERIC)
-
+                                                "P_ID_ESTADO", i.getIdEstado(), Types.NUMERIC)
                                 .addValue(
-                                                "P_ID_USUARIO",
-                                                i.getIdUsuario(),
-                                                Types.NUMERIC)
-
+                                                "P_ID_USUARIO", i.getIdUsuario(), Types.NUMERIC)
                                 .addValue(
-                                                "P_FECHA_CIERRE",
-                                                sqlDate(i.getFechaCierre()),
-                                                Types.DATE)
-
+                                                "P_FECHA_CIERRE", sqlDate(i.getFechaCierre()), Types.DATE)
                                 .addValue(
-                                                "P_HORA_CIERRE",
-                                                i.getHoraCierre(),
-                                                Types.VARCHAR)
-
+                                                "P_HORA_CIERRE", i.getHoraCierre(), Types.VARCHAR)
                                 .addValue(
-                                                "P_ID_TALLER",
-                                                i.getIdTaller(),
-                                                Types.NUMERIC);
+                                                "P_ID_TALLER", i.getIdTaller(), Types.NUMERIC);
         }
 
-        // CONVERTIR LOCALDATE A SQL DATE
         private static Date sqlDate(java.time.LocalDate value) {
 
                 return value == null
@@ -1495,7 +1394,6 @@ public class IncidenteRepository {
                                 : Date.valueOf(value);
         }
 
-        // MAPEAR INCIDENTE COMPLETO
         private static Incidente mapIncidente(
                         java.sql.ResultSet rs) throws java.sql.SQLException {
 
@@ -1549,7 +1447,6 @@ public class IncidenteRepository {
                 return i;
         }
 
-        // RECUPERAR RESULTADOS DEL CURSOR DE ORACLE
         @SuppressWarnings("unchecked")
         private static <T> List<T> cursor(Map<String, Object> result) {
 

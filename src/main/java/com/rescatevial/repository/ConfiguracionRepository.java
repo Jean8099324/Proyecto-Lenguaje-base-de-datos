@@ -17,13 +17,12 @@ import org.springframework.stereotype.Repository;
 /** Únicamente invoca procedimientos del paquete Oracle. No ejecuta SQL directo sobre tablas. */
 @Repository
 public class ConfiguracionRepository {
-    private static final String PAQUETE = "FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK";
     private final JdbcTemplate jdbc;
     public ConfiguracionRepository(JdbcTemplate jdbc) { this.jdbc=jdbc; }
 
     private SimpleJdbcCall llamada(String nombre, SqlParameter... parametros) {
         return new SimpleJdbcCall(jdbc)
-                .withCatalogName(PAQUETE)
+                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName(nombre)
                 .withoutProcedureColumnMetaDataAccess()
                 .declareParameters(parametros);

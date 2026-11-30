@@ -23,7 +23,7 @@ public class AseguradoraController {
     public String listado(Model model) {
         var aseguradoras = servicio.listar();
         model.addAttribute("aseguradoras", aseguradoras);
-        model.addAttribute("activas", aseguradoras.stream().filter(Aseguradora::isActiva).count());
+        model.addAttribute("activas", aseguradoras.stream().filter(aseguradora -> aseguradora.isActiva()).count());
         return "aseguradoras/listado";
     }
 

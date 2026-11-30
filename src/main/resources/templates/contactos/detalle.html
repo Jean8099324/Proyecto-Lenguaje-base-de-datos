@@ -1,13 +1,6 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Rescate Vial CR | Detalle del contacto</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="/css/estilos.css">
-</head>
+<head th:replace="~{fragments/head :: head('Detalle del contacto', true)}"></head>
 <body>
 <div class="app-layout">
     <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
@@ -16,23 +9,20 @@
         <header class="topbar">
             <div class="topbar-left">
                 <button type="button" class="menu-button" id="menuButton" aria-label="Abrir menú"><i class="bi bi-list"></i></button>
-                <div><h2>Detalle del contacto</h2><span>Información registrada</span></div>
             </div>
         <div th:replace="~{fragments/perfil-topbar :: perfil}"></div></header>
         <main class="page-content client-readonly">
             <section class="page-heading">
                 <div>
-                    <span class="section-label">GESTIÓN DEL SISTEMA</span>
                     <h2 th:text="${contacto.nombreContacto + ' ' + contacto.primerApellido + (contacto.segundoApellido != null ? ' ' + contacto.segundoApellido : '')}">Contacto</h2>
-                    <p>Consulte los datos registrados del contacto.</p>
-                </div>
+                    </div>
                 <div class="d-flex gap-2 flex-wrap">
                     <a href="/contactos" class="btn-secondary-custom"><i class="bi bi-arrow-left"></i> Volver</a>
                     <a th:href="@{/contactos/editar/{id}(id=${contacto.id})}" class="btn-primary-custom"><i class="bi bi-pencil-square"></i> Editar</a>
                 </div>
             </section>
             <section class="content-card client-detail-card">
-                <div class="content-card-header"><div><span class="section-label">CONTACTO</span><h3>Datos registrados</h3></div></div>
+                <div class="content-card-header"><div><h3>Datos registrados</h3></div></div>
                 <dl class="client-summary-grid client-complete-summary">
                     <div><dt>Nombre</dt><dd th:text="${contacto.nombreContacto}">Nombre</dd></div>
                     <div><dt>Primer apellido</dt><dd th:text="${contacto.primerApellido}">Apellido</dd></div>

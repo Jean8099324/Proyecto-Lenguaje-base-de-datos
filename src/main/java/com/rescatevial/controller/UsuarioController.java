@@ -128,4 +128,22 @@ public class UsuarioController {
         return "redirect:/usuarios/listado";
     }
 
+    @PostMapping("/eliminar/{id}")
+    public String eliminar(@PathVariable Long id, java.security.Principal principal,
+                           RedirectAttributes redirectAttributes) {
+        try {
+            Usuario usuario = usuarioService.getUsuarioPorId(id)
+                    .orElseThrow(() -> new IllegalArgumentException("El usuario indicado no existe."));
+            if (principal != null && principal.getName().equalsIgnoreCase(usuario.getUsername())) {
+                redirectAttributes.addFlashAttribute("mensajeError", "No puedes eliminar la cuenta que estás usando.");
+                return "redirect:/usuarios/listado";
+            }
+            usuarioService.delete(id);
+            redirectAttributes.addFlashAttribute("mensajeExito", "Usuario eliminado; el registro quedó inactivo.");
+        } catch (Exception ex) {
+            redirectAttributes.addFlashAttribute("mensajeError", "No se pudo eliminar el usuario: " + ex.getMessage());
+        }
+        return "redirect:/usuarios/listado";
+    }
+
 }

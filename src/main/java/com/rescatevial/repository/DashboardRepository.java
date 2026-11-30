@@ -108,7 +108,7 @@ public class DashboardRepository {
 
     private Number ejecutarFuncion(String funcion) {
         SimpleJdbcCall llamada = new SimpleJdbcCall(jdbc)
-                .withCatalogName(OraclePackageSupport.PACKAGE)
+                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withFunctionName(funcion)
                 .withoutProcedureColumnMetaDataAccess()
                 .declareParameters(new SqlOutParameter("RETURN_VALUE", Types.NUMERIC));
@@ -129,10 +129,10 @@ public class DashboardRepository {
 
     private static String claseEstado(String estado) {
         return switch (estado.trim().toUpperCase(Locale.ROOT)) {
-            case "EN ATENCION", "EN ATENCIÓN", "TRASLADO" -> "attending";
-            case "ASIGNADO", "UNIDAD EN CAMINO" -> "dispatched";
-            case "FINALIZADO" -> "completed";
-            default -> "pending";
+            case "EN ATENCION", "EN ATENCIÓN", "TRASLADO" -> "status-attending";
+            case "ASIGNADO", "UNIDAD EN CAMINO" -> "status-dispatched";
+            case "FINALIZADO" -> "status-completed";
+            default -> "status-pending";
         };
     }
 }

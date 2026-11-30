@@ -93,10 +93,10 @@ public class IncidenteService {
         List<Incidente> incidentes = resultado.incidentes();
         if (!incidentes.isEmpty()) {
             Map<String, Long> tipos = repository.findIncidentTypes().stream().collect(Collectors.toMap(
-                    o -> o.getEtiqueta().trim().toUpperCase(java.util.Locale.ROOT), OpcionIncidente::getId,
+                    o -> o.getEtiqueta().trim().toUpperCase(java.util.Locale.ROOT), o -> o.getId(),
                     (first, ignored) -> first));
             Map<String, Long> prioridades = repository.findPriorities().stream().collect(Collectors.toMap(
-                    o -> o.getEtiqueta().trim().toUpperCase(java.util.Locale.ROOT), OpcionIncidente::getId,
+                    o -> o.getEtiqueta().trim().toUpperCase(java.util.Locale.ROOT), o -> o.getId(),
                     (first, ignored) -> first));
             Map<String, Long> estados = estadoService.listar().stream().collect(Collectors.toMap(
                     e -> e.getNombreEstado().trim().toUpperCase(java.util.Locale.ROOT),

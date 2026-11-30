@@ -39,4 +39,48 @@ public class CorreoService {
                 """.formatted(username, password));
         mailSender.send(mensaje);
     }
+
+    public void enviarEnlaceRestablecimiento(String destinatario, String enlace) {
+        if (clave == null || clave.isBlank()) {
+            throw new IllegalStateException("Configure MAIL_PASSWORD con una clave de aplicación de Gmail.");
+        }
+        SimpleMailMessage mensaje = new SimpleMailMessage();
+        mensaje.setFrom(remitente);
+        mensaje.setTo(destinatario);
+        mensaje.setSubject("Restablecimiento de contraseña - Rescate Vial CR");
+        mensaje.setText("""
+                Hola,
+
+                Recibimos una solicitud para restablecer la contraseña de su cuenta de Rescate Vial CR.
+
+                Use este enlace para crear una nueva contraseña:
+                %s
+
+                El enlace vence en 30 minutos y deja de funcionar una vez que cambie la contraseña.
+                Si no realizó esta solicitud, puede ignorar este correo.
+                """.formatted(enlace));
+        mailSender.send(mensaje);
+    }
+
+    public void enviarCodigoVerificacion(String destinatario, String codigo) {
+        if (clave == null || clave.isBlank()) {
+            throw new IllegalStateException("Configure MAIL_PASSWORD con una clave de aplicación de Gmail.");
+        }
+        SimpleMailMessage mensaje = new SimpleMailMessage();
+        mensaje.setFrom(remitente);
+        mensaje.setTo(destinatario);
+        mensaje.setSubject("Código de verificación - Rescate Vial CR");
+        mensaje.setText("""
+                Hola,
+
+                Usa este código para verificar tu correo y completar tu registro en Rescate Vial CR:
+
+                %s
+
+                El código vence en 10 minutos y solo se puede usar una vez.
+                Si no solicitaste este código, puedes ignorar este correo.
+                """.formatted(codigo));
+        mailSender.send(mensaje);
+    }
+
 }

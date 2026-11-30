@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Verificación de correo', true)}"></head>
+<body>
+<main class="login-page login-page--standalone">
+    <section class="login-form-section">
+        <div class="login-card">
+            <div class="form-header">
+                <h2>Verifica tu correo electrónico</h2>
+                <p>Cuenta de GitHub: <strong th:text="${githubLogin}"></strong></p>
+                <p>Confirma tu correo para crear tu perfil de cliente.</p>
+            </div>
+            <div th:if="${errorRegistroGithub}" class="alert alert-danger" role="alert" th:text="${errorRegistroGithub}"></div>
+            <div th:if="${mensajeCodigo}" class="alert alert-success" role="status" th:text="${mensajeCodigo}"></div>
+            <form th:unless="${codigoEnviado}" th:action="@{/registro/github/enviar-codigo}" method="post">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <div class="mb-3">
+                    <label for="correo" class="form-label">Correo electrónico</label>
+                    <div class="input-group-custom"><i class="bi bi-envelope"></i><input type="email" id="correo" name="correo" autocomplete="email" maxlength="150" required></div>
+                </div>
+                <button type="submit" class="btn-login"><i class="bi bi-envelope-check"></i><span>Enviar código de verificación</span></button>
+            </form>
+            <form th:if="${codigoEnviado}" th:action="@{/registro/github/verificar}" method="post">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <input type="hidden" name="correo" th:value="${correo}">
+                <p class="mb-3">Ingresa el código enviado a <strong th:text="${correo}"></strong>.</p>
+                <div class="mb-3">
+                    <label for="codigo" class="form-label">Código de verificación</label>
+                    <div class="input-group-custom"><i class="bi bi-shield-lock"></i><input id="codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></div>
+                </div>
+                <button type="submit" class="btn-login"><span>Verificar y entrar al portal</span><i class="bi bi-arrow-right"></i></button>
+            </form>
+            <form th:if="${codigoEnviado}" th:action="@{/registro/github/enviar-codigo}" method="post" class="login-options">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <input type="hidden" name="correo" th:value="${correo}">
+                <button type="submit" class="forgot-password">Enviar otro código</button>
+            </form>
+            <form th:action="@{/logout}" method="post" class="login-options">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <button type="submit" class="forgot-password">Cancelar y volver al inicio</button>
+            </form>
+        </div>
+    </section>
+</main>
+</body>
+</html>

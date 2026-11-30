@@ -13,7 +13,8 @@ class IncidenteUsuarioTest {
         IncidenteService servicio = mock(IncidenteService.class);
         UsuarioService usuarios = mock(UsuarioService.class);
         IncidenteController controller = new IncidenteController(servicio, mock(EstadoService.class),
-                usuarios, mock(ContactoService.class), mock(DatoContactoService.class));
+                usuarios, mock(ContactoService.class), mock(DatoContactoService.class),
+                mock(EvidenciaService.class));
         Incidente i = new Incidente(); i.setIdUsuario(999L);
         i.setNombreReportante("Contacto"); i.setTelefonoReportante("88888888");
         var auth = new UsernamePasswordAuthenticationToken("operador", "", java.util.List.of());

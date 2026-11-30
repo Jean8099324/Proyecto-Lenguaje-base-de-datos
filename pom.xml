@@ -146,6 +146,12 @@
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
 
+        <!-- Inicio de sesiÃ³n OAuth 2.0 con proveedores externos -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-client</artifactId>
+        </dependency>
+
         <!-- PRUEBAS DE SPRING WEB MVC -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

@@ -24,7 +24,7 @@ document.addEventListener("DOMContentLoaded", () => {
         select.replaceChildren(new Option(placeholder, ""), ...options);
         if (options.some(option => option.value === previous)) select.value = previous;
     };
-    document.querySelectorAll("#tablaIncidentes .status-pill").forEach((pill) => {
+    document.querySelectorAll("#tablaIncidentes .status-label").forEach((pill) => {
         const estado = pill.textContent.trim().toUpperCase();
         const clases = {
             "REPORTADO": "status-reported",
@@ -272,7 +272,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }));
     rows.forEach(row => row.addEventListener("dblclick", event => {
-        if (event.target.closest(".incident-actions")) return;
+        if (event.target.closest(".action-buttons")) return;
         if (row.dataset.detalleUrl) window.location.href = row.dataset.detalleUrl;
     }));
 

@@ -34,16 +34,17 @@ import com.rescatevial.domain.Factura;
 @Repository
 public class FacturaRepository {
 
-        // PAQUETE PL/SQL DE ORACLE
-        private static final String PAQUETE = "FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK";
-
+        // CONEXION A LA BASE DE DATOS
         private final DataSource dataSource;
 
         public FacturaRepository(DataSource dataSource) {
+
                 this.dataSource = dataSource;
         }
 
-        // MAPEAR LOS DATOS DE ORACLE A JAVA
+        /*
+         * MAPEAR LOS DATOS DE ORACLE A JAVA
+         */
         private Factura mapearFactura(ResultSet rs)
                         throws SQLException {
 
@@ -55,7 +56,9 @@ public class FacturaRepository {
                 Date fecha = rs.getDate("FECHA_FACTURA");
 
                 if (fecha != null) {
-                        factura.setFechaFactura(fecha.toLocalDate());
+
+                        factura.setFechaFactura(
+                                        fecha.toLocalDate());
                 }
 
                 factura.setHoraFactura(
@@ -82,27 +85,39 @@ public class FacturaRepository {
                 return factura;
         }
 
-        // CONSULTAR TODAS LAS FACTURAS
-        public List<Factura> listar() throws SQLException {
+        /*
+         * CONSULTAR TODAS LAS FACTURAS
+         *
+         * DESCRIPCION:
+         * OBTIENE LAS FACTURAS REGISTRADAS
+         * MEDIANTE UN CURSOR DE ORACLE.
+         */
+        public List<Factura> listar()
+                        throws SQLException {
 
                 List<Factura> facturas = new ArrayList<>();
 
-                String sql = "{call " + PAQUETE
+                String sql = "{call "
+                                + OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL
                                 + ".FIDE_OBTENER_FACTURAS_SP(?)}";
 
                 try (
                                 Connection conexion = dataSource.getConnection();
+
                                 CallableStatement procedimiento = conexion.prepareCall(sql)) {
 
                         procedimiento.registerOutParameter(
-                                        1, Types.REF_CURSOR);
+                                        1,
+                                        Types.REF_CURSOR);
 
                         procedimiento.execute();
 
                         try (ResultSet rs = (ResultSet) procedimiento.getObject(1)) {
 
                                 while (rs.next()) {
-                                        facturas.add(mapearFactura(rs));
+
+                                        facturas.add(
+                                                        mapearFactura(rs));
                                 }
                         }
                 }
@@ -110,27 +125,39 @@ public class FacturaRepository {
                 return facturas;
         }
 
-        // CONSULTAR FACTURA POR ID
+        /*
+         * CONSULTAR FACTURA POR ID
+         *
+         * DESCRIPCION:
+         * OBTIENE LA INFORMACION DE UNA
+         * FACTURA MEDIANTE SU IDENTIFICADOR.
+         */
         public Factura buscarPorId(Long idFactura)
                         throws SQLException {
 
-                String sql = "{call " + PAQUETE
+                String sql = "{call "
+                                + OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL
                                 + ".FIDE_OBTENER_FACTURA_POR_ID_SP(?, ?)}";
 
                 try (
                                 Connection conexion = dataSource.getConnection();
+
                                 CallableStatement procedimiento = conexion.prepareCall(sql)) {
 
-                        procedimiento.setLong(1, idFactura);
+                        procedimiento.setLong(
+                                        1,
+                                        idFactura);
 
                         procedimiento.registerOutParameter(
-                                        2, Types.REF_CURSOR);
+                                        2,
+                                        Types.REF_CURSOR);
 
                         procedimiento.execute();
 
                         try (ResultSet rs = (ResultSet) procedimiento.getObject(2)) {
 
                                 if (rs.next()) {
+
                                         return mapearFactura(rs);
                                 }
                         }
@@ -139,101 +166,161 @@ public class FacturaRepository {
                 return null;
         }
 
-        // REGISTRAR NUEVA FACTURA
+        /*
+         * REGISTRAR NUEVA FACTURA
+         *
+         * DESCRIPCION:
+         * SE CONSERVA EL METODO PARA
+         * MANTENER COMPATIBILIDAD CON
+         * LOS MODULOS EXISTENTES.
+         *
+         * ORACLE CONTROLA LAS RESTRICCIONES
+         * DE INSERCION DIRECTA DE FACTURAS.
+         *
+         * LA GENERACION AUTOMATICA DEBE
+         * REALIZARSE DESDE UNA PROFORMA.
+         */
         public void insertar(Factura factura)
                         throws SQLException {
 
-                String sql = "{call " + PAQUETE
+                String sql = "{call "
+                                + OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL
                                 + ".FIDE_INSERTAR_FACTURAS_SP(?, ?, ?, ?, ?, ?, ?, ?)}";
 
                 try (
                                 Connection conexion = dataSource.getConnection();
+
                                 CallableStatement procedimiento = conexion.prepareCall(sql)) {
 
                         procedimiento.setDate(
                                         1,
-                                        Date.valueOf(factura.getFechaFactura()));
+                                        Date.valueOf(
+                                                        factura.getFechaFactura()));
 
                         procedimiento.setString(
-                                        2, factura.getHoraFactura());
+                                        2,
+                                        factura.getHoraFactura());
 
                         procedimiento.setBigDecimal(
-                                        3, factura.getSubtotal());
+                                        3,
+                                        factura.getSubtotal());
 
                         procedimiento.setBigDecimal(
-                                        4, factura.getTotalDeducciones());
+                                        4,
+                                        factura.getTotalDeducciones());
 
                         procedimiento.setBigDecimal(
-                                        5, factura.getTotalImpuestos());
+                                        5,
+                                        factura.getTotalImpuestos());
 
                         procedimiento.setBigDecimal(
-                                        6, factura.getTotalFactura());
+                                        6,
+                                        factura.getTotalFactura());
 
                         procedimiento.setLong(
-                                        7, factura.getIdVenta());
+                                        7,
+                                        factura.getIdVenta());
 
                         procedimiento.setLong(
-                                        8, factura.getIdEstado());
+                                        8,
+                                        factura.getIdEstado());
 
                         procedimiento.execute();
                 }
         }
 
-        // MODIFICAR FACTURA EXISTENTE
+        /*
+         * MODIFICAR FACTURA EXISTENTE
+         *
+         * DESCRIPCION:
+         * EJECUTA EL PROCEDIMIENTO
+         * ALMACENADO DE MODIFICACION.
+         *
+         * ORACLE VALIDA EL ESTADO
+         * Y LAS RESTRICCIONES DE LA FACTURA.
+         */
         public void modificar(Factura factura)
                         throws SQLException {
 
-                String sql = "{call " + PAQUETE
+                String sql = "{call "
+                                + OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL
                                 + ".FIDE_MODIFICAR_FACTURAS_SP(?, ?, ?, ?, ?, ?, ?, ?, ?)}";
 
                 try (
                                 Connection conexion = dataSource.getConnection();
+
                                 CallableStatement procedimiento = conexion.prepareCall(sql)) {
 
                         procedimiento.setLong(
-                                        1, factura.getIdFactura());
+                                        1,
+                                        factura.getIdFactura());
 
                         procedimiento.setDate(
                                         2,
-                                        Date.valueOf(factura.getFechaFactura()));
+                                        Date.valueOf(
+                                                        factura.getFechaFactura()));
 
                         procedimiento.setString(
-                                        3, factura.getHoraFactura());
+                                        3,
+                                        factura.getHoraFactura());
 
                         procedimiento.setBigDecimal(
-                                        4, factura.getSubtotal());
+                                        4,
+                                        factura.getSubtotal());
 
                         procedimiento.setBigDecimal(
-                                        5, factura.getTotalDeducciones());
+                                        5,
+                                        factura.getTotalDeducciones());
 
                         procedimiento.setBigDecimal(
-                                        6, factura.getTotalImpuestos());
+                                        6,
+                                        factura.getTotalImpuestos());
 
                         procedimiento.setBigDecimal(
-                                        7, factura.getTotalFactura());
+                                        7,
+                                        factura.getTotalFactura());
 
                         procedimiento.setLong(
-                                        8, factura.getIdVenta());
+                                        8,
+                                        factura.getIdVenta());
 
                         procedimiento.setLong(
-                                        9, factura.getIdEstado());
+                                        9,
+                                        factura.getIdEstado());
 
                         procedimiento.execute();
                 }
         }
 
-        // ANULAR FACTURA
+        /*
+         * ANULAR FACTURA
+         *
+         * DESCRIPCION:
+         * EJECUTA LA ANULACION LOGICA
+         * DE UNA FACTURA.
+         *
+         * ORACLE VALIDA QUE LA FACTURA
+         * NO ESTE PAGADA NI CONTENGA
+         * PAGOS ACTIVOS.
+         *
+         * ESTADO:
+         * 84 - FACTURA ANULADA.
+         */
         public void eliminar(Long idFactura)
                         throws SQLException {
 
-                String sql = "{call " + PAQUETE
+                String sql = "{call "
+                                + OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL
                                 + ".FIDE_ELIMINAR_FACTURAS_SP(?)}";
 
                 try (
                                 Connection conexion = dataSource.getConnection();
+
                                 CallableStatement procedimiento = conexion.prepareCall(sql)) {
 
-                        procedimiento.setLong(1, idFactura);
+                        procedimiento.setLong(
+                                        1,
+                                        idFactura);
 
                         procedimiento.execute();
                 }
@@ -258,19 +345,32 @@ public class FacturaRepository {
          * 81 - COTIZACION FACTURADA.
          * 82 - FACTURA PENDIENTE.
          */
-
         public void generarDesdeProforma(Long idProforma)
                         throws SQLException {
 
-                String sql = "{call " + PAQUETE
+                // VALIDAR IDENTIFICADOR DE LA PROFORMA
+                if (idProforma == null || idProforma <= 0) {
+
+                        throw new IllegalArgumentException(
+                                        "Debe indicar una proforma valida.");
+                }
+
+                // CONFIGURAR PROCEDIMIENTO ALMACENADO
+                String sql = "{call "
+                                + OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL
                                 + ".FIDE_GENERAR_FACTURA_PROFORMA_SP(?)}";
 
                 try (
                                 Connection conexion = dataSource.getConnection();
+
                                 CallableStatement procedimiento = conexion.prepareCall(sql)) {
 
-                        procedimiento.setLong(1, idProforma);
+                        // ASIGNAR IDENTIFICADOR DE LA PROFORMA
+                        procedimiento.setLong(
+                                        1,
+                                        idProforma);
 
+                        // EJECUTAR GENERACION DE FACTURA
                         procedimiento.execute();
                 }
         }

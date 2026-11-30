@@ -51,7 +51,7 @@ public class Usuario implements Serializable {
     /** Username visible; oculta el identificador técnico usado para clientes sin cuenta. */
     public String usernameParaMostrar() {
         if (username == null || username.isBlank()) return "No registrado";
-        if (username.startsWith("cliente-")) {
+        if (username.startsWith("cliente-") || username.matches("(?i)^github-[0-9]+$")) {
             try {
                 java.util.UUID.fromString(username.substring("cliente-".length()));
                 return "No registrado";

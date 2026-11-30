@@ -33,7 +33,7 @@ public class ReparacionRepository {
 
     public ReparacionRepository(JdbcTemplate jdbc) {
 
-        String paquete = "FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK";
+        String paquete = OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL;
 
         // PROCEDIMIENTO PARA INSERTAR REPARACIONES
         this.insertarReparacion = new SimpleJdbcCall(jdbc)
