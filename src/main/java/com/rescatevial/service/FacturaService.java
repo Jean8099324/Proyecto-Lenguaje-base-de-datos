@@ -15,8 +15,10 @@ import com.rescatevial.repository.FacturaRepository;
  *
  * DESCRIPCION:
  * SERVICIO ENCARGADO DE GESTIONAR
- * LAS OPERACIONES CRUD DE FACTURAS
- * Y VALIDAR LOS IMPORTES.
+ * LAS OPERACIONES CRUD DE FACTURAS,
+ * VALIDAR LOS IMPORTES Y GENERAR
+ * FACTURAS AUTOMATICAMENTE DESDE
+ * PROFORMAS APROBADAS.
  *
  * PROYECTO: RESCATE VIAL CR
  */
@@ -32,6 +34,7 @@ public class FacturaService {
 
         // CONSULTAR TODAS LAS FACTURAS
         public List<Factura> listar() throws SQLException {
+
                 return facturaRepository.listar();
         }
 
@@ -40,6 +43,7 @@ public class FacturaService {
                         throws SQLException {
 
                 if (idFactura == null || idFactura <= 0) {
+
                         throw new IllegalArgumentException(
                                         "Debe indicar un ID de factura valido.");
                 }
@@ -73,11 +77,12 @@ public class FacturaService {
                 facturaRepository.modificar(factura);
         }
 
-        // ELIMINAR FACTURA
+        // ANULAR FACTURA
         public void eliminar(Long idFactura)
                         throws SQLException {
 
                 if (idFactura == null || idFactura <= 0) {
+
                         throw new IllegalArgumentException(
                                         "Debe indicar un ID de factura valido.");
                 }
@@ -85,16 +90,52 @@ public class FacturaService {
                 facturaRepository.eliminar(idFactura);
         }
 
+        /*
+         * GENERACION AUTOMATICA DE FACTURAS
+         *
+         * DESCRIPCION:
+         * GENERAR UNA FACTURA DESDE UNA
+         * PROFORMA APROBADA POR EL CLIENTE.
+         *
+         * EL PROCEDIMIENTO ALMACENADO
+         * SE ENCARGA DE GENERAR:
+         *
+         * 1. LA VENTA.
+         * 2. LOS DETALLES DE LA VENTA.
+         * 3. LA FACTURA.
+         * 4. LA ACTUALIZACION DE LA PROFORMA.
+         *
+         * ESTADOS:
+         * 81 - COTIZACION FACTURADA.
+         * 82 - FACTURA PENDIENTE.
+         */
+
+        public void generarDesdeProforma(Long idProforma)
+                        throws SQLException {
+
+                // VALIDAR EL IDENTIFICADOR DE LA PROFORMA
+                if (idProforma == null || idProforma <= 0) {
+
+                        throw new IllegalArgumentException(
+                                        "Debe indicar una proforma valida.");
+                }
+
+                // EJECUTAR LA GENERACION AUTOMATICA
+                facturaRepository.generarDesdeProforma(idProforma);
+        }
+
         // VALIDAR LOS DATOS DE LA FACTURA
         private void validarFactura(Factura factura) {
 
                 if (factura == null) {
+
                         throw new IllegalArgumentException(
                                         "Los datos de la factura son obligatorios.");
                 }
 
                 // VALIDAR FECHA
                 if (factura.getFechaFactura() == null) {
+
                         throw new IllegalArgumentException(
                                         "Debe ingresar la fecha de la factura.");
                 }
@@ -108,7 +149,9 @@ public class FacturaService {
                 }
 
                 // VALIDAR IMPORTES
-                validarImporte(factura.getSubtotal(), "subtotal");
+                validarImporte(
+                                factura.getSubtotal(),
+                                "subtotal");
 
                 validarImporte(
                                 factura.getTotalDeducciones(),
@@ -153,20 +196,41 @@ public class FacturaService {
                 }
         }
 
-        // VALIDAR QUE LOS IMPORTES NO SEAN NEGATIVOS
+        // VALIDAR LOS IMPORTES DE LA FACTURA
         private void validarImporte(
                         BigDecimal importe,
                         String nombreCampo) {
 
+                // VALIDAR QUE EL IMPORTE NO SEA NULO
                 if (importe == null) {
+
                         throw new IllegalArgumentException(
                                         "Debe ingresar el " + nombreCampo + ".");
                 }
 
+                // VALIDAR QUE EL IMPORTE NO SEA NEGATIVO
                 if (importe.compareTo(BigDecimal.ZERO) < 0) {
+
                         throw new IllegalArgumentException(
                                         "El " + nombreCampo
                                                         + " no puede ser negativo.");
+                }
+
+                // VALIDAR LA PRECISION DE ORACLE NUMBER(10,4)
+                if (importe.stripTrailingZeros().scale() > 4) {
+
+                        throw new IllegalArgumentException(
+                                        "El " + nombreCampo
+                                                        + " no puede tener mas de cuatro decimales.");
+                }
+
+                // VALIDAR EL MONTO MAXIMO PERMITIDO
+                if (importe.compareTo(
+                                new BigDecimal("999999.9999")) > 0) {
+
+                        throw new IllegalArgumentException(
+                                        "El " + nombreCampo
+                                                        + " supera el monto maximo permitido.");
                 }
         }
 }

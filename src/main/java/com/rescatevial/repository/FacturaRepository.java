@@ -24,6 +24,10 @@ import com.rescatevial.domain.Factura;
  * LOS PROCEDIMIENTOS ALMACENADOS
  * DE FACTURACION EN ORACLE.
  *
+ * INCLUYE CONSULTA, REGISTRO,
+ * MODIFICACION, ANULACION Y GENERACION
+ * AUTOMATICA DE FACTURAS DESDE PROFORMAS.
+ *
  * PROYECTO: RESCATE VIAL CR
  */
 
@@ -218,7 +222,7 @@ public class FacturaRepository {
                 }
         }
 
-        // ELIMINAR FACTURA
+        // ANULAR FACTURA
         public void eliminar(Long idFactura)
                         throws SQLException {
 
@@ -230,6 +234,42 @@ public class FacturaRepository {
                                 CallableStatement procedimiento = conexion.prepareCall(sql)) {
 
                         procedimiento.setLong(1, idFactura);
+
+                        procedimiento.execute();
+                }
+        }
+
+        /*
+         * GENERACION AUTOMATICA DE FACTURAS
+         *
+         * DESCRIPCION:
+         * EJECUTA EL PROCEDIMIENTO ALMACENADO
+         * ENCARGADO DE GENERAR UNA FACTURA
+         * DESDE UNA PROFORMA APROBADA.
+         *
+         * EL PROCEDIMIENTO DE ORACLE GENERA:
+         *
+         * 1. LA VENTA.
+         * 2. LOS DETALLES DE LA VENTA.
+         * 3. LA FACTURA.
+         * 4. LA ACTUALIZACION DE LA PROFORMA.
+         *
+         * ESTADOS:
+         * 81 - COTIZACION FACTURADA.
+         * 82 - FACTURA PENDIENTE.
+         */
+
+        public void generarDesdeProforma(Long idProforma)
+                        throws SQLException {
+
+                String sql = "{call " + PAQUETE
+                                + ".FIDE_GENERAR_FACTURA_PROFORMA_SP(?)}";
+
+                try (
+                                Connection conexion = dataSource.getConnection();
+                                CallableStatement procedimiento = conexion.prepareCall(sql)) {
+
+                        procedimiento.setLong(1, idProforma);
 
                         procedimiento.execute();
                 }
