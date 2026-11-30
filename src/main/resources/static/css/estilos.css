@@ -2092,17 +2092,9 @@ body.incident-modal-open { overflow:hidden; }
 }
 
 @media (max-width: 700px) {
+    /* En celular las secciones van una debajo de otra, en el orden del HTML. */
     .incident-detail-body {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-areas:
-            "identity"
-            "contact"
-            "vehicle"
-            "report"
-            "billing"
-            "evidence"
-            "history";
-        gap: 0;
+        display: block;
         padding: 12px;
     }
 
@@ -2135,6 +2127,19 @@ body.incident-modal-open { overflow:hidden; }
     .incident-edit-location, .incident-edit-report-fields .form-group-custom.full-width,
     .incident-edit-location .location-notes, .incident-edit-report,
     .incident-edit-client-address .form-group-custom.full-width { grid-column: 1; }
+}
+
+/* En pantallas angostas la etiqueta va arriba y el valor debajo, a todo el ancho. */
+@media (max-width: 520px) {
+    .incident-contact-row,
+    .vehicle-fields > div,
+    .report-overview > div,
+    .report-details .detail-fields > div {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2px;
+    }
+    .incident-detail-heading h2 { font-size: 24px; }
+    .timeline-title { flex-wrap: wrap; gap: 4px 12px; }
 }
 
 /* =========================
