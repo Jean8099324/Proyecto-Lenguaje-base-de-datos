@@ -97,7 +97,8 @@ public class SecurityConfig {
                 .requestMatchers("/", "/login", "/registro", "/recuperar-contrasena", "/restablecer-contrasena", "/error", "/api/certificate-status", "/api/deployment-info", "/css/**", "/js/**", "/img/**", "/fav/**",
                         "/webjars/**", "/favicon.ico", "/error/**", "/oauth2/**", "/login/oauth2/**")
                 .permitAll()
-                .requestMatchers("/registro/github").hasAuthority("ROLE_GITHUB_PENDING")
+                // Incluye las rutas internas del registro (enviar-codigo y verificar).
+                .requestMatchers("/registro/github", "/registro/github/**").hasAuthority("ROLE_GITHUB_PENDING")
                 .requestMatchers("/incidentes/clientes/asociar/**").hasRole("ADMIN")
                 .requestMatchers("/acerca-de").hasAnyRole("ADMIN", "CLIENT")
                 .requestMatchers("/cliente/**").hasAnyRole("ADMIN", "CLIENT")

@@ -315,7 +315,7 @@ textarea { font-family: inherit; }
 }
 
 .form-header p {
-    color: var(--text-muted);
+    color: var(--muted);
     font-size: 14px;
     margin: 0;
 }
@@ -390,16 +390,81 @@ textarea { font-family: inherit; }
     gap: 15px;
 }
 
-/* Acceso con proveedores externos (GitHub) debajo del formulario. */
-.login-social { justify-content: center; margin-top: 1rem; }
-.login-social .btn-login { justify-content: center; text-decoration: none; }
+/* Separación uniforme entre los campos del login. */
+.login-field { margin-bottom: 14px; }
+
+/* Chrome pinta de celeste los campos autocompletados; se usa el fondo del sistema. */
+.input-group-custom input:-webkit-autofill,
+.input-group-custom input:-webkit-autofill:hover,
+.input-group-custom input:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--text);
+    box-shadow: 0 0 0 1000px var(--surface-soft) inset;
+    caret-color: var(--text);
+}
+
+/* Separador "o" entre el acceso principal y los proveedores externos. */
+.login-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 16px 0;
+    color: var(--text-soft);
+    font-size: 12px;
+}
+.login-divider::before,
+.login-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+}
+
+/* Botón secundario (GitHub): contorno, para no competir con "Iniciar sesión". */
+.btn-login-secondary {
+    width: 100%;
+    height: 44px;
+    border: 1px solid var(--border-strong);
+    border-radius: 11px;
+    background: var(--white);
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+.btn-login-secondary:hover {
+    border-color: var(--primary-light);
+    background: var(--surface-subtle);
+    color: var(--primary);
+}
+.btn-login-secondary i { font-size: 18px; }
+
+/* Enlaces al pie de la tarjeta de acceso. */
+.login-signup {
+    margin: 18px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+}
+.login-signup a { color: var(--primary-light); font-weight: 600; text-decoration: none; }
+.login-signup a:hover { color: var(--accent); }
+.login-help {
+    margin: 6px 0 0;
+    color: var(--text-soft);
+    font-size: 11px;
+    text-align: center;
+}
 
 .remember {
     display: flex;
     align-items: center;
     gap: 7px;
     cursor: pointer;
-    color: var(--text-muted);
+    color: var(--muted);
     font-size: 12px;
 }
 
@@ -410,7 +475,7 @@ textarea { font-family: inherit; }
 }
 
 .forgot-password {
-    color: var(--text-muted);
+    color: var(--muted);
     text-decoration: none;
     font-size: 12px;
     font-weight: 400;
@@ -497,9 +562,6 @@ textarea { font-family: inherit; }
     padding: 8px 12px;
 }
 
-.login-card .mb-3 {
-    margin-bottom: 10px !important;
-}
 
 /* =========================
    RESPONSIVE

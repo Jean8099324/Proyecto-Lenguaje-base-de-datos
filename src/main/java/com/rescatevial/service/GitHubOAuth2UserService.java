@@ -59,6 +59,30 @@ public class GitHubOAuth2UserService implements OAuth2UserService<OAuth2UserRequ
         return new DefaultOAuth2User(List.of(new SimpleGrantedAuthority(PENDING)), attributes, "localUsername");
     }
 
+    /**
+     * Separa el nombre público de GitHub en {nombre, primer apellido, segundo apellido}
+     * según la convención costarricense: las dos últimas palabras son los apellidos.
+     * Solo se usa si trae nombre y al menos un apellido; si no, los tres quedan en blanco
+     * para que la persona los complete en "Mis datos".
+     */
+    public static String[] nombreYApellidos(String nombreGithub) {
+        String limpio = nombreGithub == null ? "" : nombreGithub.trim().replaceAll("\\s+", " ");
+        String[] partes = limpio.isEmpty() ? new String[0] : limpio.split(" ");
+        return switch (partes.length) {
+            case 0, 1 -> new String[]{null, null, null};
+            case 2 -> new String[]{recortar(partes[0]), recortar(partes[1]), null};
+            default -> new String[]{
+                    recortar(String.join(" ", java.util.Arrays.copyOf(partes, partes.length - 2))),
+                    recortar(partes[partes.length - 2]),
+                    recortar(partes[partes.length - 1])};
+        };
+    }
+
+    /** Las columnas de nombre y apellidos admiten 100 caracteres. */
+    private static String recortar(String valor) {
+        return valor == null ? null : valor.substring(0, Math.min(100, valor.length()));
+    }
+
     public static void installProfileInSession(String username, String name, String firstSurname, String secondSurname) {
         var requestAttributes = RequestContextHolder.getRequestAttributes();
         if (!(requestAttributes instanceof ServletRequestAttributes servlet)) return;

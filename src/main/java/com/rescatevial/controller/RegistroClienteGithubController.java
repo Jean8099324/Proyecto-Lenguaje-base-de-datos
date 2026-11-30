@@ -80,7 +80,9 @@ public class RegistroClienteGithubController {
         try {
             String emailVerificado = verificacion.verificar(session, correo, codigo);
             String username = (String) github.getAttribute("localUsername");
-            var customer = usuarios.registrarClienteOAuth(username, null, null, null, emailVerificado);
+            // El nombre público del perfil de GitHub se entrega sin pedir permisos adicionales.
+            String[] nombre = GitHubOAuth2UserService.nombreYApellidos(github.getAttribute("name"));
+            var customer = usuarios.registrarClienteOAuth(username, nombre[0], nombre[1], nombre[2], emailVerificado);
             var attributes = new java.util.HashMap<String, Object>(github.getAttributes());
             attributes.put("localUsername", customer.getUsername());
             var principal = new DefaultOAuth2User(List.of(new SimpleGrantedAuthority("ROLE_CLIENT")), attributes, "localUsername");
