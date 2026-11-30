@@ -775,6 +775,13 @@ textarea { font-family: inherit; }
     color: var(--white);
 }
 
+/* Logo de la grúa (img/grua.svg): ocupa el mismo espacio que el ícono, en cualquier tamaño de .brand-icon. */
+.brand-logo {
+    display: block;
+    width: 78%;
+    height: 78%;
+}
+
 .brand-text h1 {
     margin: 0;
     font-size: 17px;
