@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Crear cuenta', true)}"></head>
+<body>
+<main class="login-page login-page--standalone">
+    <section class="login-form-section">
+        <div class="login-card">
+            <div class="form-header">
+                <h2>Crea tu cuenta</h2>
+                <p>Regístrate como cliente para solicitar y dar seguimiento a asistencia vial.</p>
+            </div>
+            <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger" role="alert" th:each="error : ${#fields.globalErrors()}" th:text="${error}"></div>
+            <form th:action="@{/registro}" th:object="${registro}" method="post">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <div class="mb-3">
+                    <label for="nombre" class="form-label">Nombre</label>
+                    <div class="input-group-custom"><i class="bi bi-person"></i><input id="nombre" th:field="*{nombre}" autocomplete="given-name" required></div>
+                    <small class="text-danger" th:errors="*{nombre}"></small>
+                </div>
+                <div class="mb-3">
+                    <label for="primerApellido" class="form-label">Primer apellido</label>
+                    <div class="input-group-custom"><i class="bi bi-person"></i><input id="primerApellido" th:field="*{primerApellido}" autocomplete="family-name" required></div>
+                    <small class="text-danger" th:errors="*{primerApellido}"></small>
+                </div>
+                <div class="mb-3">
+                    <label for="segundoApellido" class="form-label">Segundo apellido</label>
+                    <div class="input-group-custom"><i class="bi bi-person"></i><input id="segundoApellido" th:field="*{segundoApellido}" autocomplete="additional-name"></div>
+                </div>
+                <div class="mb-3">
+                    <label for="correo" class="form-label">Correo electrónico</label>
+                    <div class="input-group-custom"><i class="bi bi-envelope"></i><input type="email" id="correo" th:field="*{correo}" autocomplete="email" required></div>
+                    <small class="text-danger" th:errors="*{correo}"></small>
+                </div>
+                <div class="mb-3">
+                    <label for="username" class="form-label">Usuario</label>
+                    <div class="input-group-custom"><i class="bi bi-person-badge"></i><input id="username" th:field="*{username}" autocomplete="username" required></div>
+                    <small class="text-danger" th:errors="*{username}"></small>
+                </div>
+                <div class="mb-3">
+                    <label for="password" class="form-label">Contraseña</label>
+                    <div class="input-group-custom"><i class="bi bi-lock"></i><input type="password" id="password" th:field="*{password}" autocomplete="new-password" minlength="8" required></div>
+                    <small class="text-danger" th:errors="*{password}"></small>
+                </div>
+                <div class="mb-3">
+                    <label for="confirmacion" class="form-label">Confirmar contraseña</label>
+                    <div class="input-group-custom"><i class="bi bi-lock-fill"></i><input type="password" id="confirmacion" th:field="*{confirmacion}" autocomplete="new-password" minlength="8" required></div>
+                    <small class="text-danger" th:errors="*{confirmacion}"></small>
+                </div>
+                <button type="submit" class="btn-login"><span>Crear cuenta</span><i class="bi bi-arrow-right"></i></button>
+            </form>
+            <div class="login-options">
+                <a th:href="@{/login}" class="forgot-password"><i class="bi bi-arrow-left"></i> Ya tengo una cuenta</a>
+            </div>
+        </div>
+    </section>
+</main>
+</body>
+</html>

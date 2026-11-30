@@ -33,7 +33,7 @@ public class IncidenteRepository {
     }
 
     public List<Incidente> findAll() {
-        var call = new SimpleJdbcCall(jdbc).withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+        var call = new SimpleJdbcCall(jdbc).withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_OBTENER_INCIDENTES_SP").withoutProcedureColumnMetaDataAccess()
                 .declareParameters(new SqlOutParameter("P_RESULTADO", Types.REF_CURSOR,
                         (rs, row) -> mapIncidenteListado(rs)));
@@ -41,7 +41,7 @@ public class IncidenteRepository {
     }
 
     public PaginaIncidentes findPage(int page, int pageSize) {
-        var call = new SimpleJdbcCall(jdbc).withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+        var call = new SimpleJdbcCall(jdbc).withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_OBTENER_INCIDENTES_PAGINADOS_SP").withoutProcedureColumnMetaDataAccess()
                 .declareParameters(new SqlParameter("P_NUMERO_PAGINA", Types.NUMERIC),
                         new SqlParameter("P_TAMANIO_PAGINA", Types.NUMERIC),
@@ -86,7 +86,7 @@ public class IncidenteRepository {
     }
 
     public List<Incidente> findByUserId(Long userId) {
-        var call = new SimpleJdbcCall(jdbc).withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+        var call = new SimpleJdbcCall(jdbc).withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_OBTENER_INCIDENTES_POR_USUARIO_SP").withoutProcedureColumnMetaDataAccess()
                 .declareParameters(new SqlParameter("P_ID_USUARIO", Types.NUMERIC),
                         new SqlOutParameter("P_RESULTADO", Types.REF_CURSOR, (rs, row) -> {
@@ -113,7 +113,7 @@ public class IncidenteRepository {
     }
 
     public Optional<Incidente> findById(Long id) {
-        var call = new SimpleJdbcCall(jdbc).withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+        var call = new SimpleJdbcCall(jdbc).withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_OBTENER_INCIDENTE_POR_ID_SP").withoutProcedureColumnMetaDataAccess()
                 .declareParameters(new SqlParameter("P_ID_INCIDENTE", Types.NUMERIC),
                         new SqlOutParameter("P_RESULTADO", Types.REF_CURSOR,
@@ -133,7 +133,7 @@ public class IncidenteRepository {
     }
 
     public void insert(Incidente incidente) {
-        var call = new SimpleJdbcCall(jdbc).withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+        var call = new SimpleJdbcCall(jdbc).withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_INSERTAR_INCIDENTES_SP").withoutProcedureColumnMetaDataAccess()
                 .declareParameters(incidentParameters(false));
         Map<String, Object> result = call.execute(parameters(incidente, false));
@@ -143,7 +143,7 @@ public class IncidenteRepository {
     }
 
     public void update(Incidente incidente) {
-        var call = new SimpleJdbcCall(jdbc).withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+        var call = new SimpleJdbcCall(jdbc).withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_MODIFICAR_INCIDENTES_SP").withoutProcedureColumnMetaDataAccess()
                 .declareParameters(incidentParameters(true));
         call.execute(parameters(incidente, true));
@@ -151,7 +151,7 @@ public class IncidenteRepository {
     }
 
     public void deactivate(Long id) {
-        var call = new SimpleJdbcCall(jdbc).withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+        var call = new SimpleJdbcCall(jdbc).withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_ELIMINAR_INCIDENTES_SP").withoutProcedureColumnMetaDataAccess()
                 .declareParameters(new SqlParameter("P_ID_INCIDENTE", Types.NUMERIC));
         call.execute(new MapSqlParameterSource("P_ID_INCIDENTE", id));
@@ -162,7 +162,7 @@ public class IncidenteRepository {
     }
 
     public List<OpcionIncidente> findVehicles(Long incidentId) {
-        var call = new SimpleJdbcCall(jdbc).withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+        var call = new SimpleJdbcCall(jdbc).withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_OBTENER_VEHICULOS_SP").withoutProcedureColumnMetaDataAccess()
                 .declareParameters(new SqlOutParameter("P_RESULTADO", Types.REF_CURSOR, (rs, row) -> {
                     OpcionIncidente option = new OpcionIncidente();
@@ -206,7 +206,7 @@ public class IncidenteRepository {
     }
 
     public void insertVehicle(com.rescatevial.domain.VehiculoIncidenteForm vehicle) {
-        var call = new SimpleJdbcCall(jdbc).withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+        var call = new SimpleJdbcCall(jdbc).withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_INSERTAR_VEHICULOS_SP").withoutProcedureColumnMetaDataAccess()
                 .declareParameters(new SqlParameter("P_PLACA", Types.VARCHAR),
                         new SqlParameter("P_CODIGO_CHASIS", Types.VARCHAR),
@@ -233,7 +233,7 @@ public class IncidenteRepository {
     }
 
     private List<OpcionIncidente> findAllVehicleRows() {
-        var call = new SimpleJdbcCall(jdbc).withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+        var call = new SimpleJdbcCall(jdbc).withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_OBTENER_VEHICULOS_SP").withoutProcedureColumnMetaDataAccess()
                 .declareParameters(new SqlOutParameter("P_RESULTADO", Types.REF_CURSOR, (rs, row) -> {
                     OpcionIncidente option = new OpcionIncidente();
@@ -278,7 +278,7 @@ public class IncidenteRepository {
     private List<OpcionIncidente> relatedOptions(String procedure, String parameterName, Long parentId,
                                                   String idColumn, String labelColumn,
                                                   String relatedColumn, String statusColumn) {
-        var call = new SimpleJdbcCall(jdbc).withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+        var call = new SimpleJdbcCall(jdbc).withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName(procedure).withoutProcedureColumnMetaDataAccess()
                 .declareParameters(new SqlParameter(parameterName, Types.NUMERIC),
                         new SqlOutParameter("P_RESULTADO", Types.REF_CURSOR, (rs, row) -> {
@@ -313,7 +313,7 @@ public class IncidenteRepository {
     }
 
     private SimpleJdbcCall locationCall(String procedure) {
-        return new SimpleJdbcCall(jdbc).withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+        return new SimpleJdbcCall(jdbc).withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName(procedure).withoutProcedureColumnMetaDataAccess()
                 .declareParameters(new SqlParameter("P_ID_INCIDENTE", Types.NUMERIC),
                         new SqlParameter("P_ID_PROVINCIA", Types.NUMERIC),
@@ -334,7 +334,7 @@ public class IncidenteRepository {
     }
 
     public void insertReporter(Incidente incidente) {
-        var contactCall = new SimpleJdbcCall(jdbc).withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+        var contactCall = new SimpleJdbcCall(jdbc).withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_INSERTAR_CONTACTOS_SP").withoutProcedureColumnMetaDataAccess()
                 .declareParameters(new SqlParameter("P_NOMBRE_CONTACTO", Types.VARCHAR),
                         new SqlParameter("P_PRIMER_APELLIDO", Types.VARCHAR),
@@ -353,7 +353,7 @@ public class IncidenteRepository {
         if (!(result.get("P_ID_CONTACTO") instanceof Number))
             throw new IllegalStateException("Oracle no registró el contacto del incidente.");
         Long contactId = ((Number) result.get("P_ID_CONTACTO")).longValue();
-        var relationCall = new SimpleJdbcCall(jdbc).withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+        var relationCall = new SimpleJdbcCall(jdbc).withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_INSERTAR_INCIDENTES_CONTACTOS_SP").withoutProcedureColumnMetaDataAccess()
                 .declareParameters(new SqlParameter("P_ID_INCIDENTE", Types.NUMERIC),
                         new SqlParameter("P_ID_CONTACTO", Types.NUMERIC),
@@ -367,7 +367,7 @@ public class IncidenteRepository {
     }
 
     public List<ContactoIncidente> findContactsByIncident(Long incidentId) {
-        var call = new SimpleJdbcCall(jdbc).withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+        var call = new SimpleJdbcCall(jdbc).withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_OBTENER_CONTACTOS_POR_INCIDENTE_SP").withoutProcedureColumnMetaDataAccess()
                 .declareParameters(new SqlParameter("P_ID_INCIDENTE", Types.NUMERIC),
                         new SqlOutParameter("P_RESULTADO", Types.REF_CURSOR, (rs, row) -> {
@@ -591,7 +591,7 @@ public class IncidenteRepository {
 
     private List<OpcionIncidente> options(String procedure, String idColumn, String labelColumn,
                                           String relatedColumn, String statusColumn) {
-        var call = new SimpleJdbcCall(jdbc).withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+        var call = new SimpleJdbcCall(jdbc).withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName(procedure).withoutProcedureColumnMetaDataAccess()
                 .declareParameters(new SqlOutParameter("P_RESULTADO", Types.REF_CURSOR, (rs, row) -> {
                     OpcionIncidente option = new OpcionIncidente();

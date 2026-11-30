@@ -19,7 +19,6 @@ import org.springframework.stereotype.Repository;
 /** Todas las operaciones Oracle pasan por procedimientos del PACKAGE, sin SQL directo. */
 @Repository
 public class ContactoRepository {
-    private static final String PAQUETE = "FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK";
     private final JdbcTemplate jdbc;
 
     public ContactoRepository(JdbcTemplate jdbc) {
@@ -28,7 +27,7 @@ public class ContactoRepository {
 
     private SimpleJdbcCall llamar(String nombre, SqlParameter... parametros) {
         return new SimpleJdbcCall(jdbc)
-                .withCatalogName(PAQUETE)
+                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName(nombre)
                 .withoutProcedureColumnMetaDataAccess()
                 .declareParameters(parametros);

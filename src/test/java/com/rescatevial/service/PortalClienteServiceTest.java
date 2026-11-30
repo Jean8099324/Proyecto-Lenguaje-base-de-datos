@@ -74,7 +74,7 @@ class PortalClienteServiceTest {
     @Test void passwordActualIncorrectaNoEscribe() {
         UsuarioRepository repo=mock(UsuarioRepository.class);PasswordEncoder encoder=mock(PasswordEncoder.class);
         Usuario u=new Usuario();u.setPassword("hash");when(repo.findByUsername("ana")).thenReturn(Optional.of(u));
-        var service=new UsuarioService(repo,encoder,mock(DatoContactoRepository.class),estados);
+        var service=new UsuarioService(repo,encoder,mock(DatoContactoRepository.class),estados,mock(TipoUsuarioService.class));
         assertThrows(IllegalArgumentException.class,()->service.cambiarPasswordPropia("ana","incorrecta","nueva1234","nueva1234"));
         verify(repo,never()).updateUsingProcedure(any(),any());
     }
@@ -93,17 +93,19 @@ class PortalClienteServiceTest {
         when(encoder.matches("actual123", "hashAnterior")).thenReturn(true);
         when(encoder.encode("nueva1234")).thenReturn("hashNuevo");
         when(encoder.matches("nueva1234", "hashNuevo")).thenReturn(true);
-        var service=new UsuarioService(repo,encoder,mock(DatoContactoRepository.class),estados);
+        var service=new UsuarioService(repo,encoder,mock(DatoContactoRepository.class),estados,mock(TipoUsuarioService.class));
         service.cambiarPasswordPropia("ana","actual123","nueva1234","nueva1234");
         verify(repo).updateUsingProcedure(original,"hashNuevo");
     }
     @Test void listasNuncaDevuelvenRecursosAjenos() {
         IncidenteRepository repo=mock(IncidenteRepository.class);
+        // El filtrado por cliente lo hace el procedimiento FIDE_OBTENER_INCIDENTES_POR_USUARIO_SP.
         Incidente propio=new Incidente();propio.setIdUsuario(8L);
-        Incidente ajeno=new Incidente();ajeno.setIdUsuario(99L);
-        when(repo.findAll()).thenReturn(List.of(propio,ajeno));
+        when(repo.findByUserId(8L)).thenReturn(List.of(propio));
         var service=new IncidenteService(repo,estados,vehiculos,mock(ClienteService.class), mock(TallerService.class));
         assertEquals(List.of(propio),service.listarPorCliente(8L));
+        verify(repo).findByUserId(8L);
+        verify(repo,never()).findAll();
         VehiculoRepository vr=mock(VehiculoRepository.class);
         Vehiculo mio=new Vehiculo();mio.setIdUsuario(8L);
         Vehiculo otro=new Vehiculo();otro.setIdUsuario(99L);

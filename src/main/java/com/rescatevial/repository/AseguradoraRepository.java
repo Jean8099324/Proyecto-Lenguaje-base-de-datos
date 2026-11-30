@@ -24,7 +24,7 @@ public class AseguradoraRepository {
 
     private SimpleJdbcCall procedimiento(String nombre) {
         return new SimpleJdbcCall(jdbc)
-                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName(nombre)
                 .withoutProcedureColumnMetaDataAccess();
     }

@@ -35,7 +35,7 @@ public class DetalleReparacionRepository {
     // CONFIGURACION DE LOS PROCEDIMIENTOS ORACLE
     public DetalleReparacionRepository(JdbcTemplate jdbc) {
 
-        String paquete = "FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK";
+        String paquete = OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL;
 
         // INSERTAR DETALLE
         this.insertarDetalle = new SimpleJdbcCall(jdbc)

@@ -1,25 +1,13 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Rescate Vial CR | Configuración</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="/css/estilos.css?v=20261129-18">
-</head>
+<head th:replace="~{fragments/head :: head('Configuración', true)}"></head>
 <body>
 <div class="app-layout">
     <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
     <div class="main-content">
         <header class="topbar"><div class="topbar-left"><button type="button" class="menu-button" id="menuButton"><i class="bi bi-list"></i></button></div>
-            <div class="topbar-right"><div class="user-divider"></div><div class="user-profile">
-                <div class="user-avatar" th:text="${session.inicialesUsuario != null ? session.inicialesUsuario : 'U'}">U</div>
-                <div class="user-info"><strong th:text="${session.nombreUsuario != null ? session.nombreUsuario : #authentication.name}">Usuario</strong>
-                    <span th:text="${session.usernameUsuario != null ? session.usernameUsuario : #authentication.name}">usuario</span></div>
-                </div>
-                <form th:action="@{/logout}" method="post"><button type="submit" class="topbar-action" title="Cerrar sesión"><i class="bi bi-box-arrow-right"></i></button></form>
-            </div>
+            <div th:replace="~{fragments/perfil-topbar :: perfil}"></div>
         </header>
         <main class="page-content">
             <section class="page-heading"><div><h2 th:text="${nuevo ? 'Registrar ' + tipo.singular : 'Modificar ' + tipo.singular}">Registrar</h2>
@@ -32,7 +20,7 @@
                 <form th:action="@{/configuracion/{t}/guardar(t=${tipo.clave})}" th:object="${registro}" method="post">
                     <input type="hidden" name="nuevo" th:value="${nuevo}">
                     <input type="hidden" th:if="${!nuevo}" th:field="*{id}">
-                    <div class="form-grid" style="padding:24px 25px 0;">
+                    <div class="form-grid card-form-body">
                         <div class="form-group-custom" th:if="${nuevo && tipo.idManual}">
                             <label for="id">ID del registro</label>
                             <input id="id" type="number" th:field="*{id}" min="1" step="1" required>
@@ -53,9 +41,9 @@
                             </select>
                         </div>
                     </div>
-                    <p th:if="${tipo.estadoSistema}" class="text-muted" style="padding: 10px 25px;">Los estados ACTIVO e INACTIVO no deben cambiarse: se utilizan en los demás procedimientos y pantallas.</p>
-                    <p th:if="${tipo.idManual && nuevo}" class="text-muted" style="padding: 10px 25px;">Este identificador no se genera automáticamente. Consulta el catálogo antes de elegir uno.</p>
-                    <div class="modal-actions" style="padding:0 25px 22px;">
+                    <p th:if="${tipo.estadoSistema}" class="text-muted card-form-note">Los estados ACTIVO e INACTIVO no deben cambiarse: se utilizan en los demás procedimientos y pantallas.</p>
+                    <p th:if="${tipo.idManual && nuevo}" class="text-muted card-form-note">Este identificador no se genera automáticamente. Consulta el catálogo antes de elegir uno.</p>
+                    <div class="modal-actions card-form-actions">
                         <a th:href="@{/configuracion/{t}(t=${tipo.clave})}" class="btn-secondary-custom">Cancelar</a>
                         <button type="submit" class="btn-primary-custom"><i class="bi bi-check-lg"></i> Guardar registro</button>
                     </div>

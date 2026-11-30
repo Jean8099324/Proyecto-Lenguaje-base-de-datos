@@ -1,18 +1,7 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Facturación | Rescate Vial CR</title>
-
-    <!-- ESTILOS DEL DASHBOARD -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
-
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="/css/estilos.css?v=20261129-18">
-</head>
+<head th:replace="~{fragments/head :: head('Facturación', true)}"></head>
 
 <body>
 
@@ -38,46 +27,7 @@
 
                 </div>
 
-                <div class="topbar-right">
-
-                    <div class="user-profile">
-
-                        <div class="user-avatar"
-                            th:text="${session.inicialesUsuario != null ? session.inicialesUsuario : 'U'}">
-                            U
-                        </div>
-
-                        <div class="user-info">
-
-                            <strong
-                                th:text="${session.nombreUsuario != null ? session.nombreUsuario : #authentication.name}">
-                                Usuario
-                            </strong>
-
-                            <span
-                                th:text="${session.usernameUsuario != null ? session.usernameUsuario : #authentication.name}">
-                                usuario
-                            </span>
-
-                        </div>
-
-                    </div>
-
-                    <!-- CERRAR SESION -->
-                    <form th:action="@{/logout}" method="post">
-
-                        <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}"
-                            th:value="${_csrf.token}">
-
-                        <button type="submit" class="topbar-action" title="Cerrar sesión">
-
-                            <i class="bi bi-box-arrow-right"></i>
-
-                        </button>
-
-                    </form>
-
-                </div>
+                <div th:replace="~{fragments/perfil-topbar :: perfil}"></div>
 
             </header>
 

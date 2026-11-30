@@ -3,6 +3,8 @@ package com.rescatevial.controller;
 import com.rescatevial.SecurityConfig;
 import com.rescatevial.service.DashboardService;
 import java.util.Locale;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -13,17 +15,21 @@ import org.springframework.web.bind.annotation.GetMapping;
 public class IndexController {
 
     private final DashboardService dashboardService;
+    private final boolean githubDisponible;
 
-    public IndexController(DashboardService dashboardService) {
+    public IndexController(DashboardService dashboardService,
+                           ObjectProvider<ClientRegistrationRepository> clientesOAuth) {
         this.dashboardService = dashboardService;
+        this.githubDisponible = clientesOAuth.getIfAvailable() != null;
     }
 
     @GetMapping({"/", "/login"})
-    public String login(Authentication authentication) {
+    public String login(Authentication authentication, Model model) {
         if (authentication != null && authentication.isAuthenticated()
                 && !(authentication instanceof AnonymousAuthenticationToken)) {
             return "redirect:" + SecurityConfig.paginaInicio(authentication);
         }
+        model.addAttribute("githubDisponible", githubDisponible);
         return "auth/login";
     }
 

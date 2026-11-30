@@ -2,6 +2,7 @@ package com.rescatevial.service;
 
 import com.rescatevial.domain.Usuario;
 import com.rescatevial.domain.Rol;
+import com.rescatevial.domain.RegistroCliente;
 import com.rescatevial.repository.UsuarioRepository;
 import com.rescatevial.repository.DatoContactoRepository;
 import java.util.List;
@@ -16,13 +17,16 @@ public class UsuarioService {
     private final PasswordEncoder passwordEncoder;
     private final DatoContactoRepository datoContactoRepository;
     private final EstadoService estadoService;
+    private final TipoUsuarioService tipoUsuarioService;
 
     public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder,
-                          DatoContactoRepository datoContactoRepository, EstadoService estadoService) {
+                          DatoContactoRepository datoContactoRepository, EstadoService estadoService,
+                          TipoUsuarioService tipoUsuarioService) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.datoContactoRepository = datoContactoRepository;
         this.estadoService = estadoService;
+        this.tipoUsuarioService = tipoUsuarioService;
     }
 
     @Transactional(readOnly = true)
@@ -62,6 +66,116 @@ public class UsuarioService {
     @Transactional(readOnly = true)
     public Optional<Usuario> getUsuarioPorUsername(String username) {
         return usuarioRepository.findByUsername(username);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<Usuario> getUsuarioActivoParaOAuth(String username) {
+        return usuarioRepository.findByUsernameAndActivoTrue(username);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean tieneCorreoVerificadoOAuth(Long idUsuario) {
+        return datoContactoRepository.correos().stream()
+                .anyMatch(dato -> java.util.Objects.equals(idUsuario, dato.getIdUsuario()));
+    }
+
+    @Transactional
+    public Usuario registrarClienteOAuth(String usernameGithub, String nombre, String primerApellido,
+                                         String segundoApellido, String correo) {
+        String username = usernameGithub == null ? "" : usernameGithub.trim();
+        if (!username.matches("[A-Za-z0-9._-]{1,100}")) {
+            throw new IllegalArgumentException("El usuario de GitHub no se puede usar como nombre de usuario.");
+        }
+        var contactos = datoContactoRepository.correos();
+        var usuarioExistente = usuarioRepository.findByUsernameAndActivoTrue(username)
+                .filter(user -> "CLIENTE".equalsIgnoreCase(user.getTipoUsuarioNombre()));
+        if (usuarioRepository.existsByUsername(username)) {
+            Usuario existente = usuarioExistente
+                    .filter(user -> user.getPassword() == null || user.getPassword().isBlank())
+                    .orElseThrow(() -> new IllegalArgumentException("Ese perfil de GitHub ya está registrado."));
+            if (correo == null || correo.isBlank()) {
+                throw new IllegalArgumentException("Debes verificar un correo para completar el perfil.");
+            }
+            String email = correo.trim();
+            boolean emailUsadoPorOtro = contactos.stream()
+                    .anyMatch(dato -> email.equalsIgnoreCase(dato.getValor())
+                            && !java.util.Objects.equals(existente.getId(), dato.getIdUsuario()));
+            if (emailUsadoPorOtro) throw new IllegalArgumentException("Ese correo ya está asociado a otra cuenta.");
+            boolean emailYaAsociado = contactos.stream()
+                    .anyMatch(dato -> email.equalsIgnoreCase(dato.getValor())
+                            && java.util.Objects.equals(existente.getId(), dato.getIdUsuario()));
+            if (!emailYaAsociado) {
+                var datoCorreo = new com.rescatevial.domain.DatoContacto();
+                datoCorreo.setIdUsuario(existente.getId());
+                datoCorreo.setValor(email);
+                datoCorreo.setIdEstado(estadoActivo());
+                datoContactoRepository.insertarCorreo(datoCorreo);
+            }
+            return usuarioRepository.findByUsername(username).orElse(existente);
+        }
+        if (correo != null && !correo.isBlank() && contactos.stream()
+                .anyMatch(dato -> correo.trim().equalsIgnoreCase(dato.getValor()))) {
+            throw new IllegalArgumentException("Ese correo ya está asociado a otra cuenta.");
+        }
+
+        Usuario usuario = new Usuario();
+        usuario.setNombre(emptyToNull(nombre));
+        usuario.setPrimerApellido(emptyToNull(primerApellido));
+        usuario.setSegundoApellido(emptyToNull(segundoApellido));
+        usuario.setUsername(username);
+        usuario.setCorreo(emptyToNull(correo));
+        usuario.setPassword(null); // La autenticación de esta cuenta la controla GitHub.
+        usuario.setTipoUsuario(tipoUsuarioCliente());
+        usuario.setEstado(estadoActivo());
+        usuarioRepository.insertUsingProcedure(usuario, null);
+
+        Usuario creado = usuarioRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalStateException("No se pudo recuperar el cliente registrado."));
+        if (correo != null && !correo.isBlank()) {
+            var datoCorreo = new com.rescatevial.domain.DatoContacto();
+            datoCorreo.setIdUsuario(creado.getId());
+            datoCorreo.setValor(correo.trim());
+            datoCorreo.setIdEstado(estadoActivo());
+            datoContactoRepository.insertarCorreo(datoCorreo);
+        }
+        Long rolCliente = usuarioRepository.findRoleIdByName("CLIENT")
+                .orElseThrow(() -> new IllegalStateException("No existe el rol CLIENT en Oracle."));
+        usuarioRepository.assignRoleToUser(creado.getId(), rolCliente);
+        return usuarioRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalStateException("No se pudo finalizar el registro del cliente."));
+    }
+
+    @Transactional
+    public void registrarClientePublico(RegistroCliente registro) {
+        if (!java.util.Objects.equals(registro.getPassword(), registro.getConfirmacion())) {
+            throw new IllegalArgumentException("Las contraseñas no coinciden.");
+        }
+        if (registro.getPassword() == null || registro.getPassword().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalArgumentException("La contraseña no puede superar 72 bytes.");
+        }
+        String username = registro.getUsername().trim();
+        String correo = registro.getCorreo().trim();
+        if (usuarioRepository.existsByUsername(username)) {
+            throw new IllegalArgumentException("Ese usuario ya está registrado.");
+        }
+        boolean correoEnUso = datoContactoRepository.correos().stream()
+                .anyMatch(dato -> correo.equalsIgnoreCase(dato.getValor()));
+        if (correoEnUso) {
+            throw new IllegalArgumentException("Ese correo ya está registrado.");
+        }
+        Long tipoCliente = tipoUsuarioCliente();
+        Long estadoActivo = estadoActivo();
+        Usuario usuario = new Usuario();
+        usuario.setNombre(registro.getNombre().trim());
+        usuario.setPrimerApellido(registro.getPrimerApellido().trim());
+        usuario.setSegundoApellido(emptyToNull(registro.getSegundoApellido()));
+        usuario.setUsername(username);
+        usuario.setCorreo(correo);
+        usuario.setPassword(registro.getPassword());
+        usuario.setTipoUsuario(tipoCliente);
+        usuario.setEstado(estadoActivo);
+        usuario.setRolesNombresSeleccionados(java.util.Set.of("CLIENT"));
+        save(usuario);
     }
 
     @Transactional
@@ -143,6 +257,24 @@ public class UsuarioService {
                 .filter(nombre -> !nombre.isBlank())
                 .map(nombre -> nombre.toUpperCase(java.util.Locale.ROOT))
                 .collect(java.util.stream.Collectors.toSet());
+    }
+
+    private Long tipoUsuarioCliente() {
+        return tipoUsuarioService.listarActivos().stream()
+                .filter(tipo -> "CLIENTE".equalsIgnoreCase(tipo.getNombreTipoUsuario()))
+                .map(tipo -> tipo.getId()).findFirst()
+                .orElseThrow(() -> new IllegalStateException("No existe un tipo de usuario CLIENTE activo."));
+    }
+
+    private Long estadoActivo() {
+        return estadoService.listar().stream()
+                .filter(estado -> "ACTIVO".equalsIgnoreCase(estado.getNombreEstado()))
+                .map(estado -> estado.getId()).findFirst()
+                .orElseThrow(() -> new IllegalStateException("No existe el estado ACTIVO en Oracle."));
+    }
+
+    private static String emptyToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     private void actualizarRoles(Usuario usuario, java.util.Set<String> nombresSeleccionados) {

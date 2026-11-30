@@ -27,7 +27,6 @@ import com.rescatevial.domain.Repuesto;
 @Repository
 public class RepuestoRepository {
 
-    private static final String PAQUETE = "FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK";
 
     private final DataSource dataSource;
 
@@ -55,7 +54,7 @@ public class RepuestoRepository {
 
         List<Repuesto> repuestos = new ArrayList<>();
 
-        String sql = "{call " + PAQUETE
+        String sql = "{call " + OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL
                 + ".FIDE_OBTENER_REPUESTOS_SP(?)}";
 
         try (Connection conexion = dataSource.getConnection();
@@ -78,7 +77,7 @@ public class RepuestoRepository {
     // CONSULTAR UN REPUESTO POR ID
     public Repuesto buscarPorId(Long idRepuesto) throws SQLException {
 
-        String sql = "{call " + PAQUETE
+        String sql = "{call " + OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL
                 + ".FIDE_OBTENER_REPUESTOS_ID_SP(?, ?)}";
 
         try (Connection conexion = dataSource.getConnection();
@@ -102,7 +101,7 @@ public class RepuestoRepository {
     // INSERTAR UN REPUESTO
     public void insertar(Repuesto repuesto) throws SQLException {
 
-        String sql = "{call " + PAQUETE
+        String sql = "{call " + OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL
                 + ".FIDE_INSERTAR_REPUESTOS_SP(?, ?, ?, ?)}";
 
         try (Connection conexion = dataSource.getConnection();
@@ -120,7 +119,7 @@ public class RepuestoRepository {
     // MODIFICAR UN REPUESTO
     public void modificar(Repuesto repuesto) throws SQLException {
 
-        String sql = "{call " + PAQUETE
+        String sql = "{call " + OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL
                 + ".FIDE_MODIFICAR_REPUESTOS_SP(?, ?, ?, ?, ?)}";
 
         try (Connection conexion = dataSource.getConnection();
@@ -139,7 +138,7 @@ public class RepuestoRepository {
     // ELIMINAR UN REPUESTO
     public void eliminar(Long idRepuesto) throws SQLException {
 
-        String sql = "{call " + PAQUETE
+        String sql = "{call " + OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL
                 + ".FIDE_ELIMINAR_REPUESTOS_SP(?)}";
 
         try (Connection conexion = dataSource.getConnection();

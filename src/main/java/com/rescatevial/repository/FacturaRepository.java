@@ -31,7 +31,6 @@ import com.rescatevial.domain.Factura;
 public class FacturaRepository {
 
         // PAQUETE PL/SQL DE ORACLE
-        private static final String PAQUETE = "FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK";
 
         private final DataSource dataSource;
 
@@ -83,7 +82,7 @@ public class FacturaRepository {
 
                 List<Factura> facturas = new ArrayList<>();
 
-                String sql = "{call " + PAQUETE
+                String sql = "{call " + OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL
                                 + ".FIDE_OBTENER_FACTURAS_SP(?)}";
 
                 try (
@@ -110,7 +109,7 @@ public class FacturaRepository {
         public Factura buscarPorId(Long idFactura)
                         throws SQLException {
 
-                String sql = "{call " + PAQUETE
+                String sql = "{call " + OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL
                                 + ".FIDE_OBTENER_FACTURA_POR_ID_SP(?, ?)}";
 
                 try (
@@ -139,7 +138,7 @@ public class FacturaRepository {
         public void insertar(Factura factura)
                         throws SQLException {
 
-                String sql = "{call " + PAQUETE
+                String sql = "{call " + OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL
                                 + ".FIDE_INSERTAR_FACTURAS_SP(?, ?, ?, ?, ?, ?, ?, ?)}";
 
                 try (
@@ -179,7 +178,7 @@ public class FacturaRepository {
         public void modificar(Factura factura)
                         throws SQLException {
 
-                String sql = "{call " + PAQUETE
+                String sql = "{call " + OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL
                                 + ".FIDE_MODIFICAR_FACTURAS_SP(?, ?, ?, ?, ?, ?, ?, ?, ?)}";
 
                 try (
@@ -222,7 +221,7 @@ public class FacturaRepository {
         public void eliminar(Long idFactura)
                         throws SQLException {
 
-                String sql = "{call " + PAQUETE
+                String sql = "{call " + OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL
                                 + ".FIDE_ELIMINAR_FACTURAS_SP(?)}";
 
                 try (

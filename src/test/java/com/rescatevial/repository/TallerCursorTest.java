@@ -31,6 +31,15 @@ class TallerCursorTest {
         assertTrue(TallerRepository.mapListado(rs).isActivo());
     }
 
+    @Test void resuelveIdentificadoresPorNombreDesdeLosCatalogos() {
+        List<Map<String, Object>> provincias = List.of(
+                Map.of("ID_PROVINCIA", 1, "NOMBRE_PROVINCIA", "San José"),
+                Map.of("ID_PROVINCIA", 4, "NOMBRE_PROVINCIA", "Heredia "));
+        assertEquals(4L, TallerRepository.buscarId(provincias, "ID_PROVINCIA", "NOMBRE_PROVINCIA", "heredia"));
+        assertNull(TallerRepository.buscarId(provincias, "ID_PROVINCIA", "NOMBRE_PROVINCIA", "Limón"));
+        assertNull(TallerRepository.buscarId(provincias, "ID_PROVINCIA", "NOMBRE_PROVINCIA", null));
+    }
+
     @Test void listadoDeIncidentesNoExigeIdTaller() throws Exception {
         Map<String, Object> columnas = new HashMap<>();
         columnas.put("ID_INCIDENTE", 5L);

@@ -14,10 +14,9 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public class UnidadRepository {
-    private static final String PACKAGE = "FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK";
     private final JdbcTemplate jdbc;
     public UnidadRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
-    private SimpleJdbcCall call(String name, SqlParameter... params) { return new SimpleJdbcCall(jdbc).withCatalogName(PACKAGE).withProcedureName(name).withoutProcedureColumnMetaDataAccess().declareParameters(params); }
+    private SimpleJdbcCall call(String name, SqlParameter... params) { return new SimpleJdbcCall(jdbc).withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL).withProcedureName(name).withoutProcedureColumnMetaDataAccess().declareParameters(params); }
     private static Unidad map(java.sql.ResultSet rs, int row) throws java.sql.SQLException { Unidad u = new Unidad(); u.setId(rs.getLong("ID_UNIDAD")); u.setNombre(rs.getString("NOMBRE_UNIDAD")); u.setIdTipo(rs.getLong("ID_TIPO_UNIDAD")); u.setIdEstado(rs.getLong("ID_ESTADO")); u.setPlaca(rs.getString("PLACA_UNIDAD")); u.setTipoNombre(rs.getString("NOMBRE_TIPO_UNIDAD")); u.setEstadoNombre(rs.getString("NOMBRE_ESTADO")); var incidente = rs.getObject("ID_INCIDENTE"); u.setIncidenteAsignadoId(incidente instanceof Number number ? number.longValue() : null); return u; }
     private static Unidad mapBasica(java.sql.ResultSet rs, int row) throws java.sql.SQLException { Unidad u = new Unidad(); u.setId(rs.getLong("ID_UNIDAD")); u.setNombre(rs.getString("NOMBRE_UNIDAD")); u.setIdTipo(rs.getLong("ID_TIPO_UNIDAD")); u.setIdEstado(rs.getLong("ID_ESTADO")); u.setPlaca(rs.getString("PLACA_UNIDAD")); return u; }
     @SuppressWarnings("unchecked") private static <T> List<T> cursor(Map<String,Object> out) { return (List<T>) out.get("P_RESULTADO"); }

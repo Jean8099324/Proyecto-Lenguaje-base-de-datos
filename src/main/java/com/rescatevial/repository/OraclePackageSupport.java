@@ -12,14 +12,15 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.simple.SimpleJdbcCall;
 
 final class OraclePackageSupport {
-    static final String PACKAGE = "FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK";
+    /** Paquete PL/SQL de la base de datos: todo acceso a datos pasa por sus procedimientos. */
+    static final String PAQUETE_ORACLE_RESCATE_VIAL = "FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK";
 
     private OraclePackageSupport() {
     }
 
     static SimpleJdbcCall call(JdbcTemplate jdbc, String procedure, SqlParameter... parameters) {
         return new SimpleJdbcCall(jdbc)
-                .withCatalogName(PACKAGE)
+                .withCatalogName(PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName(procedure)
                 .withoutProcedureColumnMetaDataAccess()
                 .declareParameters(parameters);

@@ -20,7 +20,7 @@ public class TipoUsuarioRepository {
 
     public List<TipoUsuario> findAllActivos() {
         var llamada = new SimpleJdbcCall(jdbc)
-                .withCatalogName("FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK")
+                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_OBTENER_TIPOS_USUARIOS_SP")
                 .withoutProcedureColumnMetaDataAccess()
                 .declareParameters(new SqlOutParameter("P_RESULTADO", Types.REF_CURSOR, (rs, fila) -> {

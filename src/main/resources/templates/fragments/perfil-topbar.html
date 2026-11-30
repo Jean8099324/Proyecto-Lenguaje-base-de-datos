@@ -7,7 +7,7 @@
             <span th:text="${session.usernameUsuario != null ? session.usernameUsuario : #authentication.name}">usuario</span>
         </div>
     </div>
-    <form th:action="@{/logout}" method="post" class="logout-form" style="margin: 0;">
+    <form th:action="@{/logout}" method="post" class="logout-form">
         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
         <button type="submit" class="topbar-action" title="Cerrar sesión" aria-label="Cerrar sesión"><i class="bi bi-box-arrow-right"></i></button>
     </form>

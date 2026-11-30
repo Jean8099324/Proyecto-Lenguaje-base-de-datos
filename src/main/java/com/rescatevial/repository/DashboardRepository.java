@@ -108,7 +108,7 @@ public class DashboardRepository {
 
     private Number ejecutarFuncion(String funcion) {
         SimpleJdbcCall llamada = new SimpleJdbcCall(jdbc)
-                .withCatalogName(OraclePackageSupport.PACKAGE)
+                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withFunctionName(funcion)
                 .withoutProcedureColumnMetaDataAccess()
                 .declareParameters(new SqlOutParameter("RETURN_VALUE", Types.NUMERIC));

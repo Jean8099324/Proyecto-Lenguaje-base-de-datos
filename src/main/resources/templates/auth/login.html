@@ -1,21 +1,7 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Rescate Vial CR | Iniciar sesión</title>
-
-    <!-- Bootstrap -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
-
-    <!-- Bootstrap Icons -->
-    <!-- CSS propio -->
-    <script defer th:src="@{/js/certificate-expiry-alert.js(v=20261126-3)}"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="/css/estilos.css?v=20261129-18">
-</head>
+<head th:replace="~{fragments/head :: head('Iniciar sesión', true)}"></head>
 
 <body>
 
@@ -123,6 +109,9 @@
 
                 <!-- Formulario conectado con Spring Security -->
                 <div th:if="${param.passwordChanged}" class="alert alert-success" role="status">Contraseña actualizada. Inicia sesión con tu nueva contraseña.</div>
+                <div th:if="${param.registered}" class="alert alert-success" role="status">Cuenta creada correctamente. Ya puedes iniciar sesión.</div>
+                <div th:if="${param.oauthError}" class="alert alert-warning" role="alert">No se pudo iniciar sesión con GitHub. Inténtalo de nuevo.</div>
+                <div th:if="${param.oauthError}" class="alert alert-info" role="status">Para entrar al perfil de cliente, tu cuenta debe estar registrada como cliente y tu usuario debe coincidir con tu login de GitHub.</div>
                 <form id="loginForm" th:action="@{/login}" method="post">
 
                     <!-- Protección CSRF -->
@@ -180,11 +169,13 @@
 
                         </label>
 
-                        <a href="#" class="forgot-password" onclick="return false;" title="En construcción">
-                            ¿Olvidó su contraseña?
-                            <i class="bi bi-cone-striped construction-inline" title="En construcción"></i>
-                        </a>
+                        <a th:href="@{/recuperar-contrasena}" class="forgot-password">¿Olvidó su contraseña?</a>
 
+                    </div>
+
+                    <div class="login-options">
+                        <span class="remember">¿Necesitas asistencia?</span>
+                        <a th:href="@{/registro}" class="forgot-password">Crear cuenta de cliente</a>
                     </div>
 
                     <!-- Botón de inicio de sesión -->
@@ -200,6 +191,12 @@
 
                 </form>
 
+                <div th:if="${githubDisponible}" class="login-options login-social">
+                    <a class="btn-login" th:href="@{/oauth2/authorization/github}">
+                        <i class="bi bi-github"></i><span>Registrarse / iniciar con GitHub</span>
+                    </a>
+                </div>
+
             </div>
 
             <footer class="login-footer">
@@ -214,6 +211,7 @@
     <script th:src="@{/js/login.js(v='20261127-2')}"></script>
     <script defer th:src="@{/js/deployment-version.js}"></script>
 
+    <script defer th:src="@{/js/certificate-expiry-alert.js(v=20261126-3)}"></script>
 </body>
 
 </html>

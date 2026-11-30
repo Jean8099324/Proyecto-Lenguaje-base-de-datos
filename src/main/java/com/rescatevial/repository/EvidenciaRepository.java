@@ -16,7 +16,6 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public class EvidenciaRepository {
-    private static final String PACKAGE = "FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK";
     private static final ZoneId ZONA_COSTA_RICA = ZoneId.of("America/Costa_Rica");
     private static final DateTimeFormatter FECHA_FORMATO = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
@@ -27,7 +26,7 @@ public class EvidenciaRepository {
     }
 
     public long siguienteId(Long idIncidente) {
-        var call = new SimpleJdbcCall(jdbc).withCatalogName(PACKAGE)
+        var call = new SimpleJdbcCall(jdbc).withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_OBTENER_SIGUIENTE_ID_EVIDENCIA_INCIDENTE_SP")
                 .withoutProcedureColumnMetaDataAccess()
                 .declareParameters(new SqlParameter("P_ID_INCIDENTE", Types.NUMERIC),
@@ -40,7 +39,7 @@ public class EvidenciaRepository {
 
     public void insertar(Long idIncidente, Long idEvidencia, String codigoAppwrite,
                          String nombreOriginal, String tipoMime, long tamanioBytes, long idEstado) {
-        var call = new SimpleJdbcCall(jdbc).withCatalogName(PACKAGE)
+        var call = new SimpleJdbcCall(jdbc).withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_INSERTAR_EVIDENCIA_SP")
                 .withoutProcedureColumnMetaDataAccess()
                 .declareParameters(new SqlParameter("P_ID_INCIDENTE", Types.NUMERIC),
@@ -61,7 +60,7 @@ public class EvidenciaRepository {
     }
 
     public List<EvidenciaIncidente> listarActivas(Long idIncidente) {
-        var call = new SimpleJdbcCall(jdbc).withCatalogName(PACKAGE)
+        var call = new SimpleJdbcCall(jdbc).withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_OBTENER_EVIDENCIAS_ACTIVAS_POR_ID_INCIDENTE_SP")
                 .withoutProcedureColumnMetaDataAccess()
                 .declareParameters(new SqlParameter("P_ID_INCIDENTE", Types.NUMERIC),
@@ -85,7 +84,7 @@ public class EvidenciaRepository {
     }
 
     public void desactivar(Long idIncidente, Long idEvidencia) {
-        var call = new SimpleJdbcCall(jdbc).withCatalogName(PACKAGE)
+        var call = new SimpleJdbcCall(jdbc).withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_ELIMINAR_EVIDENCIA_SP")
                 .withoutProcedureColumnMetaDataAccess()
                 .declareParameters(new SqlParameter("P_ID_INCIDENTE", Types.NUMERIC),

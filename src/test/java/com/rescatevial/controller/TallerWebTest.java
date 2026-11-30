@@ -64,8 +64,8 @@ class TallerWebTest {
         assertTrue(html(mvc.perform(get("/talleres").session(s)).andReturn()).contains("No hay talleres registrados"));
     }
     @Test void protegeAdministracionYExigeCsrf() throws Exception {
-        mvc.perform(get("/talleres").session(session("CLIENT"))).andExpect(redirectedUrl("/error/403"));
-        mvc.perform(post("/talleres/desactivar/4").session(session("ADMIN"))).andExpect(redirectedUrl("/error/403"));
+        mvc.perform(get("/talleres").session(session("CLIENT"))).andExpect(status().isForbidden()).andExpect(forwardedUrl("/error/403"));
+        mvc.perform(post("/talleres/desactivar/4").session(session("ADMIN"))).andExpect(status().isForbidden()).andExpect(forwardedUrl("/error/403"));
         verify(talleres, never()).desactivar(any());
     }
     @Test void validaFormularioYGuardaConCsrf() throws Exception {
