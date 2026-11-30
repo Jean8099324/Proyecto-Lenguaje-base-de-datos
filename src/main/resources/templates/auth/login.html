@@ -188,8 +188,9 @@
                 <!-- Acceso alternativo: secundario frente al botón principal -->
                 <th:block th:if="${githubDisponible}">
                     <div class="login-divider"><span>o</span></div>
-                    <a class="btn-login-secondary" th:href="@{/oauth2/authorization/github}">
+                    <a id="githubLogin" class="btn-login-secondary" th:href="@{/oauth2/authorization/github}">
                         <i class="bi bi-github"></i><span>Continuar con GitHub</span>
+                        <span class="login-spinner" aria-hidden="true"></span>
                     </a>
                 </th:block>
 

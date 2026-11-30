@@ -11,7 +11,7 @@
                 <button class="menu-button" id="menuButton" type="button" aria-label="Abrir menú"><i class="bi bi-list"></i></button>
             </div>
             <div class="topbar-right">
-                <div class="user-profile"><div class="user-avatar" th:text="${session.inicialesUsuario != null ? session.inicialesUsuario : 'U'}">U</div><div class="user-info"><strong th:text="${cliente.nombre}">Cliente</strong><span th:text="${cliente.username}">usuario</span></div></div>
+                <div class="user-profile"><div class="user-avatar"><span th:unless="${#strings.isEmpty(session.inicialesUsuario)}" th:text="${session.inicialesUsuario}">U</span><i th:if="${#strings.isEmpty(session.inicialesUsuario)}" class="bi bi-person-fill" aria-hidden="true"></i></div><div class="user-info"><strong th:text="${nombreVisible}">Cliente</strong><span th:text="${cliente.username}">usuario</span></div></div>
                 <div class="user-divider"></div>
                 <form th:action="@{/logout}" method="post"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"><button class="topbar-action" type="submit" title="Cerrar sesión" aria-label="Cerrar sesión"><i class="bi bi-box-arrow-right"></i></button></form>
             </div>
@@ -72,8 +72,17 @@
                 </div>
             </section>
             <section class="dashboard-card account-section" id="seguridad-cuenta">
-                <div class="card-header-custom"><div><h3>Cambiar mi contraseña</h3></div><i class="bi bi-shield-lock"></i></div>
-                <div class="portal-body"><p>Al cambiar la contraseña, deberás iniciar sesión nuevamente.</p>
+                <div class="card-header-custom"><div><h3 th:text="${tienePassword} ? 'Cambiar mi contraseña' : 'Crear una contraseña'">Cambiar mi contraseña</h3></div><i class="bi bi-shield-lock"></i></div>
+                <div class="portal-body" th:unless="${tienePassword}">
+                    <p>Tu cuenta inicia sesión con GitHub. Si quieres, crea una contraseña para entrar también
+                        con el usuario <strong th:text="${cliente.username}">github-0</strong> y esa contraseña.</p>
+                    <form th:action="@{/cliente/password/crear}" method="post" class="portal-form portal-columns">
+                        <label>Nueva contraseña<input type="password" name="nueva" minlength="8" maxlength="72" required autocomplete="new-password"></label>
+                        <label>Confirmar contraseña<input type="password" name="confirmacion" minlength="8" maxlength="72" required autocomplete="new-password"></label>
+                        <button class="btn-primary-custom" type="submit">Crear contraseña</button>
+                    </form>
+                </div>
+                <div class="portal-body" th:if="${tienePassword}"><p>Al cambiar la contraseña, deberás iniciar sesión nuevamente.</p>
                     <form th:action="@{/cliente/password}" method="post" class="portal-form portal-columns">
                         <label class="portal-wide">Contraseña actual<input type="password" name="actual" required autocomplete="current-password"></label>
                         <label>Nueva contraseña<input type="password" name="nueva" minlength="8" maxlength="72" required autocomplete="new-password"></label>

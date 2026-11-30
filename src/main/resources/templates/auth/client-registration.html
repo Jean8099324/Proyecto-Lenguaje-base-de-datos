@@ -9,6 +9,7 @@
                 <h2>Crea tu cuenta</h2>
                 <p>Regístrate como cliente para solicitar y dar seguimiento a asistencia vial.</p>
             </div>
+            <div th:if="${errorRegistro}" class="alert alert-danger" role="alert" th:text="${errorRegistro}"></div>
             <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger" role="alert" th:each="error : ${#fields.globalErrors()}" th:text="${error}"></div>
             <form th:action="@{/registro}" th:object="${registro}" method="post">
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">

@@ -43,6 +43,31 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
+    // El botón de GitHub muestra la misma rueda mientras redirige a GitHub
+    // y evita que un segundo clic inicie otra autorización.
+    const githubLogin = document.getElementById("githubLogin");
+    if (githubLogin) {
+        const githubLabel = githubLogin.querySelector("span:not(.login-spinner)");
+        const githubText = githubLabel ? githubLabel.textContent : "";
+        githubLogin.addEventListener("click", function (event) {
+            if (githubLogin.getAttribute("aria-busy") === "true") {
+                event.preventDefault();
+                return;
+            }
+            githubLogin.setAttribute("aria-busy", "true");
+            githubLogin.setAttribute("aria-disabled", "true");
+            if (githubLabel) githubLabel.textContent = "Conectando con GitHub...";
+        });
+        // Al volver con el botón Atrás, el navegador puede restaurar la página
+        // tal como quedó: se quita la rueda para que se pueda intentar de nuevo.
+        window.addEventListener("pageshow", function (event) {
+            if (!event.persisted) return;
+            githubLogin.removeAttribute("aria-busy");
+            githubLogin.removeAttribute("aria-disabled");
+            if (githubLabel) githubLabel.textContent = githubText;
+        });
+    }
+
     // ==========================================
     // AUTENTICACIÓN
     // ==========================================

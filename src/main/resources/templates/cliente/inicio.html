@@ -12,8 +12,8 @@
             </div>
             <div class="topbar-right">
                 <div class="user-profile">
-                    <div class="user-avatar" th:text="${session.inicialesUsuario != null ? session.inicialesUsuario : 'U'}">U</div>
-                    <div class="user-info"><strong th:text="${cliente.nombre}">Cliente</strong><span th:text="${cliente.username}">usuario</span></div>
+                    <div class="user-avatar"><span th:unless="${#strings.isEmpty(session.inicialesUsuario)}" th:text="${session.inicialesUsuario}">U</span><i th:if="${#strings.isEmpty(session.inicialesUsuario)}" class="bi bi-person-fill" aria-hidden="true"></i></div>
+                    <div class="user-info"><strong th:text="${nombreVisible}">Cliente</strong><span th:text="${cliente.username}">usuario</span></div>
                 </div>
                 <div class="user-divider"></div>
                 <form th:action="@{/logout}" method="post">
@@ -26,7 +26,7 @@
             <div th:if="${mensajeExito}" class="alert alert-success" role="status" th:text="${mensajeExito}"></div>
             <div th:if="${mensajeError}" class="alert alert-danger" role="alert" th:text="${mensajeError}"></div>
             <section class="welcome-section">
-                <div><h2>Hola, <span th:text="${cliente.nombre}">Cliente</span></h2><p>Solicita asistencia vial y consulta tu información de contacto desde un solo lugar.</p></div>
+                <div><h2>Hola, <span th:text="${nombreVisible}">Cliente</span></h2><p>Solicita asistencia vial y consulta tu información de contacto desde un solo lugar.</p></div>
             </section>
             <div class="cliente-intro-grid">
                 <section class="cliente-hero" aria-labelledby="asistencia-titulo">

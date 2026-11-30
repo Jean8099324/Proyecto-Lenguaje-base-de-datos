@@ -37,7 +37,7 @@ class PortalClienteWebTest {
     }
     @BeforeEach void setup() {
         mvc=MockMvcBuilders.webAppContextSetup(context).addFilters(security).build();
-        Usuario u=new Usuario();u.setId(8L);u.setUsername("ana");u.setNombre("Ana");u.setPrimerApellido("Mora");
+        Usuario u=new Usuario();u.setId(8L);u.setUsername("ana");u.setNombre("Ana");u.setPrimerApellido("Mora");u.setPassword("hash");
         when(usuarios.getUsuarioPorUsername("ana")).thenReturn(Optional.of(u));
     }
     @Test void renderizaPortalConTodosLosDatosYFormularios() throws Exception {
@@ -78,6 +78,26 @@ class PortalClienteWebTest {
                     .andExpect(r -> org.junit.jupiter.api.Assertions.assertNotEquals(403, r.getResponse().getStatus(),
                             ruta + " no debe negar el acceso durante el registro con GitHub"));
         mvc.perform(get("/dashboard").session(s)).andExpect(status().isForbidden());
+    }
+    @Test void cuentaDeGithubSinContrasenaNoMuestraElCambioDeContrasena() throws Exception {
+        Usuario github=new Usuario();github.setId(9L);github.setUsername("ana");
+        when(usuarios.getUsuarioPorUsername("ana")).thenReturn(Optional.of(github));
+        var s=session("CLIENT");s.setAttribute("inicialesUsuario","");s.setAttribute("nombreUsuario","");
+        String cuenta=mvc.perform(get("/cliente/cuenta").session(s)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(cuenta.contains("inicia sesión con GitHub"));
+        assertTrue(cuenta.contains("action=\"/cliente/password/crear\""), "Ofrece crear contraseña");
+        assertFalse(cuenta.contains("action=\"/cliente/password\""), "No pide la contraseña actual");
+        assertTrue(cuenta.contains("bi-person-fill"), "Sin iniciales se muestra el ícono de persona");
+    }
+    @Test void soloUnaSesionDeGithubPuedeCrearContrasena() throws Exception {
+        var s=session("CLIENT");
+        var inicio=mvc.perform(get("/cliente/inicio").session(s)).andReturn();
+        CsrfToken csrf=(CsrfToken)inicio.getRequest().getAttribute(CsrfToken.class.getName());
+        mvc.perform(post("/cliente/password/crear").session(s).param(csrf.getParameterName(),csrf.getToken())
+                .param("nueva","clave-segura-1").param("confirmacion","clave-segura-1"))
+                .andExpect(status().isForbidden());
+        verify(usuarios,never()).crearPasswordGithub(any(),any(),any());
     }
     @Test void adminConservaMenuDeRoles() throws Exception {
         mvc.perform(get("/usuarios/roles").session(session("ADMIN"))).andExpect(status().isOk());

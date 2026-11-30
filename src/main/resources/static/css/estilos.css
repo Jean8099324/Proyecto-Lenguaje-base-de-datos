@@ -526,9 +526,21 @@ textarea { font-family: inherit; }
     border-radius: 50%;
 }
 
-.btn-login[aria-busy="true"] .login-spinner {
+.btn-login[aria-busy="true"] .login-spinner,
+.btn-login-secondary[aria-busy="true"] .login-spinner {
     display: inline-block;
     animation: login-spinner-rotate 0.8s linear infinite;
+}
+
+/* El botón de GitHub tiene fondo claro: la rueda usa el color principal. */
+.btn-login-secondary .login-spinner {
+    border-color: rgba(11, 31, 51, 0.18);
+    border-top-color: var(--primary);
+}
+
+.btn-login-secondary[aria-busy="true"] {
+    pointer-events: none;
+    opacity: 0.85;
 }
 
 @keyframes login-spinner-rotate {
@@ -536,7 +548,8 @@ textarea { font-family: inherit; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .btn-login[aria-busy="true"] .login-spinner {
+    .btn-login[aria-busy="true"] .login-spinner,
+    .btn-login-secondary[aria-busy="true"] .login-spinner {
         animation-duration: 1.8s;
     }
 }

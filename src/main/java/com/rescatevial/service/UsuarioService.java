@@ -3,6 +3,7 @@ package com.rescatevial.service;
 import com.rescatevial.domain.Usuario;
 import com.rescatevial.domain.Rol;
 import com.rescatevial.domain.RegistroCliente;
+import com.rescatevial.domain.RegistroClientePendiente;
 import com.rescatevial.repository.UsuarioRepository;
 import com.rescatevial.repository.DatoContactoRepository;
 import java.util.List;
@@ -145,8 +146,12 @@ public class UsuarioService {
                 .orElseThrow(() -> new IllegalStateException("No se pudo finalizar el registro del cliente."));
     }
 
-    @Transactional
-    public void registrarClientePublico(RegistroCliente registro) {
+    /**
+     * Valida el formulario público antes de enviar el código de verificación y devuelve los
+     * datos listos para guardarse en la sesión, con la contraseña ya cifrada.
+     */
+    @Transactional(readOnly = true)
+    public RegistroClientePendiente prepararRegistroPublico(RegistroCliente registro) {
         if (!java.util.Objects.equals(registro.getPassword(), registro.getConfirmacion())) {
             throw new IllegalArgumentException("Las contraseñas no coinciden.");
         }
@@ -155,6 +160,35 @@ public class UsuarioService {
         }
         String username = registro.getUsername().trim();
         String correo = registro.getCorreo().trim();
+        validarDisponibilidadRegistro(username, correo);
+        return new RegistroClientePendiente(registro.getNombre().trim(), registro.getPrimerApellido().trim(),
+                emptyToNull(registro.getSegundoApellido()), username, correo,
+                passwordEncoder.encode(registro.getPassword()));
+    }
+
+    /** Crea la cuenta del cliente una vez que su correo quedó verificado. */
+    @Transactional
+    public void registrarClientePublico(RegistroClientePendiente registro) {
+        // Se valida de nuevo: otra persona pudo tomar el usuario o el correo mientras llegaba el código.
+        validarDisponibilidadRegistro(registro.username(), registro.correo());
+        Usuario usuario = new Usuario();
+        usuario.setNombre(registro.nombre());
+        usuario.setPrimerApellido(registro.primerApellido());
+        usuario.setSegundoApellido(registro.segundoApellido());
+        usuario.setUsername(registro.username());
+        usuario.setCorreo(registro.correo());
+        usuario.setTipoUsuario(tipoUsuarioCliente());
+        usuario.setEstado(estadoActivo());
+        usuario.setRolesNombresSeleccionados(java.util.Set.of("CLIENT"));
+        validarUsuarioReservado(usuario);
+        insertarUsuarioNuevo(usuario, registro.passwordHash(), true);
+    }
+
+    private void validarDisponibilidadRegistro(String username, String correo) {
+        if (esUsuarioGithub(username)) {
+            throw new IllegalArgumentException("Los usuarios que empiezan con \"" + PREFIJO_GITHUB
+                    + "\" están reservados para las cuentas de GitHub.");
+        }
         if (usuarioRepository.existsByUsername(username)) {
             throw new IllegalArgumentException("Ese usuario ya está registrado.");
         }
@@ -163,53 +197,25 @@ public class UsuarioService {
         if (correoEnUso) {
             throw new IllegalArgumentException("Ese correo ya está registrado.");
         }
-        Long tipoCliente = tipoUsuarioCliente();
-        Long estadoActivo = estadoActivo();
-        Usuario usuario = new Usuario();
-        usuario.setNombre(registro.getNombre().trim());
-        usuario.setPrimerApellido(registro.getPrimerApellido().trim());
-        usuario.setSegundoApellido(emptyToNull(registro.getSegundoApellido()));
-        usuario.setUsername(username);
-        usuario.setCorreo(correo);
-        usuario.setPassword(registro.getPassword());
-        usuario.setTipoUsuario(tipoCliente);
-        usuario.setEstado(estadoActivo);
-        usuario.setRolesNombresSeleccionados(java.util.Set.of("CLIENT"));
-        save(usuario);
+    }
+
+    /** Prefijo reservado: solo el registro con GitHub crea usuarios "github-<id de GitHub>". */
+    public static final String PREFIJO_GITHUB = "github-";
+
+    public static boolean esUsuarioGithub(String username) {
+        return username != null && username.trim().toLowerCase(java.util.Locale.ROOT).startsWith(PREFIJO_GITHUB);
     }
 
     @Transactional
     public void save(Usuario usuario) {
+        validarUsuarioReservado(usuario);
         boolean cliente = usuarioRepository.esPerfilCliente(usuario.getTipoUsuario());
         if (cliente) usuario.setRolesNombresSeleccionados(java.util.Set.of("CLIENT"));
         if (usuario.getId() == null) {// Si el usuario es nuevo
             if (usuario.getPassword() == null || usuario.getPassword().isBlank()) {
                 throw new IllegalArgumentException("La contraseña es obligatoria para un usuario nuevo.");
             }
-            // Oracle genera el ID; la aplicación solo envía la contraseña cifrada al procedimiento.
-            usuarioRepository.insertUsingProcedure(usuario, passwordEncoder.encode(usuario.getPassword()));
-            Usuario creado = usuarioRepository.findByUsername(usuario.getUsername())
-                    .orElseThrow(() -> new IllegalStateException("No se pudo recuperar el usuario creado."));
-            if (usuario.getCorreo() != null && !usuario.getCorreo().isBlank()) {
-                var correo = new com.rescatevial.domain.DatoContacto();
-                correo.setIdUsuario(creado.getId());
-                correo.setValor(usuario.getCorreo().trim());
-                correo.setIdEstado(estadoService.listar().stream()
-                        .filter(estado -> "ACTIVO".equalsIgnoreCase(estado.getNombreEstado()))
-                        .map(estado -> estado.getId()).findFirst()
-                        .orElseThrow(() -> new IllegalStateException("No existe el estado ACTIVO en Oracle.")));
-                datoContactoRepository.insertarCorreo(correo);
-            }
-            // Los clientes reciben exclusivamente CLIENT, según su perfil.
-            var rolesSeleccionados = rolesSeleccionados(usuario.getRolesNombresSeleccionados());
-            if (rolesSeleccionados.isEmpty()) rolesSeleccionados = java.util.Set.of("GUEST");
-            if (cliente) {
-                actualizarRoles(creado, java.util.Set.of("CLIENT"));
-                return;
-            }
-            for (String rol : rolesSeleccionados) {
-                asignarRolPorUsername(usuario.getUsername(), rol);
-            }
+            insertarUsuarioNuevo(usuario, passwordEncoder.encode(usuario.getPassword()), cliente);
             return;
         }
 
@@ -225,6 +231,73 @@ public class UsuarioService {
         usuario.setRoles(usuarioExistente.getRoles());
         usuarioRepository.updateUsingProcedure(usuario, usuario.getPassword());
         actualizarRoles(usuarioExistente, rolesSeleccionados(usuario.getRolesNombresSeleccionados()));
+    }
+
+    private void insertarUsuarioNuevo(Usuario usuario, String passwordHash, boolean cliente) {
+        // Oracle genera el ID; la aplicación solo envía la contraseña cifrada al procedimiento.
+        usuarioRepository.insertUsingProcedure(usuario, passwordHash);
+        Usuario creado = usuarioRepository.findByUsername(usuario.getUsername())
+                .orElseThrow(() -> new IllegalStateException("No se pudo recuperar el usuario creado."));
+        if (usuario.getCorreo() != null && !usuario.getCorreo().isBlank()) {
+            var correo = new com.rescatevial.domain.DatoContacto();
+            correo.setIdUsuario(creado.getId());
+            correo.setValor(usuario.getCorreo().trim());
+            correo.setIdEstado(estadoActivo());
+            datoContactoRepository.insertarCorreo(correo);
+        }
+        // Los clientes reciben exclusivamente CLIENT, según su perfil.
+        if (cliente) {
+            actualizarRoles(creado, java.util.Set.of("CLIENT"));
+            return;
+        }
+        var rolesSeleccionados = rolesSeleccionados(usuario.getRolesNombresSeleccionados());
+        if (rolesSeleccionados.isEmpty()) rolesSeleccionados = java.util.Set.of("GUEST");
+        for (String rol : rolesSeleccionados) {
+            asignarRolPorUsername(usuario.getUsername(), rol);
+        }
+    }
+
+    /**
+     * Impide crear a mano un usuario "github-..." (podría suplantar una cuenta de GitHub)
+     * y cambiar el usuario de una cuenta de GitHub (dejaría de reconocerse al iniciar sesión).
+     */
+    private void validarUsuarioReservado(Usuario usuario) {
+        String nuevo = usuario.getUsername() == null ? "" : usuario.getUsername().trim();
+        if (usuario.getId() == null) {
+            if (esUsuarioGithub(nuevo))
+                throw new IllegalArgumentException("Los usuarios que empiezan con \"" + PREFIJO_GITHUB
+                        + "\" están reservados para las cuentas de GitHub.");
+            return;
+        }
+        String anterior = usuarioRepository.findById(usuario.getId()).map(Usuario::getUsername).orElse("");
+        if (anterior.equalsIgnoreCase(nuevo)) return;
+        if (esUsuarioGithub(anterior))
+            throw new IllegalArgumentException("No se puede cambiar el usuario de una cuenta de GitHub.");
+        if (esUsuarioGithub(nuevo))
+            throw new IllegalArgumentException("Los usuarios que empiezan con \"" + PREFIJO_GITHUB
+                    + "\" están reservados para las cuentas de GitHub.");
+    }
+
+    /**
+     * Permite que una cuenta creada con GitHub agregue una contraseña para entrar también con
+     * usuario y contraseña. No pide la contraseña actual porque no existe y la persona ya se
+     * identificó con GitHub.
+     */
+    @Transactional
+    public void crearPasswordGithub(String username, String nueva, String confirmacion) {
+        Usuario usuario = getUsuarioPorUsername(username).orElseThrow();
+        if (!esUsuarioGithub(usuario.getUsername()))
+            throw new IllegalArgumentException("Solo las cuentas de GitHub pueden crear una contraseña desde aquí.");
+        if (usuario.getPassword() != null && !usuario.getPassword().isBlank())
+            throw new IllegalArgumentException("Tu cuenta ya tiene contraseña. Usa la opción para cambiarla.");
+        if (nueva == null || nueva.length() < 8 || nueva.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72)
+            throw new IllegalArgumentException("La contraseña debe tener al menos 8 caracteres y un máximo de 72 bytes.");
+        if (!nueva.equals(confirmacion)) throw new IllegalArgumentException("Las contraseñas no coinciden.");
+        usuarioRepository.updateUsingProcedure(usuario, passwordEncoder.encode(nueva));
+        // El paquete oculta los errores de escritura: se confirma que Oracle guardó el cambio.
+        Usuario actualizado = getUsuarioPorUsername(username).orElseThrow();
+        if (!passwordEncoder.matches(nueva, actualizado.getPassword()))
+            throw new IllegalStateException("Oracle no confirmó la creación de la contraseña.");
     }
 
     @Transactional

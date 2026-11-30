@@ -1,10 +1,10 @@
 <div th:fragment="perfil" class="topbar-right">
     <div class="user-divider"></div>
     <div class="user-profile">
-        <div class="user-avatar" th:text="${session.inicialesUsuario != null ? session.inicialesUsuario : 'U'}">U</div>
+        <div class="user-avatar"><span th:unless="${#strings.isEmpty(session.inicialesUsuario)}" th:text="${session.inicialesUsuario}">U</span><i th:if="${#strings.isEmpty(session.inicialesUsuario)}" class="bi bi-person-fill" aria-hidden="true"></i></div>
         <div class="user-info">
-            <strong th:text="${session.nombreUsuario != null ? session.nombreUsuario : #authentication.name}">Usuario</strong>
-            <span th:text="${session.usernameUsuario != null ? session.usernameUsuario : #authentication.name}">usuario</span>
+            <strong th:text="${#strings.isEmpty(session.nombreUsuario) ? #authentication.name : session.nombreUsuario}">Usuario</strong>
+            <span th:text="${#strings.isEmpty(session.usernameUsuario) ? #authentication.name : session.usernameUsuario}">usuario</span>
         </div>
     </div>
     <form th:action="@{/logout}" method="post" class="logout-form">

@@ -34,6 +34,7 @@ public class ClienteInicioController {
     public String inicio(Authentication auth, Model model) {
         var cliente=portal.actual(auth);
         model.addAttribute("cliente",cliente);
+        model.addAttribute("nombreVisible",nombreVisible(auth,cliente));
         model.addAttribute("vehiculos",vehiculos.listarPorCliente(cliente.getId()));
         model.addAttribute("incidentes",incidentes.listarPorCliente(cliente.getId()));
         model.addAttribute("provincias",datos.provincias());
@@ -42,10 +43,26 @@ public class ClienteInicioController {
         model.addAttribute("tipos",incidentes.tipos());
         return "cliente/inicio";
     }
+    /**
+     * Nombre para el saludo y la barra superior: el nombre de la persona; si no lo tiene y
+     * entró con GitHub, su usuario de GitHub (viene en la sesión, no se guarda en Oracle);
+     * en cualquier otro caso, su usuario del sistema.
+     */
+    static String nombreVisible(Authentication auth, com.rescatevial.domain.Usuario cliente) {
+        if (cliente.getNombre() != null && !cliente.getNombre().isBlank()) return cliente.getNombre().trim();
+        if (auth instanceof org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken oauth) {
+            Object login = oauth.getPrincipal().getAttribute("login");
+            if (login != null && !login.toString().isBlank()) return login.toString();
+        }
+        return cliente.getUsername();
+    }
     @GetMapping("/cuenta")
     public String cuenta(Authentication auth, Model model) {
         var cliente=portal.actual(auth);
         model.addAttribute("cliente",cliente);
+        model.addAttribute("nombreVisible",nombreVisible(auth,cliente));
+        // Las cuentas creadas con GitHub no tienen contraseña local que cambiar.
+        model.addAttribute("tienePassword", cliente.getPassword() != null && !cliente.getPassword().isBlank());
         model.addAttribute("correos",datos.correos(cliente.getId()));
         model.addAttribute("telefonos",datos.telefonos(cliente.getId()));
         model.addAttribute("direcciones",datos.direcciones(cliente.getId()));
@@ -124,6 +141,18 @@ public class ClienteInicioController {
         request.getSession().invalidate();
         SecurityContextHolder.clearContext();
         return "redirect:/login?passwordChanged=true";
+    }
+    @PostMapping("/password/crear")
+    public String crearPassword(Authentication auth, @RequestParam String nueva, @RequestParam String confirmacion,
+                                RedirectAttributes redirect) {
+        // Solo una sesión iniciada con GitHub puede crear la contraseña de su propia cuenta.
+        if (!(auth instanceof org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken))
+            throw new AccessDeniedException("Acceso restringido");
+        portal.actual(auth);
+        usuarios.crearPasswordGithub(auth.getName(), nueva, confirmacion);
+        redirect.addFlashAttribute("mensajeExito", "Contraseña creada. También puedes iniciar sesión con el usuario "
+                + auth.getName() + " y tu contraseña.");
+        return "redirect:/cliente/cuenta";
     }
     // Lista explícita de campos: nunca se aceptan propietario, roles, estado ni ID de usuario del navegador.
     @PostMapping("/datos/{tipo}")

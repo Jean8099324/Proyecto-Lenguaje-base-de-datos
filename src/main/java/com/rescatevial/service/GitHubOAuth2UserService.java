@@ -46,9 +46,8 @@ public class GitHubOAuth2UserService implements OAuth2UserService<OAuth2UserRequ
         var attributes = new HashMap<String, Object>(github.getAttributes());
         if (activeCustomer.isPresent()) {
             var customer = activeCustomer.get();
-            if (customer.getPassword() != null && !customer.getPassword().isBlank()) {
-                throw new OAuth2AuthenticationException(new OAuth2Error("github_username_unavailable"));
-            }
+            // Una cuenta de GitHub puede tener además contraseña: nadie puede crear a mano un
+            // usuario "github-..." (UsuarioService lo reserva), así que el ID de GitHub la identifica.
             if (usuarios.tieneCorreoVerificadoOAuth(customer.getId())) {
                 attributes.put("localUsername", customer.getUsername());
                 installProfileInSession(customer.getUsername(), customer.getNombre(), customer.getPrimerApellido(), customer.getSegundoApellido());

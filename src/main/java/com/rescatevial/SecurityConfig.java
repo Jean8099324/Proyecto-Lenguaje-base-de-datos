@@ -94,7 +94,7 @@ public class SecurityConfig {
                                                    GitHubOAuth2UserService githubOAuth2UserService,
                                                    ObjectProvider<ClientRegistrationRepository> clientesOAuth) throws Exception {
         http.authorizeHttpRequests(authorize -> authorize
-                .requestMatchers("/", "/login", "/registro", "/recuperar-contrasena", "/restablecer-contrasena", "/error", "/api/certificate-status", "/api/deployment-info", "/css/**", "/js/**", "/img/**", "/fav/**",
+                .requestMatchers("/", "/login", "/registro", "/registro/verificar", "/registro/reenviar", "/registro/cancelar", "/recuperar-contrasena", "/restablecer-contrasena", "/error", "/api/certificate-status", "/api/deployment-info", "/css/**", "/js/**", "/img/**", "/fav/**",
                         "/webjars/**", "/favicon.ico", "/error/**", "/oauth2/**", "/login/oauth2/**")
                 .permitAll()
                 // Incluye las rutas internas del registro (enviar-codigo y verificar).
