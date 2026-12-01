@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<!-- SIMULACIÓN del módulo de inspecciones: eliminar junto con el paquete com.rescatevial.simulacion. -->
+<head th:replace="~{fragments/head :: head('Inspección', true)}"></head>
+<body>
+<div class="app-layout">
+    <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    <div class="main-content">
+        <header class="topbar">
+            <div class="topbar-left"><button type="button" class="menu-button" id="menuButton" aria-label="Abrir menú"><i class="bi bi-list"></i></button></div>
+            <div th:replace="~{fragments/perfil-topbar :: perfil}"></div>
+        </header>
+        <main class="page-content sim-page" th:with="e=${caso != null ? caso.etapa.name() : null}">
+            <section class="page-heading">
+                <div><h2>Inspección · incidente <span th:text="${incidente.id}">1</span></h2></div>
+                <div class="detail-heading-actions">
+                    <a th:href="@{/inspecciones}" class="btn-secondary-custom"><i class="bi bi-arrow-left"></i> Volver</a>
+                    <form th:if="${caso != null}" th:action="@{/inspecciones/{id}/reiniciar(id=${incidente.id})}" method="post"
+                          onsubmit="return confirm('¿Borrar la simulación de este incidente?');">
+                        <button type="submit" class="btn-secondary-custom"><i class="bi bi-arrow-counterclockwise"></i> Reiniciar</button>
+                    </form>
+                </div>
+            </section>
+
+            <div class="sim-banner" role="note">
+                <i class="bi bi-cone-striped" aria-hidden="true"></i>
+                <div><strong>Modo simulación.</strong> Nada de esta pantalla se guarda en la base de datos. Los botones muestran,
+                    para cada etapa, lo que haría cada rol cuando el módulo esté implementado.</div>
+            </div>
+            <div th:if="${mensajeExito}" class="alert alert-success" th:text="${mensajeExito}"></div>
+            <div th:if="${mensajeError}" class="alert alert-danger" th:text="${mensajeError}"></div>
+
+            <!-- Datos reales del incidente -->
+            <section class="content-card card-section">
+                <div class="content-card-header"><h3><i class="bi bi-file-earmark-text"></i> Incidente (datos reales)</h3></div>
+                <dl class="detail-fields sim-datos">
+                    <div><dt>Vehículo</dt><dd th:text="${incidente.vehiculoEtiqueta != null ? incidente.vehiculoEtiqueta : incidente.placaVehiculo}">Vehículo</dd></div>
+                    <div><dt>Tipo</dt><dd th:text="${incidente.tipoEtiqueta}">Tipo</dd></div>
+                    <div><dt>Prioridad</dt><dd th:text="${caso != null and caso.urgentePorGrua ? 'URGENTE (requiere grúa)' : incidente.prioridadEtiqueta}">Prioridad</dd></div>
+                    <div><dt>Estado en la BD</dt><dd th:text="${incidente.estadoEtiqueta}">Estado</dd></div>
+                    <div class="detail-wide"><dt>Ubicación</dt><dd th:text="${incidente.ubicacionEtiqueta}">Ubicación</dd></div>
+                    <div class="detail-wide"><dt>Detalle</dt><dd th:text="${incidente.detalles != null and !incidente.detalles.isBlank() ? incidente.detalles : 'Sin detalle'}">Detalle</dd></div>
+                </dl>
+            </section>
+
+            <!-- Sin simulación todavía -->
+            <section class="content-card card-section" th:if="${caso == null}">
+                <div class="content-card-header"><h3><i class="bi bi-play-circle"></i> Simular el flujo</h3></div>
+                <p class="card-form-note">La simulación empieza en <strong>INCIDENTE_REPORTADO</strong>, sin importar el estado real del incidente.</p>
+                <form th:action="@{/inspecciones/{id}/iniciar(id=${incidente.id})}" method="post">
+                    <button type="submit" class="btn-primary-custom"><i class="bi bi-play-fill"></i> Iniciar simulación</button>
+                </form>
+            </section>
+
+            <th:block th:if="${caso != null}">
+            <!-- Recorrido de etapas -->
+            <section class="content-card card-section">
+                <div class="content-card-header"><h3><i class="bi bi-signpost-split"></i> Etapa actual:
+                    <span class="status-label status-dispatched" th:text="${caso.etapa.name()}">ETAPA</span></h3></div>
+                <ol class="sim-etapas">
+                    <li th:each="etapa : ${etapas}"
+                        th:classappend="${etapa == caso.etapa} ? 'actual' : (${siguientes.contains(etapa)} ? 'siguiente' : '')">
+                        <span class="sim-etapa-id" th:text="${etapa.idPropuesto}">3</span>
+                        <span class="sim-etapa-nombre" th:text="${etapa.name()}">ETAPA</span>
+                        <span class="sim-etapa-rol" th:text="${etapa.responsable}">Rol</span>
+                    </li>
+                </ol>
+                <p class="card-form-note">El número es el ID propuesto en la guía. En verde, la etapa actual; en azul, las transiciones permitidas.</p>
+            </section>
+
+            <!-- Acciones por rol -->
+            <section class="content-card card-section">
+                <div class="content-card-header"><h3><i class="bi bi-hand-index"></i> Acciones</h3></div>
+                <div class="sim-acciones">
+
+                    <!-- DESPACHO: asignar unidad técnica -->
+                    <form th:if="${e == 'INCIDENTE_REPORTADO' and !caso.urgentePorGrua}" class="sim-accion" th:action="@{/inspecciones/{id}/asignar-unidad(id=${incidente.id})}" method="post">
+                        <h4><span class="sim-rol">Despacho</span> Asignar unidad técnica e inspector</h4>
+                        <p class="card-form-note">Al asignar se cobra el anticipo de la visita técnica.</p>
+                        <div class="form-grid">
+                            <div class="form-group-custom"><label for="idUnidad">Unidad técnica disponible</label>
+                                <select id="idUnidad" name="idUnidad" required><option value="">Seleccione</option>
+                                    <option th:each="u : ${unidadesTecnicas}" th:value="${u.id}" th:text="${u.etiqueta()}"></option></select></div>
+                            <div class="form-group-custom"><label for="idPersona">Inspector</label>
+                                <select id="idPersona" name="idPersona" required><option value="">Seleccione</option>
+                                    <option th:each="t : ${tecnicos}" th:value="${t.id}" th:text="${t.nombre + ' ' + (t.primerApellido != null ? t.primerApellido : '')}"></option></select></div>
+                        </div>
+                        <p class="form-note" th:if="${#lists.isEmpty(unidadesTecnicas)}">No hay unidades técnicas en estado DISPONIBLE.</p>
+                        <button type="submit" class="btn-primary-custom" th:disabled="${#lists.isEmpty(unidadesTecnicas)}">Asignar</button>
+                    </form>
+
+                    <!-- DESPACHO o INSPECTOR: asignar grúa -->
+                    <form th:if="${(e == 'INCIDENTE_REPORTADO' and caso.urgentePorGrua) or (e == 'INSPECCION_FINALIZADA' and caso.resultado != null and caso.resultado.name() == 'REQUIERE_GRUA')}"
+                          class="sim-accion" th:action="@{/inspecciones/{id}/asignar-grua(id=${incidente.id})}" method="post">
+                        <h4><span class="sim-rol" th:text="${caso.urgentePorGrua ? 'Despacho' : 'Inspector'}">Inspector</span> Asignar grúa</h4>
+                        <p class="card-form-note">Destino: <strong th:text="${caso.taller}">Taller</strong>. Al asignar se cobra el anticipo del servicio de grúa.</p>
+                        <div class="form-grid">
+                            <div class="form-group-custom"><label for="idGrua">Grúa disponible</label>
+                                <select id="idGrua" name="idUnidad" required><option value="">Seleccione</option>
+                                    <option th:each="u : ${gruas}" th:value="${u.id}" th:text="${u.etiqueta()}"></option></select></div>
+                            <div class="form-group-custom"><label for="idOperador">Operador de grúa</label>
+                                <select id="idOperador" name="idPersona" required><option value="">Seleccione</option>
+                                    <option th:each="t : ${tecnicos}" th:value="${t.id}" th:text="${t.nombre + ' ' + (t.primerApellido != null ? t.primerApellido : '')}"></option></select></div>
+                        </div>
+                        <p class="form-note" th:if="${#lists.isEmpty(gruas)}">No hay grúas disponibles.</p>
+                        <div class="modal-actions card-form-actions">
+                            <button type="submit" class="btn-primary-custom" th:disabled="${#lists.isEmpty(gruas)}">Asignar grúa</button>
+                            <button th:if="${e == 'INSPECCION_FINALIZADA'}" type="submit" class="btn-secondary-custom"
+                                    th:formaction="@{/inspecciones/{id}/sin-grua(id=${incidente.id})}" formnovalidate>No hay grúa: enviar a Despacho como urgente</button>
+                        </div>
+                    </form>
+
+                    <!-- INSPECTOR: salir / llegar -->
+                    <form th:if="${e == 'UNIDAD_TECNICA_ASIGNADA' or e == 'UNIDAD_TECNICA_EN_CAMINO'}" class="sim-accion"
+                          th:action="${e == 'UNIDAD_TECNICA_ASIGNADA'} ? @{/inspecciones/{id}/salir(id=${incidente.id})} : @{/inspecciones/{id}/llegar(id=${incidente.id})}" method="post">
+                        <h4><span class="sim-rol">Inspector</span> <span th:text="${e == 'UNIDAD_TECNICA_ASIGNADA' ? 'Salir hacia el incidente' : 'Llegué al sitio'}">Salir</span></h4>
+                        <p class="card-form-note"><span th:text="${caso.unidadTecnica}">Unidad</span> · <span th:text="${caso.inspector}">Inspector</span>.
+                            <span th:if="${e == 'UNIDAD_TECNICA_EN_CAMINO'}">Odómetro de salida: <strong th:text="${caso.odometroSalida}">0</strong> km.</span></p>
+                        <div class="form-group-custom"><label for="odometro">Lectura del odómetro (km)</label>
+                            <input id="odometro" name="odometro" type="number" min="0" required th:min="${caso.odometroSalida != null ? caso.odometroSalida : 0}"></div>
+                        <button type="submit" class="btn-primary-custom" th:text="${e == 'UNIDAD_TECNICA_ASIGNADA' ? 'Salir' : 'Llegué'}">Salir</button>
+                    </form>
+
+                    <!-- INSPECTOR: repuestos y cierre de la inspección -->
+                    <th:block th:if="${e == 'INSPECCION_EN_PROCESO'}">
+                        <form class="sim-accion" th:action="@{/inspecciones/{id}/agregar-repuesto(id=${incidente.id})}" method="post">
+                            <h4><span class="sim-rol">Inspector</span> Repuestos instalados</h4>
+                            <p class="card-form-note">Salida directa del inventario (sin reserva).</p>
+                            <ul class="sim-lista" th:if="${!#lists.isEmpty(caso.repuestos)}">
+                                <li th:each="r, i : ${caso.repuestos}"><span th:text="${r.cantidad() + ' × ' + r.nombre()}">1 × Batería</span>
+                                    <button type="submit" class="btn-secondary-custom sim-btn-sm" formnovalidate
+                                            th:formaction="@{/inspecciones/{id}/quitar-repuesto(id=${incidente.id},indice=${i.index})}">Quitar</button></li>
+                            </ul>
+                            <div class="form-grid">
+                                <div class="form-group-custom"><label for="idRepuesto">Repuesto</label>
+                                    <select id="idRepuesto" name="idRepuesto" required><option value="">Seleccione</option>
+                                        <option th:each="r : ${repuestos}" th:value="${r.idRepuesto}" th:text="${r.nombreRepuesto + ' · ₡' + #numbers.formatDecimal(r.precioUnitario, 1, 'COMMA', 0, 'POINT')}"></option></select></div>
+                                <div class="form-group-custom"><label for="cantidad">Cantidad</label>
+                                    <input id="cantidad" name="cantidad" type="number" min="1" value="1" required></div>
+                            </div>
+                            <button type="submit" class="btn-secondary-custom" th:disabled="${#lists.isEmpty(repuestos)}">Agregar repuesto</button>
+                        </form>
+                        <form class="sim-accion" th:action="@{/inspecciones/{id}/finalizar-inspeccion(id=${incidente.id})}" method="post">
+                            <h4><span class="sim-rol">Inspector</span> Finalizar inspección</h4>
+                            <div class="form-group-custom"><label for="diagnostico">Diagnóstico</label>
+                                <textarea id="diagnostico" name="diagnostico" rows="3" maxlength="500" required placeholder="Daños, problema encontrado y trabajo realizado"></textarea></div>
+                            <fieldset class="sim-resultados"><legend>Resultado</legend>
+                                <label><input type="radio" name="resultado" value="RESUELTO_EN_SITIO" required> A · Resuelto en el sitio</label>
+                                <label><input type="radio" name="resultado" value="SOLO_INSPECCION"> B · No se resolvió; paga solo la inspección</label>
+                                <label><input type="radio" name="resultado" value="CLIENTE_AL_TALLER"> C · El cliente va al taller por sus medios</label>
+                                <label><input type="radio" name="resultado" value="REQUIERE_GRUA"> D · Requiere grúa</label>
+                            </fieldset>
+                            <div class="form-group-custom"><label for="idTaller">Taller de destino (casos C y D)</label>
+                                <select id="idTaller" name="idTaller"><option value="">No aplica</option>
+                                    <option th:each="t : ${talleres}" th:value="${t.id}" th:text="${t.nombreTaller}"></option></select></div>
+                            <button type="submit" class="btn-primary-custom">Finalizar inspección</button>
+                        </form>
+                    </th:block>
+
+                    <!-- FACTURACIÓN: casos A y B -->
+                    <form th:if="${e == 'INSPECCION_FINALIZADA' and caso.resultado != null and (caso.resultado.name() == 'RESUELTO_EN_SITIO' or caso.resultado.name() == 'SOLO_INSPECCION')}"
+                          class="sim-accion" th:action="@{/inspecciones/{id}/emitir-factura(id=${incidente.id})}" method="post">
+                        <h4><span class="sim-rol">Facturación</span> Emitir factura complementaria y cerrar</h4>
+                        <p class="form-note" th:if="${caso.kmPendiente}">Espera a que Despacho apruebe el kilometraje.</p>
+                        <button type="submit" class="btn-primary-custom" th:disabled="${caso.kmPendiente}">Emitir factura</button>
+                    </form>
+
+                    <!-- OPERADOR DE GRÚA -->
+                    <form th:if="${e == 'GRUA_ASIGNADA'}" class="sim-accion" th:action="@{/inspecciones/{id}/grua-salir(id=${incidente.id})}" method="post">
+                        <h4><span class="sim-rol">Operador de grúa</span> Salir hacia el incidente</h4>
+                        <p class="card-form-note" th:text="${caso.grua + ' · ' + caso.operadorGrua}">Grúa</p>
+                        <button type="submit" class="btn-primary-custom">Salir</button>
+                    </form>
+                    <form th:if="${e == 'GRUA_EN_CAMINO'}" class="sim-accion" th:action="@{/inspecciones/{id}/grua-llegar(id=${incidente.id})}" method="post">
+                        <h4><span class="sim-rol">Operador de grúa</span> Llegué: empezar la carga</h4>
+                        <button type="submit" class="btn-primary-custom">Llegué</button>
+                    </form>
+                    <form th:if="${e == 'GRUA_CARGANDO_VEHICULO'}" class="sim-accion" th:action="@{/inspecciones/{id}/grua-cargado(id=${incidente.id})}" method="post">
+                        <h4><span class="sim-rol">Operador de grúa</span> Vehículo cargado: salir al taller</h4>
+                        <div class="form-group-custom"><label for="odoCarga">Odómetro al cargar (km)</label><input id="odoCarga" name="odometro" type="number" min="0" required></div>
+                        <button type="submit" class="btn-primary-custom">Iniciar traslado</button>
+                    </form>
+
+                    <!-- MECÁNICO -->
+                    <form th:if="${e == 'GRUA_TRASLADANDO_VEHICULO' or e == 'CLIENTE_TRASLADANDO_VEHICULO'}" class="sim-accion" th:action="@{/inspecciones/{id}/recibir(id=${incidente.id})}" method="post">
+                        <h4><span class="sim-rol">Mecánico</span> Recibir vehículo en <span th:text="${caso.taller}">taller</span></h4>
+                        <p class="card-form-note" th:text="${e == 'GRUA_TRASLADANDO_VEHICULO' ? 'Llega en grúa.' : 'Llega con el cliente, por sus medios.'}"></p>
+                        <div class="form-group-custom" th:if="${e == 'GRUA_TRASLADANDO_VEHICULO'}"><label for="odoEntrega">Odómetro de la grúa al entregar (km)</label>
+                            <input id="odoEntrega" name="odometro" type="number" required th:min="${caso.odometroCarga}"></div>
+                        <button type="submit" class="btn-primary-custom">Recibir vehículo</button>
+                    </form>
+                    <form th:if="${e == 'TALLER_RECEPCION_DE_VEHICULO'}" class="sim-accion" th:action="@{/inspecciones/{id}/revisar(id=${incidente.id})}" method="post">
+                        <h4><span class="sim-rol">Mecánico</span> Iniciar revisión</h4>
+                        <button type="submit" class="btn-primary-custom">Revisar vehículo</button>
+                    </form>
+                    <form th:if="${e == 'TALLER_REVISANDO_VEHICULO'}" class="sim-accion" th:action="@{/inspecciones/{id}/cotizar(id=${incidente.id})}" method="post">
+                        <h4><span class="sim-rol">Mecánico</span> Generar cotización</h4>
+                        <div class="form-group-custom"><label for="monto">Monto de la reparación (₡)</label><input id="monto" name="monto" type="number" min="1" step="1" required></div>
+                        <button type="submit" class="btn-primary-custom">Enviar cotización</button>
+                    </form>
+                    <form th:if="${e == 'TALLER_GENERANDO_COTIZACION'}" class="sim-accion" th:action="@{/inspecciones/{id}/aprobar-cotizacion(id=${incidente.id})}" method="post">
+                        <h4><span class="sim-rol">Cliente</span> Responder cotización de ₡<span th:text="${#numbers.formatDecimal(caso.montoCotizacion, 1, 'COMMA', 0, 'POINT')}">0</span></h4>
+                        <div class="modal-actions card-form-actions">
+                            <button type="submit" class="btn-primary-custom">Aprobar</button>
+                            <button type="submit" class="btn-secondary-custom" th:formaction="@{/inspecciones/{id}/rechazar-cotizacion(id=${incidente.id})}">Rechazar</button>
+                        </div>
+                    </form>
+                    <form th:if="${e == 'TALLER_REPARANDO'}" class="sim-accion" th:action="@{/inspecciones/{id}/terminar-reparacion(id=${incidente.id})}" method="post">
+                        <h4><span class="sim-rol">Mecánico</span> Terminar reparación</h4>
+                        <button type="submit" class="btn-primary-custom">Reparación terminada</button>
+                    </form>
+                    <form th:if="${e == 'TALLER_ATENCION_FINALIZADA'}" class="sim-accion" th:action="@{/inspecciones/{id}/entregar(id=${incidente.id})}" method="post">
+                        <h4><span class="sim-rol">Taller</span> Entregar vehículo y cobrar</h4>
+                        <p class="card-form-note">3 días de gracia; después ₡5 000 por día de almacenaje.</p>
+                        <div class="form-group-custom"><label for="dias">Días que tardó el cliente en retirar</label><input id="dias" name="dias" type="number" min="0" value="0" required></div>
+                        <p class="form-note" th:if="${caso.kmPendiente}">Espera a que Despacho apruebe el kilometraje de la grúa.</p>
+                        <button type="submit" class="btn-primary-custom" th:disabled="${caso.kmPendiente}">Entregar y cerrar</button>
+                    </form>
+
+                    <!-- CANCELACIÓN -->
+                    <form th:if="${puedeCancelar}" class="sim-accion sim-accion-peligro"
+                          th:action="@{/inspecciones/{id}/cancelar(id=${incidente.id})}" method="post">
+                        <h4><span class="sim-rol">Cliente o servicio al cliente</span> Cancelar el servicio</h4>
+                        <p class="card-form-note">Dentro de los 5 minutos desde la asignación se devuelve el anticipo; después, la empresa lo retiene y el cliente puede reclamar por correo.</p>
+                        <div class="form-group-custom"><label for="motivoCancelar">Motivo</label><input id="motivoCancelar" name="motivo" maxlength="200" required></div>
+                        <button type="submit" class="btn-secondary-custom">Cancelar servicio</button>
+                    </form>
+                    <form th:if="${caso.anticipoRetenido}" class="sim-accion" th:action="@{/inspecciones/{id}/aceptar-reclamo(id=${incidente.id})}" method="post">
+                        <h4><span class="sim-rol">Administrador</span> Aceptar reclamo y devolver el anticipo</h4>
+                        <div class="form-group-custom"><label for="motivoReclamo">Motivo de la devolución</label><input id="motivoReclamo" name="motivo" maxlength="200" required></div>
+                        <button type="submit" class="btn-primary-custom">Devolver anticipo</button>
+                    </form>
+
+                    <p class="sim-muted" th:if="${e == 'INCIDENTE_FINALIZADO' or (e == 'INCIDENTE_CANCELADO' and !caso.anticipoRetenido)}">El caso está cerrado.</p>
+                </div>
+            </section>
+
+            <!-- DESPACHO: aprobación de kilometraje -->
+            <th:block th:each="par : ${kmPorDecidir}" th:with="km=${par.km()}, cual=${par.cual()}">
+                <form class="content-card card-section sim-accion" th:action="@{/inspecciones/{id}/decidir-km(id=${incidente.id})}" method="post">
+                    <h4><span class="sim-rol">Despacho</span> Aprobar <span th:text="${km.concepto}">kilometraje</span></h4>
+                    <p class="card-form-note">Recorrido <strong th:text="${km.kmRecorridos}">0</strong> km · incluidos <strong th:text="${km.kmIncluidos}">10</strong> km ·
+                        adicionales <strong th:text="${km.kmAdicionales}">0</strong> km × ₡<span th:text="${#numbers.formatDecimal(km.precioKm, 1, 'COMMA', 0, 'POINT')}">0</span>
+                        = ₡<strong th:text="${#numbers.formatDecimal(km.montoCalculado, 1, 'COMMA', 0, 'POINT')}">0</strong></p>
+                    <input type="hidden" name="cual" th:value="${cual}">
+                    <fieldset class="sim-resultados"><legend>Decisión</legend>
+                        <label><input type="radio" name="decision" value="APROBADO" required> Aprobar todo</label>
+                        <label><input type="radio" name="decision" value="AJUSTADO"> Ajustar a</label>
+                        <label><input type="radio" name="decision" value="EXONERADO"> Exonerar</label>
+                    </fieldset>
+                    <div class="form-grid">
+                        <div class="form-group-custom"><label th:for="${'km-' + cual}">Km a cobrar (si ajusta)</label><input th:id="${'km-' + cual}" name="km" type="number" min="0" th:max="${km.kmAdicionales - 1}"></div>
+                        <div class="form-group-custom"><label th:for="${'motivo-' + cual}">Motivo (si ajusta o exonera)</label><input th:id="${'motivo-' + cual}" name="motivo" maxlength="200"></div>
+                    </div>
+                    <button type="submit" class="btn-primary-custom">Guardar decisión</button>
+                </form>
+            </th:block>
+
+            <!-- Cargos -->
+            <section class="content-card card-section">
+                <div class="content-card-header"><h3><i class="bi bi-receipt"></i> Cargos</h3></div>
+                <p class="sim-muted" th:if="${#lists.isEmpty(cargos.grupos())}">Todavía no hay cargos.</p>
+                <div class="sim-cargos" th:each="g : ${cargos.grupos()}">
+                    <h4 th:text="${g.titulo()}">Grupo</h4>
+                    <p class="card-form-note" th:text="${g.nota()}"></p>
+                    <div class="table-responsive">
+                        <table>
+                            <thead><tr><th>Descripción</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead>
+                            <tbody>
+                            <tr th:each="l : ${g.lineas()}" th:classappend="${l.excluida()} ? 'sim-excluida'">
+                                <td th:text="${l.descripcion()}">Línea</td><td th:text="${l.cantidad()}">1</td>
+                                <td th:text="${'₡' + #numbers.formatDecimal(l.precio(), 1, 'COMMA', 0, 'POINT')}">₡0</td>
+                                <td th:text="${'₡' + #numbers.formatDecimal(l.total(), 1, 'COMMA', 0, 'POINT')}">₡0</td>
+                            </tr>
+                            <tr class="sim-subtotal"><td colspan="3">Subtotal</td><td th:text="${'₡' + #numbers.formatDecimal(g.subtotal, 1, 'COMMA', 0, 'POINT')}">₡0</td></tr>
+                            <tr class="sim-subtotal"><td colspan="3">IVA 13 %</td><td th:text="${'₡' + #numbers.formatDecimal(g.iva, 1, 'COMMA', 0, 'POINT')}">₡0</td></tr>
+                            <tr class="sim-total"><td colspan="3">Total</td><td th:text="${'₡' + #numbers.formatDecimal(g.total, 1, 'COMMA', 0, 'POINT')}">₡0</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <p class="sim-total-cliente" th:if="${!#lists.isEmpty(cargos.grupos())}">Total que paga el cliente:
+                    <strong th:text="${'₡' + #numbers.formatDecimal(cargos.totalCliente, 1, 'COMMA', 0, 'POINT')}">₡0</strong></p>
+            </section>
+
+            <!-- Bitácora -->
+            <section class="content-card card-section">
+                <div class="content-card-header"><h3><i class="bi bi-clock-history"></i> Bitácora</h3></div>
+                <ol class="sim-bitacora">
+                    <li th:each="ev : ${caso.bitacora}">
+                        <span class="sim-muted" th:text="${ev.hora()}">fecha</span>
+                        <strong th:text="${ev.etapa().name()}">ETAPA</strong>
+                        <span th:text="${ev.detalle()}">detalle</span>
+                        <span class="sim-muted" th:text="${'· ' + ev.usuario()}">usuario</span>
+                    </li>
+                </ol>
+            </section>
+            </th:block>
+        </main>
+    </div>
+</div>
+<script src="/js/sidebar.js"></script>
+</body>
+</html>

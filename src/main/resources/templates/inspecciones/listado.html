@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<!-- SIMULACIÓN del módulo de inspecciones: eliminar junto con el paquete com.rescatevial.simulacion. -->
+<head th:replace="~{fragments/head :: head('Inspecciones', true)}"></head>
+<body>
+<div class="app-layout">
+    <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    <div class="main-content">
+        <header class="topbar">
+            <div class="topbar-left"><button type="button" class="menu-button" id="menuButton" aria-label="Abrir menú"><i class="bi bi-list"></i></button></div>
+            <div th:replace="~{fragments/perfil-topbar :: perfil}"></div>
+        </header>
+        <main class="page-content sim-page">
+            <section class="page-heading">
+                <div><h2>Inspecciones</h2></div>
+                <form th:action="@{/inspecciones/reiniciar}" method="post" th:if="${casosSimulados > 0}" onsubmit="return confirm('¿Borrar todas las simulaciones?');">
+                    <button type="submit" class="btn-secondary-custom"><i class="bi bi-arrow-counterclockwise"></i> Reiniciar simulación</button>
+                </form>
+            </section>
+
+            <div class="sim-banner" role="note">
+                <i class="bi bi-cone-striped" aria-hidden="true"></i>
+                <div><strong>Modo simulación.</strong> Los incidentes, unidades, personal, talleres y repuestos son reales, pero el avance del flujo
+                    vive solo en memoria: <strong>nada se guarda en la base de datos</strong> y se pierde al reiniciar la aplicación.</div>
+            </div>
+            <div th:if="${mensajeExito}" class="alert alert-success" th:text="${mensajeExito}"></div>
+            <div th:if="${mensajeError}" class="alert alert-danger" th:text="${mensajeError}"></div>
+
+            <section class="dispatch-summary" aria-label="Resumen de la simulación">
+                <article><div class="summary-icon available"><i class="bi bi-clipboard-check"></i></div><div><span>Casos en simulación</span><strong th:text="${casosSimulados}">0</strong></div></article>
+                <article><div class="summary-icon pending"><i class="bi bi-signpost-split"></i></div><div><span>Kilometraje por aprobar</span><strong th:text="${#lists.size(kmPorAprobar)}">0</strong></div></article>
+                <article><div class="summary-icon pending"><i class="bi bi-exclamation-octagon"></i></div><div><span>Urgentes: requieren grúa</span><strong th:text="${#lists.size(urgentesPorGrua)}">0</strong></div></article>
+            </section>
+
+            <section class="content-card card-section" th:if="${!#lists.isEmpty(kmPorAprobar) or !#lists.isEmpty(urgentesPorGrua)}">
+                <div class="content-card-header"><h3><i class="bi bi-send"></i> Bandeja de Despacho</h3></div>
+                <ul class="sim-bandeja">
+                    <li th:each="caso : ${urgentesPorGrua}"><span class="status-label status-reported">URGENTE</span>
+                        <span>Incidente <strong th:text="${caso.idIncidente}">1</strong> · requiere grúa · inspección realizada</span>
+                        <a th:href="@{/inspecciones/{id}(id=${caso.idIncidente})}">Asignar grúa</a></li>
+                    <li th:each="caso : ${kmPorAprobar}"><span class="status-label status-attending">POR APROBAR</span>
+                        <span>Incidente <strong th:text="${caso.idIncidente}">1</strong> · kilometraje adicional</span>
+                        <a th:href="@{/inspecciones/{id}(id=${caso.idIncidente})}">Revisar</a></li>
+                </ul>
+            </section>
+
+            <section class="content-card card-section">
+                <div class="content-card-header"><h3><i class="bi bi-exclamation-triangle"></i> Incidentes</h3></div>
+                <div class="table-responsive">
+                    <table>
+                        <thead><tr><th>#</th><th>Reporte</th><th>Vehículo</th><th>Tipo</th><th>Prioridad</th><th>Estado en la BD</th><th>Etapa simulada</th><th></th></tr></thead>
+                        <tbody>
+                        <tr th:each="fila : ${filas}">
+                            <td th:text="${fila.incidente.id}">1</td>
+                            <td><span th:text="${fila.incidente.fechaReporte != null ? #temporals.format(fila.incidente.fechaReporte, 'dd/MM/yyyy') : '—'}"></span> <span th:text="${fila.incidente.horaReporte}"></span></td>
+                            <td th:text="${fila.incidente.placaVehiculo}">ABC123</td>
+                            <td th:text="${fila.incidente.tipoEtiqueta}">Tipo</td>
+                            <td><span th:text="${fila.caso != null and fila.caso.urgentePorGrua ? 'URGENTE' : fila.incidente.prioridadEtiqueta}"
+                                      th:classappend="${fila.caso != null and fila.caso.urgentePorGrua} ? 'status-label status-reported'">Prioridad</span></td>
+                            <td th:text="${fila.incidente.estadoEtiqueta}">Estado</td>
+                            <td><span th:if="${fila.caso != null}" class="status-label status-dispatched" th:text="${fila.caso.etapa.etiqueta}">Etapa</span>
+                                <span th:if="${fila.caso == null}" class="sim-muted">Sin simular</span></td>
+                            <td><a class="btn-secondary-custom sim-btn-sm" th:href="@{/inspecciones/{id}(id=${fila.incidente.id})}" th:text="${fila.caso != null ? 'Abrir' : 'Simular'}">Abrir</a></td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(filas)}"><td colspan="8" class="sim-muted">No hay incidentes registrados.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="table-footer">
+                    <span>Página <strong th:text="${paginaActual}">1</strong> de <strong th:text="${totalPaginas}">1</strong></span>
+                    <div class="pagination-custom" aria-label="Paginación de incidentes">
+                        <a class="pagination-custom-link" th:classappend="${paginaActual <= 1} ? ' disabled'" th:href="@{/inspecciones(pagina=${paginaActual > 1 ? paginaActual - 1 : 1})}">Anterior</a>
+                        <a class="pagination-custom-link" th:classappend="${paginaActual >= totalPaginas} ? ' disabled'" th:href="@{/inspecciones(pagina=${paginaActual < totalPaginas ? paginaActual + 1 : totalPaginas})}">Siguiente</a>
+                    </div>
+                </div>
+            </section>
+
+            <section class="content-card card-section">
+                <div class="content-card-header"><h3><i class="bi bi-truck-front"></i> Flota</h3></div>
+                <div class="table-responsive">
+                    <table>
+                        <thead><tr><th>Unidad</th><th>Tipo</th><th>Estado en la BD</th><th>En la simulación</th></tr></thead>
+                        <tbody>
+                        <tr th:each="u : ${unidades}">
+                            <td th:text="${u.nombre}">Unidad</td>
+                            <td th:text="${u.grua ? 'Grúa' : 'Unidad técnica'} + ${u.tipo != null ? ' · ' + u.tipo : ''}">Tipo</td>
+                            <td th:text="${u.estadoReal}">Estado</td>
+                            <td><span class="status-label" th:classappend="${u.disponible} ? ' status-completed' : ' status-other'" th:text="${u.disponible ? 'Disponible' : 'No disponible'}">Disponible</span></td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(unidades)}"><td colspan="4" class="sim-muted">No hay unidades registradas.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+<script src="/js/sidebar.js"></script>
+</body>
+</html>

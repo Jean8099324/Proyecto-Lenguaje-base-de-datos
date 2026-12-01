@@ -3874,3 +3874,56 @@ table tbody td a:not(:where(.action-btn)):hover {
 .modal-actions.card-form-actions { padding: 0 25px 22px; }
 .card-form-note { padding: 10px 25px; }
 .form-note { padding: 10px 0; }
+
+/* =========================
+   SIMULACIÓN DEL MÓDULO DE INSPECCIONES
+   Eliminar este bloque junto con templates/inspecciones y el paquete com.rescatevial.simulacion.
+   ========================= */
+.sim-banner { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 16px; padding: 12px 16px; border: 1px dashed var(--warning); border-radius: 10px; background: #fff8e6; color: var(--text); font-size: 14px; line-height: 1.45; }
+.sim-banner > i { color: var(--warning-dark); font-size: 20px; }
+.sim-page .content-card.card-section { margin-bottom: 16px; }
+.sim-page .card-section .content-card-header { min-height: 0; padding: 0 0 12px; border: 0; justify-content: flex-start; }
+.sim-page .card-section > .card-form-note { margin: 0; padding: 10px 0 0; color: var(--muted); font-size: 13px; }
+.sim-cargos th:first-child, .sim-cargos td:first-child { text-align: left; }
+.sim-cargos th:not(:first-child), .sim-cargos td:not(:first-child) { text-align: right; }
+.sim-cargos .sim-subtotal td:first-child, .sim-cargos .sim-total td:first-child { text-align: right; }
+.sim-muted { color: var(--muted); font-size: 13px; }
+.sim-btn-sm { padding: 4px 10px; font-size: 12px; }
+.sim-bandeja { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.sim-bandeja li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; background: var(--surface-subtle); }
+.sim-bandeja a { margin-left: auto; font-weight: 600; }
+.sim-datos { padding: 12px 14px; border-radius: 8px; background: var(--surface-subtle); }
+.sim-etapas { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.sim-etapas li { display: grid; grid-template-columns: 28px 1fr; gap: 0 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--white); opacity: .6; }
+.sim-etapas li.actual { border-color: var(--success); background: #e7f7ed; opacity: 1; }
+.sim-etapas li.siguiente { border-color: var(--primary-light); background: var(--info-soft); opacity: 1; }
+.sim-etapa-id { grid-row: span 2; align-self: center; color: var(--muted); font-size: 12px; font-weight: 700; }
+.sim-etapa-nombre { color: var(--primary); font-size: 12px; font-weight: 700; overflow-wrap: anywhere; }
+.sim-etapa-rol { color: var(--muted); font-size: 11px; }
+.sim-acciones { display: grid; gap: 14px; }
+.sim-accion { display: grid; gap: 10px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-soft); }
+.sim-accion h4 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; color: var(--primary); font-size: 15px; }
+.sim-accion .card-form-note, .sim-cargos .card-form-note { margin: 0; padding: 0; color: var(--muted); font-size: 13px; }
+.sim-accion .form-grid { gap: 12px; }
+.sim-accion .modal-actions.card-form-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; }
+.sim-accion > button { justify-self: start; }
+.sim-accion-peligro { border-color: #f3c4ca; background: #fff7f8; }
+.sim-rol { padding: 2px 8px; border-radius: 999px; background: var(--primary); color: var(--white); font-size: 11px; font-weight: 600; }
+.sim-lista { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.sim-lista li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sim-resultados { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; }
+.sim-resultados legend { margin-bottom: 4px; color: var(--text-secondary); font-size: 12px; font-weight: 600; text-transform: uppercase; }
+.sim-resultados label { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.sim-cargos { margin-bottom: 16px; }
+.sim-cargos h4 { margin: 0 0 2px; color: var(--primary); font-size: 15px; }
+.sim-excluida td { color: var(--muted); text-decoration: line-through; }
+.sim-subtotal td { color: var(--muted); }
+.sim-total td { font-weight: 700; }
+.sim-total-cliente { margin: 0; text-align: right; font-size: 16px; }
+.sim-bitacora { display: grid; gap: 8px; margin: 0; padding-left: 18px; font-size: 14px; }
+.sim-bitacora li { line-height: 1.45; }
+.sim-bitacora strong { margin: 0 6px; color: var(--primary); font-size: 12px; }
+@media (max-width: 520px) {
+    .sim-etapas { grid-template-columns: 1fr; }
+    .sim-bandeja a { margin-left: 0; }
+}
