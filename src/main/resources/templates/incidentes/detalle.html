@@ -1,146 +1,2206 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
+
 <head th:replace="~{fragments/head :: head('Detalle de incidente', true)}"></head>
+
 <body>
-<div class="app-layout">
-    <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
-    <div class="sidebar-overlay" id="sidebarOverlay"></div>
-    <div class="main-content">
-        <header class="topbar">
-            <div class="topbar-left"><button type="button" class="menu-button" id="menuButton" aria-label="Abrir menú"><i class="bi bi-list"></i></button></div>
-            <div th:replace="~{fragments/perfil-topbar :: perfil}"></div>
-        </header>
-        <main class="page-content">
-            <section class="page-heading incident-detail-heading"><div><h2>Detalle de incidente</h2></div><div class="detail-heading-actions"><a href="/incidentes/listado" class="btn-secondary-custom"><i class="bi bi-arrow-left"></i> Volver</a><a th:href="@{/incidentes/modificar/{id}(id=${incidente.id})}" class="btn-primary-custom"><i class="bi bi-pencil-square"></i> Editar</a></div></section>
-            <section class="content-card incident-detail-card"><div class="incident-detail-body">
-                <section class="detail-section incident-identity"><div><span>Consecutivo del incidente</span><strong th:text="${incidente.id}">1</strong></div><div><span>Fecha y hora del reporte</span><strong class="incident-datetime"><span th:text="${incidente.fechaReporte != null ? #temporals.format(incidente.fechaReporte, 'dd/MM/yyyy') : 'Sin registrar'}">Fecha</span><span th:text="${incidente.horaReporte != null and !incidente.horaReporte.isBlank() ? incidente.horaReporte : ''}">Hora</span></strong></div></section>
 
-                <section class="detail-section report-details"><h3><i class="bi bi-file-earmark-text"></i> Detalles del reporte</h3><div class="report-overview"><div><span>Tipo</span><strong th:text="${incidente.tipoEtiqueta}">Tipo</strong></div><div><span>Prioridad</span><strong class="priority-label" th:classappend="${incidente.prioridadEtiqueta != null and incidente.prioridadEtiqueta.equalsIgnoreCase('BAJA') ? ' priority-low' : (incidente.prioridadEtiqueta != null and incidente.prioridadEtiqueta.equalsIgnoreCase('MEDIA') ? ' priority-medium' : (incidente.prioridadEtiqueta != null and incidente.prioridadEtiqueta.equalsIgnoreCase('ALTA') ? ' priority-high' : ' priority-urgent'))}" th:text="${incidente.prioridadEtiqueta}">Prioridad</strong></div><div><span>Estado actual</span><strong class="status-label" th:classappend="${incidente.idEstado == 3 ? ' status-reported' : (incidente.idEstado == 4 ? ' status-assigned' : (incidente.idEstado == 5 ? ' status-dispatched' : (incidente.idEstado == 6 ? ' status-attending' : (incidente.idEstado == 7 ? ' status-transfer' : (incidente.idEstado == 8 ? ' status-completed' : '')))))}" th:text="${incidente.estadoEtiqueta}">Estado</strong></div></div><dl class="detail-fields"><div class="detail-wide"><dt>Detalle del incidente</dt><dd class="detail-description" th:text="${incidente.detalles != null and !incidente.detalles.isBlank() ? incidente.detalles : 'Sin detalle registrado'}">Detalle del incidente</dd></div></dl></section>
+    <div class="app-layout">
 
-                <section class="detail-section incident-location-section"><h3><i class="bi bi-geo-alt"></i> Ubicación del incidente</h3><p class="incident-location-value" th:text="${incidente.ubicacionEtiqueta != null ? incidente.ubicacionEtiqueta : 'Ubicación no disponible'}">Ubicación del incidente</p></section>
+        <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
 
-                <div th:if="${mensajeExito}" class="alert alert-success" th:text="${mensajeExito}"></div>
-                <div th:if="${mensajeError}" class="alert alert-danger" th:text="${mensajeError}"></div>
-                <details class="content-card" th:if="${esAdministrador}"><summary>Seleccionar o crear cliente propietario</summary>
-                  <p>Al guardar, este cliente será el dueño del vehículo en todos sus incidentes.</p>
-                  <form th:action="@{/incidentes/clientes/asociar/{id}(id=${incidente.id})}" method="post">
-                    <div th:replace="~{fragments/cliente-propietario :: selector(${vehiculo != null ? vehiculo.idCliente : null})}"></div>
-                    <button type="submit" class="btn-primary-custom">Asociar cliente al vehículo</button>
-                  </form>
-                </details>
-                <section class="detail-section"><h3><i class="bi bi-tools"></i> Taller de destino</h3>
-<p th:if="${tallerDestino == null}">Sin taller asignado.</p>
-<div th:if="${tallerDestino != null}"><strong th:text="${tallerDestino.nombreTaller}"></strong>
-<span th:if="${!tallerDestino.activo}"> (inactivo)</span>
-<p th:text="${tallerDestino.ubicacion}"></p><p th:text="${tallerDestino.otrasSenas}"></p>
-<p th:text="${tallerDestino.horarioTaller}"></p></div></section>
-<section class="detail-section incident-contact-section">
-                    <h3><i class="bi bi-person-lines-fill"></i> Cliente y contacto</h3>
-                    <div class="incident-contact-panel">
-                        <div class="incident-contact-row">
-                            <span>Cliente</span>
-                            <strong th:text="${clienteIncidente != null ? clienteIncidente.nombre + ' ' + clienteIncidente.primerApellido : '—'}">—</strong>
-                        </div>
-                        <div class="incident-contact-row">
-                            <span>Username</span>
-                            <strong th:text="${clienteIncidente != null ? clienteIncidente.usernameParaMostrar() : '—'}">—</strong>
-                        </div>
-                        <div th:if="${#lists.isEmpty(direccionesCliente)}" class="incident-contact-row">
-                            <span>Direcci&oacute;n</span><strong>&mdash;</strong>
-                        </div>
-                        <div th:each="direccion, estado : ${direccionesCliente}" class="incident-contact-row">
-                            <span th:text="${#lists.size(direccionesCliente) == 1 ? 'Direcci&oacute;n' : 'Direcci&oacute;n' + (estado.index + 1)}">Direcci&oacute;n 1</span>
-                            <strong th:text="${direccion}">Direcci&oacute;n</strong>
-                        </div>
-                        <div th:if="${#lists.isEmpty(correosCliente)}" class="incident-contact-row">
-                            <span>Correo</span><strong>—</strong>
-                        </div>
-                        <div th:each="correo, estado : ${correosCliente}" class="incident-contact-row">
-                            <span th:text="${#lists.size(correosCliente) == 1 ? 'Correo' : 'Correo' + (estado.index + 1)}">Correo</span>
-                            <a th:href="${'mailto:' + correo.valor}" th:text="${correo.valor}">correo@ejemplo.com</a>
-                        </div>
-                        <div th:if="${#lists.isEmpty(telefonosCliente)}" class="incident-contact-row">
-                            <span>Teléfono</span><strong>—</strong>
-                        </div>
-                        <div th:each="telefono, estado : ${telefonosCliente}" class="incident-contact-row">
-                            <span th:text="${#lists.size(telefonosCliente) == 1 ? 'Teléfono' : 'Teléfono' + (estado.index + 1)}">Teléfono</span>
-                            <a th:href="${'tel:' + telefono.valor}" th:text="${telefono.valor}">00000000</a>
-                        </div>
-                        <div class="contact-details-divider" aria-hidden="true"></div>
-                        <div class="incident-contact-people" th:if="${!#lists.isEmpty(contactos)}">
-                            <article class="incident-contact-person" th:each="contacto : ${contactos}">
-                                <div class="incident-contact-row">
-                                    <span>Contacto</span>
-                                    <strong th:text="${!#strings.isEmpty(contacto.nombreCompleto) ? contacto.nombreCompleto : '—'}">—</strong>
-                                </div>
-                                <div class="incident-contact-row">
-                                    <span>Teléfono</span>
-                                    <a th:if="${contacto.telefono != null and !contacto.telefono.isBlank()}" th:href="${'tel:' + contacto.telefono}" th:text="${contacto.telefono}">Teléfono</a>
-                                    <strong th:unless="${contacto.telefono != null and !contacto.telefono.isBlank()}">—</strong>
-                                </div>
-                            </article>
-                        </div>
-                        <div class="incident-contact-people" th:if="${#lists.isEmpty(contactos)}">
-                            <div class="incident-contact-row"><span>Contacto</span><strong>—</strong></div>
-                            <div class="incident-contact-row"><span>Teléfono</span><strong>—</strong></div>
-                        </div>
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <div class="main-content">
+
+            <!-- BARRA SUPERIOR -->
+
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button type="button" class="menu-button" id="menuButton" aria-label="Abrir menú">
+                        <i class="bi bi-list"></i>
+                    </button>
+                </div>
+
+                <div th:replace="~{fragments/perfil-topbar :: perfil}"></div>
+            </header>
+
+            <main class="page-content">
+
+                <!-- ENCABEZADO DEL INCIDENTE -->
+
+                <section class="page-heading incident-detail-heading">
+
+                    <div>
+                        <h2>Detalle de incidente</h2>
                     </div>
+
+                    <div class="detail-heading-actions">
+
+                        <a th:href="@{/incidentes/listado}" class="btn-secondary-custom">
+                            <i class="bi bi-arrow-left"></i>
+                            Volver
+                        </a>
+
+                        <a th:href="@{/incidentes/modificar/{id}(id=${incidente.id})}" class="btn-primary-custom">
+                            <i class="bi bi-pencil-square"></i>
+                            Editar
+                        </a>
+
+                    </div>
+
                 </section>
 
-                <section class="detail-section vehicle-detail-section">
-                    <h3><i class="bi bi-car-front"></i> Información del vehículo</h3>
-                    <dl class="detail-fields vehicle-fields" th:if="${vehiculo != null}">
-                        <div><dt>Marca</dt><dd th:text="${vehiculo.marca}">Marca</dd></div>
-                        <div><dt>Modelo</dt><dd th:text="${vehiculo.modelo}">Modelo</dd></div>
-                        <div><dt>Año</dt><dd th:text="${vehiculo.anio}">Año</dd></div>
-                        <div><dt>Placa</dt><dd th:text="${vehiculo.placa}">Placa</dd></div>
-                        <div><dt>Código de chasis</dt><dd th:text="${vehiculo.codigoChasis != null and !vehiculo.codigoChasis.isBlank() ? vehiculo.codigoChasis : 'No registrado'}">Código de chasis</dd></div>
-                    </dl>
-                    <p class="detail-empty" th:if="${vehiculo == null}">No fue posible recuperar la información del vehículo.</p>
-                </section>
+                <section class="content-card incident-detail-card">
 
-                <section class="detail-section incident-evidence-section">
-                    <h3><i class="bi bi-camera"></i> Evidencias fotográficas</h3>
-                    <div class="detail-empty" th:if="${bucketUsoDisponible}">
-                        Almacenamiento del bucket: <strong th:text="${#numbers.formatDecimal(bucketBytesUsados / 1073741824.0, 1, 2) + ' GB de 2 GB (' + bucketPorcentaje + '%)'}">0 GB de 2 GB</strong>.
-                        El plan Free comparte este límite entre proyectos. Cada foto puede pesar hasta 10 MB; al agotarse la cuota, Appwrite rechazará las cargas.
+                    <!-- NAVEGACION DEL DETALLE DEL INCIDENTE -->
+
+                    <nav class="incident-detail-tabs" aria-label="Secciones del incidente">
+
+                        <!-- GENERAL -->
+
+                        <a class="incident-detail-tab" th:classappend="${seccionActiva == 'general' ? 'active' : ''}"
+                            th:href="@{/incidentes/detalle/{id}(id=${incidente.id},seccion='general')}">
+
+                            <i class="bi bi-info-circle"></i>
+                            General
+                        </a>
+
+                        <!-- SERVICIOS -->
+
+                        <a class="incident-detail-tab" th:classappend="${seccionActiva == 'servicios' ? 'active' : ''}"
+                            th:href="@{/incidentes/detalle/{id}(id=${incidente.id},seccion='servicios')}">
+
+                            <i class="bi bi-list-check"></i>
+                            Servicios
+                        </a>
+
+                        <!-- TALLER -->
+
+                        <a class="incident-detail-tab" th:classappend="${seccionActiva == 'taller' ? 'active' : ''}"
+                            th:href="@{/incidentes/detalle/{id}(id=${incidente.id},seccion='taller')}">
+
+                            <i class="bi bi-tools"></i>
+                            Taller
+                        </a>
+
+                        <!-- PROFORMAS -->
+
+                        <a class="incident-detail-tab" th:classappend="${seccionActiva == 'proformas' ? 'active' : ''}"
+                            th:href="@{/incidentes/detalle/{id}(id=${incidente.id},seccion='proformas')}">
+
+                            <i class="bi bi-file-earmark-text"></i>
+                            Proformas
+                        </a>
+
+                        <!-- FACTURACION -->
+
+                        <a class="incident-detail-tab"
+                            th:classappend="${seccionActiva == 'facturacion' ? 'active' : ''}"
+                            th:href="@{/incidentes/detalle/{id}(id=${incidente.id},seccion='facturacion')}">
+
+                            <i class="bi bi-receipt"></i>
+                            Facturación
+                        </a>
+
+                        <!-- EVIDENCIAS -->
+
+                        <a class="incident-detail-tab" th:classappend="${seccionActiva == 'evidencias' ? 'active' : ''}"
+                            th:href="@{/incidentes/detalle/{id}(id=${incidente.id},seccion='evidencias')}">
+
+                            <i class="bi bi-camera"></i>
+                            Evidencias
+                        </a>
+
+                        <!-- HISTORIAL -->
+
+                        <a class="incident-detail-tab" th:classappend="${seccionActiva == 'historial' ? 'active' : ''}"
+                            th:href="@{/incidentes/detalle/{id}(id=${incidente.id},seccion='historial')}">
+
+                            <i class="bi bi-clock-history"></i>
+                            Historial
+                        </a>
+
+                    </nav>
+
+                    <!-- MENSAJES DEL SISTEMA -->
+
+                    <div th:if="${mensajeExito}" class="alert alert-success" role="status" th:text="${mensajeExito}">
                     </div>
-                    <div class="detail-empty" th:if="${!bucketUsoDisponible}">Cada foto puede pesar hasta 10 MB. La cuota de almacenamiento del plan Free se comparte entre los proyectos de la organización.</div>
-                    <form class="evidence-upload-form" method="post" enctype="multipart/form-data"
-                          th:action="@{/incidentes/{id}/evidencias(id=${incidente.id})}" data-evidence-camera-form>
-                        <p>Elegí una foto de tu dispositivo o tomala con la cámara. Se aceptan imágenes JPEG o PNG de hasta 10 MB.</p>
-                        <div class="evidence-upload-controls">
-                            <input type="file" name="archivo" accept="image/jpeg,image/png" required aria-label="Seleccionar imagen de evidencia">
-                            <button class="btn-primary-custom" type="submit"><i class="bi bi-upload"></i> Subir foto</button>
-                        </div>
-                        <video class="evidence-camera-preview" data-camera-preview playsinline autoplay hidden></video>
-                        <div class="evidence-upload-controls">
-                            <button class="btn-secondary-custom" type="button" data-camera-start><i class="bi bi-camera-video"></i> Activar cámara</button>
-                            <button class="btn-primary-custom" type="button" data-camera-capture disabled><i class="bi bi-camera"></i> Tomar y guardar foto</button>
-                        </div>
-                        <p class="evidence-camera-status" data-camera-status role="status" aria-live="polite"></p>
-                    </form>
-                    <div class="evidence-grid" th:if="${!#lists.isEmpty(evidencias)}">
-                        <article class="evidence-card" th:each="evidencia : ${evidencias}">
-                            <a class="evidence-preview" th:href="@{/incidentes/{id}/evidencias/{evidenciaId}/archivo(id=${incidente.id}, evidenciaId=${evidencia.idEvidencia})}" target="_blank" rel="noopener">
-                                <img th:src="@{/incidentes/{id}/evidencias/{evidenciaId}/archivo(id=${incidente.id}, evidenciaId=${evidencia.idEvidencia})}" th:alt="${evidencia.nombreArchivoOriginal}" loading="lazy">
-                            </a>
-                            <div class="evidence-card-info"><strong th:text="${evidencia.nombreArchivoOriginal}">foto.jpg</strong><span th:text="${evidencia.fechaCarga}">Fecha de carga</span><span th:text="${#numbers.formatDecimal(evidencia.tamanioBytes / 1048576.0, 1, 2) + ' MB'}">0.00 MB</span></div>
-                            <form method="post" th:action="@{/incidentes/{id}/evidencias/{evidenciaId}/eliminar(id=${incidente.id}, evidenciaId=${evidencia.idEvidencia})}" onsubmit="return confirm('¿Desactivar esta evidencia?');">
-                                <button class="action-btn delete" type="submit" title="Eliminar evidencia" aria-label="Eliminar evidencia"><i class="bi bi-archive"></i></button>
+
+                    <div th:if="${mensajeError}" class="alert alert-danger" role="alert" th:text="${mensajeError}">
+                    </div>
+
+                    <!-- CONTENEDOR DEL DETALLE -->
+
+                    <div class="incident-detail-body" th:classappend="${seccionActiva != 'general'
+                            ? 'incident-detail-single' : ''}">
+
+                        <!-- ========================================== -->
+                        <!-- IDENTIFICACION DEL INCIDENTE               -->
+                        <!-- ========================================== -->
+
+                        <section class="detail-section incident-identity" th:if="${seccionActiva == 'general'}">
+
+                            <div>
+                                <span>Consecutivo del incidente</span>
+
+                                <strong th:text="${incidente.id}">
+                                    1
+                                </strong>
+                            </div>
+
+                            <div>
+                                <span>Fecha y hora del reporte</span>
+
+                                <strong class="incident-datetime">
+
+                                    <span th:text="${incidente.fechaReporte != null
+                                        ? #temporals.format(
+                                            incidente.fechaReporte, 'dd/MM/yyyy')
+                                        : 'Sin registrar'}">
+                                        Fecha
+                                    </span>
+
+                                    <span th:text="${incidente.horaReporte != null
+                                        and !incidente.horaReporte.isBlank()
+                                        ? incidente.horaReporte : ''}">
+                                        Hora
+                                    </span>
+
+                                </strong>
+                            </div>
+
+                        </section>
+
+                        <!-- ========================================== -->
+                        <!-- DETALLES DEL REPORTE                       -->
+                        <!-- ========================================== -->
+
+                        <section class="detail-section report-details" th:if="${seccionActiva == 'general'}">
+
+                            <h3>
+                                <i class="bi bi-file-earmark-text"></i>
+                                Detalles del reporte
+                            </h3>
+
+                            <div class="report-overview">
+
+                                <div>
+                                    <span>Tipo</span>
+
+                                    <strong th:text="${incidente.tipoEtiqueta}">
+                                        Tipo
+                                    </strong>
+                                </div>
+
+                                <div>
+                                    <span>Prioridad</span>
+
+                                    <strong class="priority-label" th:classappend="${incidente.prioridadEtiqueta != null
+                                            and incidente.prioridadEtiqueta.equalsIgnoreCase('BAJA')
+                                            ? ' priority-low'
+                                            : (incidente.prioridadEtiqueta != null
+                                            and incidente.prioridadEtiqueta.equalsIgnoreCase('MEDIA')
+                                            ? ' priority-medium'
+                                            : (incidente.prioridadEtiqueta != null
+                                            and incidente.prioridadEtiqueta.equalsIgnoreCase('ALTA')
+                                            ? ' priority-high'
+                                            : ' priority-urgent'))}" th:text="${incidente.prioridadEtiqueta}">
+                                        Prioridad
+                                    </strong>
+                                </div>
+
+                                <div>
+                                    <span>Estado actual</span>
+
+                                    <strong class="status-label" th:classappend="${incidente.idEstado == 3
+                                            ? ' status-reported'
+                                            : (incidente.idEstado == 4
+                                            ? ' status-assigned'
+                                            : (incidente.idEstado == 5
+                                            ? ' status-dispatched'
+                                            : (incidente.idEstado == 6
+                                            ? ' status-attending'
+                                            : (incidente.idEstado == 7
+                                            ? ' status-transfer'
+                                            : (incidente.idEstado == 8
+                                            ? ' status-completed' : '')))))}" th:text="${incidente.estadoEtiqueta}">
+                                        Estado
+                                    </strong>
+                                </div>
+
+                            </div>
+
+                            <dl class="detail-fields">
+
+                                <div class="detail-wide">
+
+                                    <dt>Detalle del incidente</dt>
+
+                                    <dd class="detail-description" th:text="${incidente.detalles != null
+                                            and !incidente.detalles.isBlank()
+                                            ? incidente.detalles
+                                            : 'Sin detalle registrado'}">
+                                        Detalle del incidente
+                                    </dd>
+
+                                </div>
+
+                            </dl>
+
+                        </section>
+
+                        <!-- ========================================== -->
+                        <!-- UBICACION DEL INCIDENTE                    -->
+                        <!-- ========================================== -->
+
+                        <section class="detail-section incident-location-section" th:if="${seccionActiva == 'general'}">
+
+                            <h3>
+                                <i class="bi bi-geo-alt"></i>
+                                Ubicación del incidente
+                            </h3>
+
+                            <p class="incident-location-value" th:text="${incidente.ubicacionEtiqueta != null
+                                    ? incidente.ubicacionEtiqueta
+                                    : 'Ubicación no disponible'}">
+                                Ubicación del incidente
+                            </p>
+
+                        </section>
+
+                        <!-- ========================================== -->
+                        <!-- ASOCIAR CLIENTE PROPIETARIO                -->
+                        <!-- ========================================== -->
+
+                        <details class="content-card incident-owner-section"
+                            th:if="${esAdministrador and seccionActiva == 'general'}">
+
+                            <summary>
+                                Seleccionar o crear cliente propietario
+                            </summary>
+
+                            <p>
+                                Al guardar, este cliente será el dueño
+                                del vehículo en todos sus incidentes.
+                            </p>
+
+                            <form method="post" th:action="@{/incidentes/clientes/asociar/{id}(id=${incidente.id})}">
+
+                                <div
+                                    th:replace="~{fragments/cliente-propietario :: selector(${vehiculo != null ? vehiculo.idCliente : null})}">
+                                </div>
+
+                                <button type="submit" class="btn-primary-custom">
+
+                                    Asociar cliente al vehículo
+
+                                </button>
+
                             </form>
-                        </article>
+
+                        </details>
+
+                        <!-- ========================================== -->
+                        <!-- TALLER DE DESTINO                          -->
+                        <!-- ========================================== -->
+
+                        <section class="detail-section incident-workshop-section" th:if="${seccionActiva == 'general'
+                                or seccionActiva == 'taller'}">
+
+                            <h3>
+                                <i class="bi bi-tools"></i>
+                                Taller de destino
+                            </h3>
+
+                            <p th:if="${tallerDestino == null}">
+                                Sin taller asignado.
+                            </p>
+
+                            <div th:if="${tallerDestino != null}">
+
+                                <strong th:text="${tallerDestino.nombreTaller}">
+                                    Taller
+                                </strong>
+
+                                <span th:if="${!tallerDestino.activo}">
+                                    (inactivo)
+                                </span>
+
+                                <p th:text="${tallerDestino.ubicacion}"></p>
+
+                                <p th:text="${tallerDestino.otrasSenas}"></p>
+
+                                <p th:text="${tallerDestino.horarioTaller}"></p>
+
+                            </div>
+
+                        </section>
+
+                        <!-- ========================================== -->
+                        <!-- INFORMACION DEL CLIENTE Y CONTACTOS        -->
+                        <!-- ========================================== -->
+
+                        <section class="detail-section incident-contact-section" th:if="${seccionActiva == 'general'}">
+
+                            <h3>
+                                <i class="bi bi-person-lines-fill"></i>
+                                Cliente y contacto
+                            </h3>
+
+                            <div class="incident-contact-panel">
+
+                                <!-- NOMBRE DEL CLIENTE -->
+
+                                <div class="incident-contact-row">
+
+                                    <span>Cliente</span>
+
+                                    <strong th:text="${clienteIncidente != null
+                                        ? clienteIncidente.nombre
+                                            + ' '
+                                            + clienteIncidente.primerApellido
+                                        : '—'}">
+                                        —
+                                    </strong>
+
+                                </div>
+
+                                <!-- NOMBRE DE USUARIO -->
+
+                                <div class="incident-contact-row">
+
+                                    <span>Username</span>
+
+                                    <strong th:text="${clienteIncidente != null
+                                        ? clienteIncidente.usernameParaMostrar()
+                                        : '—'}">
+                                        —
+                                    </strong>
+
+                                </div>
+
+                                <!-- DIRECCIONES DEL CLIENTE -->
+
+                                <div class="incident-contact-row" th:if="${#lists.isEmpty(direccionesCliente)}">
+
+                                    <span>Dirección</span>
+                                    <strong>—</strong>
+
+                                </div>
+
+                                <div class="incident-contact-row" th:each="direccion, estado : ${direccionesCliente}">
+
+                                    <span th:text="${#lists.size(direccionesCliente) == 1
+                                        ? 'Dirección'
+                                        : 'Dirección ' + (estado.index + 1)}">
+                                        Dirección
+                                    </span>
+
+                                    <strong th:text="${direccion}">
+                                        Dirección
+                                    </strong>
+
+                                </div>
+
+                                <!-- CORREOS DEL CLIENTE -->
+
+                                <div class="incident-contact-row" th:if="${#lists.isEmpty(correosCliente)}">
+
+                                    <span>Correo</span>
+                                    <strong>—</strong>
+
+                                </div>
+
+                                <div class="incident-contact-row" th:each="correo, estado : ${correosCliente}">
+
+                                    <span th:text="${#lists.size(correosCliente) == 1
+                                        ? 'Correo'
+                                        : 'Correo ' + (estado.index + 1)}">
+                                        Correo
+                                    </span>
+
+                                    <a th:href="${'mailto:' + correo.valor}" th:text="${correo.valor}">
+                                        Correo
+                                    </a>
+
+                                </div>
+
+                                <!-- TELEFONOS DEL CLIENTE -->
+
+                                <div class="incident-contact-row" th:if="${#lists.isEmpty(telefonosCliente)}">
+
+                                    <span>Teléfono</span>
+                                    <strong>—</strong>
+
+                                </div>
+
+                                <div class="incident-contact-row" th:each="telefono, estado : ${telefonosCliente}">
+
+                                    <span th:text="${#lists.size(telefonosCliente) == 1
+                                        ? 'Teléfono'
+                                        : 'Teléfono ' + (estado.index + 1)}">
+                                        Teléfono
+                                    </span>
+
+                                    <a th:href="${'tel:' + telefono.valor}" th:text="${telefono.valor}">
+                                        Teléfono
+                                    </a>
+
+                                </div>
+
+                                <div class="contact-details-divider" aria-hidden="true">
+                                </div>
+
+                                <!-- PERSONAS DE CONTACTO -->
+
+                                <div class="incident-contact-people" th:if="${!#lists.isEmpty(contactos)}">
+
+                                    <article class="incident-contact-person" th:each="contacto : ${contactos}">
+
+                                        <div class="incident-contact-row">
+
+                                            <span>Contacto</span>
+
+                                            <strong th:text="${!#strings.isEmpty(contacto.nombreCompleto)
+                                                ? contacto.nombreCompleto
+                                                : '—'}">
+                                                —
+                                            </strong>
+
+                                        </div>
+
+                                        <div class="incident-contact-row">
+
+                                            <span>Teléfono</span>
+
+                                            <a th:if="${contacto.telefono != null
+                                                    and !contacto.telefono.isBlank()}"
+                                                th:href="${'tel:' + contacto.telefono}" th:text="${contacto.telefono}">
+                                                Teléfono
+                                            </a>
+
+                                            <strong th:unless="${contacto.telefono != null
+                                                    and !contacto.telefono.isBlank()}">
+                                                —
+                                            </strong>
+
+                                        </div>
+
+                                    </article>
+
+                                </div>
+
+                                <!-- SIN PERSONAS DE CONTACTO -->
+
+                                <div class="incident-contact-people" th:if="${#lists.isEmpty(contactos)}">
+
+                                    <div class="incident-contact-row">
+                                        <span>Contacto</span>
+                                        <strong>—</strong>
+                                    </div>
+
+                                    <div class="incident-contact-row">
+                                        <span>Teléfono</span>
+                                        <strong>—</strong>
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </section>
+
+                        <!-- ========================================== -->
+                        <!-- INFORMACION DEL VEHICULO                   -->
+                        <!-- ========================================== -->
+
+                        <section class="detail-section vehicle-detail-section" th:if="${seccionActiva == 'general'}">
+
+                            <h3>
+                                <i class="bi bi-car-front"></i>
+                                Información del vehículo
+                            </h3>
+
+                            <dl class="detail-fields vehicle-fields" th:if="${vehiculo != null}">
+
+                                <div>
+                                    <dt>Marca</dt>
+
+                                    <dd th:text="${vehiculo.marca}">
+                                        Marca
+                                    </dd>
+                                </div>
+
+                                <div>
+                                    <dt>Modelo</dt>
+
+                                    <dd th:text="${vehiculo.modelo}">
+                                        Modelo
+                                    </dd>
+                                </div>
+
+                                <div>
+                                    <dt>Año</dt>
+
+                                    <dd th:text="${vehiculo.anio}">
+                                        Año
+                                    </dd>
+                                </div>
+
+                                <div>
+                                    <dt>Placa</dt>
+
+                                    <dd th:text="${vehiculo.placa}">
+                                        Placa
+                                    </dd>
+                                </div>
+
+                                <div>
+                                    <dt>Código de chasis</dt>
+
+                                    <dd th:text="${vehiculo.codigoChasis != null
+                                        and !vehiculo.codigoChasis.isBlank()
+                                        ? vehiculo.codigoChasis
+                                        : 'No registrado'}">
+                                        Código de chasis
+                                    </dd>
+                                </div>
+
+                            </dl>
+
+                            <p class="detail-empty" th:if="${vehiculo == null}">
+
+                                No fue posible recuperar la información
+                                del vehículo.
+
+                            </p>
+
+                        </section>
+
+                        <!-- ========================================== -->
+                        <!-- SERVICIOS Y COSTOS DEL INCIDENTE           -->
+                        <!-- ========================================== -->
+
+                        <section class="detail-section incident-services-section"
+                            th:if="${seccionActiva == 'servicios'}">
+
+                            <h3>
+                                <i class="bi bi-tools"></i>
+                                Servicios y costos del incidente
+                            </h3>
+
+                            <!-- VALIDAR CLIENTE ASOCIADO -->
+
+                            <div class="alert alert-warning" th:if="${!tieneClienteAsociado}">
+
+                                <i class="bi bi-exclamation-triangle"></i>
+
+                                El incidente debe tener un cliente
+                                asociado antes de generar una proforma.
+
+                            </div>
+
+                            <!-- FORMULARIO PARA REGISTRAR SERVICIOS -->
+
+                            <article class="billing-card" th:if="${esAdministrador
+                                    and !#lists.isEmpty(conceptosServicio)}">
+
+                                <div class="billing-header">
+
+                                    <div>
+
+                                        <span>Asistencia vial</span>
+
+                                        <strong>
+                                            Registrar nuevo servicio
+                                        </strong>
+
+                                    </div>
+
+                                    <i class="bi bi-plus-circle"></i>
+
+                                </div>
+
+                                <form id="formRegistrarServicio" method="post"
+                                    th:action="@{/incidentes/{id}/servicios/registrar(id=${incidente.id})}">
+
+                                    <div class="detail-fields">
+
+                                        <!-- CONCEPTO DEL SERVICIO -->
+
+                                        <div class="detail-wide">
+
+                                            <label for="idConcepto" class="form-label">
+
+                                                Concepto de servicio
+
+                                            </label>
+
+                                            <select id="idConcepto" name="idConcepto" class="form-select" required>
+
+                                                <option value="">
+                                                    Seleccione un servicio
+                                                </option>
+
+                                                <option th:each="concepto : ${conceptosServicio}"
+                                                    th:value="${concepto.idConcepto}" th:text="${concepto.nombreConcepto
+                                                        + ' - ₡'
+                                                        + (concepto.precioUnitario != null ? #numbers.formatDecimal(
+                                                            concepto.precioUnitario, 1, 2) : 'Sin precio')}" th:attr="data-precio=${concepto.precioUnitario},
+                                                        data-descripcion=${concepto.descripcion}"
+                                                    th:disabled="${concepto.idConcepto == 6 or concepto.precioUnitario == null}">
+
+                                                    Concepto de servicio
+
+                                                </option>
+
+                                            </select>
+
+                                            <small id="descripcionServicio" class="form-text">
+
+                                                Seleccione el servicio realizado.
+
+                                            </small>
+
+                                            <small class="form-text">
+
+                                                La mano de obra en taller se calcula
+                                                a partir de las reparaciones registradas.
+
+                                            </small>
+
+                                        </div>
+
+                                        <!-- CANTIDAD -->
+
+                                        <div>
+
+                                            <label for="cantidadServicio" class="form-label">
+
+                                                Cantidad
+
+                                            </label>
+
+                                            <input type="number" id="cantidadServicio" name="cantidad"
+                                                class="form-control" min="0.01" max="99999999.99" step="0.01" value="1"
+                                                required>
+
+                                        </div>
+
+                                        <!-- PRECIO UNITARIO -->
+
+                                        <div>
+
+                                            <label for="precioUnitarioServicio" class="form-label">
+
+                                                Precio unitario
+
+                                            </label>
+
+                                            <input type="text" id="precioUnitarioServicio" class="form-control"
+                                                value="₡0.00" readonly>
+
+                                        </div>
+
+                                        <!-- SUBTOTAL CALCULADO -->
+
+                                        <div class="detail-wide">
+
+                                            <label for="subtotalServicio" class="form-label">
+
+                                                Subtotal estimado
+
+                                            </label>
+
+                                            <input type="text" id="subtotalServicio" class="form-control" value="₡0.00"
+                                                readonly>
+
+                                            <small class="form-text">
+
+                                                El precio definitivo se obtiene
+                                                del catálogo de servicios en Oracle.
+
+                                            </small>
+
+                                        </div>
+
+                                    </div>
+
+                                    <!-- BOTON REGISTRAR SERVICIO -->
+
+                                    <button type="submit" id="btnRegistrarServicio" class="btn-primary-custom" disabled>
+
+                                        <i class="bi bi-plus-circle"></i>
+
+                                        Registrar servicio
+
+                                    </button>
+
+                                </form>
+
+                            </article>
+
+                            <!-- VALIDAR CATALOGO DE SERVICIOS -->
+
+                            <div class="alert alert-warning" th:if="${esAdministrador
+                                    and #lists.isEmpty(conceptosServicio)}">
+
+                                No existen conceptos de servicio
+                                activos disponibles para registrar.
+
+                            </div>
+
+                            <!-- SERVICIOS COBRABLES REGISTRADOS -->
+
+                            <div class="billing-cards" th:if="${!#lists.isEmpty(serviciosRegistrados)}">
+
+                                <article class="billing-card" th:each="servicio : ${serviciosRegistrados}">
+
+                                    <div class="billing-header">
+
+                                        <div>
+
+                                            <span>Servicio registrado</span>
+
+                                            <strong th:text="${servicio.nombreConcepto}">
+                                                Concepto de servicio
+                                            </strong>
+
+                                        </div>
+
+                                        <span class="status-label" th:text="${servicio.activo
+                                                ? 'ACTIVO'
+                                                : 'INACTIVO'}">
+                                            ACTIVO
+                                        </span>
+
+                                    </div>
+
+                                    <dl>
+
+                                        <div>
+
+                                            <dt>Descripción</dt>
+
+                                            <dd th:text="${servicio.descripcion != null
+                                                ? servicio.descripcion
+                                                : 'Sin descripción'}">
+                                                Descripción
+                                            </dd>
+
+                                        </div>
+
+                                        <div>
+
+                                            <dt>Cantidad</dt>
+
+                                            <dd th:text="${servicio.cantidad}">
+                                                1
+                                            </dd>
+
+                                        </div>
+
+                                        <div>
+
+                                            <dt>Precio unitario</dt>
+
+                                            <dd th:text="${servicio.precioUnitarioAplicado != null
+                                                ? '₡' + #numbers.formatDecimal(
+                                                    servicio.precioUnitarioAplicado, 1, 2)
+                                                : 'Pendiente'}">
+                                                ₡0.00
+                                            </dd>
+
+                                        </div>
+
+                                        <div>
+
+                                            <dt>Subtotal</dt>
+
+                                            <dd class="billing-total" th:text="${servicio.subtotal != null
+                                                    ? '₡' + #numbers.formatDecimal(
+                                                        servicio.subtotal, 1, 2)
+                                                    : 'Pendiente'}">
+                                                ₡0.00
+                                            </dd>
+
+                                        </div>
+
+                                    </dl>
+
+                                </article>
+
+                            </div>
+
+                            <!-- MENSAJE SIN SERVICIOS REGISTRADOS -->
+
+                            <p class="detail-empty" th:if="${#lists.isEmpty(serviciosRegistrados)}">
+
+                                Este incidente todavía no tiene
+                                servicios cobrables registrados.
+
+                            </p>
+
+                            <!-- TOTAL DE SERVICIOS -->
+
+                            <article class="billing-card">
+
+                                <div class="billing-header">
+
+                                    <div>
+
+                                        <span>
+                                            Total de servicios registrados
+                                        </span>
+
+                                        <strong class="billing-total" th:text="${totalServicios != null
+                                                ? '₡' + #numbers.formatDecimal(
+                                                    totalServicios, 1, 2)
+                                                : '₡0.00'}">
+                                            ₡0.00
+                                        </strong>
+
+                                    </div>
+
+                                </div>
+
+                                <p>
+
+                                    Este total corresponde a los servicios
+                                    registrados. Los repuestos y la mano
+                                    de obra de taller se incorporan al
+                                    generar la proforma, cuando corresponda.
+
+                                </p>
+
+                                <a class="btn-secondary-custom"
+                                    th:href="@{/incidentes/detalle/{id}(id=${incidente.id},seccion='proformas')}">
+
+                                    <i class="bi bi-file-earmark-text"></i>
+
+                                    Ir a proformas
+
+                                </a>
+
+                            </article>
+
+                        </section>
+
+                        <!-- ========================================== -->
+                        <!-- REPARACIONES ASOCIADAS AL INCIDENTE        -->
+                        <!-- ========================================== -->
+
+                        <section class="detail-section incident-repairs-section" th:if="${seccionActiva == 'taller'}">
+
+                            <h3>
+                                <i class="bi bi-wrench"></i>
+                                Reparaciones asociadas
+                            </h3>
+
+                            <!-- MENSAJE SIN REPARACIONES -->
+
+                            <p class="detail-empty" th:if="${#lists.isEmpty(reparacionesIncidente)}">
+
+                                Este incidente todavía no tiene
+                                reparaciones asociadas.
+
+                            </p>
+
+                            <!-- REPARACIONES REGISTRADAS -->
+
+                            <div class="billing-cards" th:if="${!#lists.isEmpty(reparacionesIncidente)}">
+
+                                <article class="billing-card" th:each="reparacion : ${reparacionesIncidente}">
+
+                                    <div class="billing-header">
+
+                                        <div>
+
+                                            <span>Reparación</span>
+
+                                            <strong th:text="${'#' + reparacion.id}">
+                                                #1
+                                            </strong>
+
+                                        </div>
+
+                                    </div>
+
+                                    <dl>
+
+                                        <div>
+
+                                            <dt>Descripción</dt>
+
+                                            <dd th:text="${reparacion.descripcionReparacion != null
+                                                ? reparacion.descripcionReparacion
+                                                : 'Sin descripción'}">
+                                                Descripción
+                                            </dd>
+
+                                        </div>
+
+                                        <div>
+
+                                            <dt>Fecha de ingreso al taller</dt>
+
+                                            <dd th:text="${reparacion.fechaIngresoTaller != null
+                                                ? #temporals.format(
+                                                    reparacion.fechaIngresoTaller, 'dd/MM/yyyy')
+                                                : 'Pendiente'}">
+                                                Pendiente
+                                            </dd>
+
+                                        </div>
+
+                                        <div>
+
+                                            <dt>Fecha de inicio</dt>
+
+                                            <dd th:text="${reparacion.fechaInicioReparacion != null
+                                                ? #temporals.format(
+                                                    reparacion.fechaInicioReparacion, 'dd/MM/yyyy')
+                                                : 'Pendiente'}">
+                                                Pendiente
+                                            </dd>
+
+                                        </div>
+
+                                        <div>
+
+                                            <dt>Horas trabajadas</dt>
+
+                                            <dd th:text="${reparacion.horasTrabajadas != null
+                                                ? reparacion.horasTrabajadas
+                                                : 'Pendiente'}">
+                                                Pendiente
+                                            </dd>
+
+                                        </div>
+
+                                        <div>
+
+                                            <dt>Tarifa por hora</dt>
+
+                                            <dd th:text="${reparacion.tarifaHora != null
+                                                ? '₡' + #numbers.formatDecimal(
+                                                    reparacion.tarifaHora, 1, 2)
+                                                : 'Pendiente'}">
+                                                Pendiente
+                                            </dd>
+
+                                        </div>
+
+                                        <div>
+
+                                            <dt>Costo registrado</dt>
+
+                                            <dd class="billing-total" th:text="${reparacion.costoServicio != null
+                                                    ? '₡' + #numbers.formatDecimal(
+                                                        reparacion.costoServicio, 1, 2)
+                                                    : 'Pendiente'}">
+                                                Pendiente
+                                            </dd>
+
+                                        </div>
+
+                                        <div>
+
+                                            <dt>Fecha de finalización</dt>
+
+                                            <dd th:text="${reparacion.fechaFinReparacion != null
+                                                ? #temporals.format(
+                                                    reparacion.fechaFinReparacion, 'dd/MM/yyyy')
+                                                : 'Pendiente'}">
+                                                Pendiente
+                                            </dd>
+
+                                        </div>
+
+                                        <div>
+
+                                            <dt>Fecha de salida del taller</dt>
+
+                                            <dd th:text="${reparacion.fechaSalidaTaller != null
+                                                ? #temporals.format(
+                                                    reparacion.fechaSalidaTaller, 'dd/MM/yyyy')
+                                                : 'Pendiente'}">
+                                                Pendiente
+                                            </dd>
+
+                                        </div>
+
+                                    </dl>
+
+                                    <a class="btn-secondary-custom"
+                                        th:href="@{/reparaciones/flujo/{id}(id=${reparacion.id})}">
+
+                                        <i class="bi bi-eye"></i>
+
+                                        Ver reparación
+
+                                    </a>
+
+                                </article>
+
+                            </div>
+
+                            <a class="btn-secondary-custom"
+                                th:href="@{/incidentes/detalle/{id}(id=${incidente.id},seccion='proformas')}">
+
+                                <i class="bi bi-file-earmark-text"></i>
+
+                                Ir a proformas
+
+                            </a>
+
+                        </section>
+
+                        <!-- ========================================== -->
+                        <!-- PROFORMAS DEL INCIDENTE                    -->
+                        <!-- ========================================== -->
+
+                        <section class="detail-section incident-proformas-section"
+                            th:if="${seccionActiva == 'proformas'}">
+
+                            <h3>
+                                <i class="bi bi-file-earmark-text"></i>
+                                Proformas del incidente
+                            </h3>
+
+                            <!-- VALIDAR CLIENTE ASOCIADO -->
+
+                            <div class="alert alert-warning" th:if="${!tieneClienteAsociado}">
+
+                                <i class="bi bi-exclamation-triangle"></i>
+
+                                Debe asociar un cliente al incidente
+                                antes de generar la proforma.
+
+                                <a th:href="@{/incidentes/modificar/{id}(id=${incidente.id})}">
+
+                                    Editar incidente
+
+                                </a>
+
+                            </div>
+
+                            <!-- GENERAR PROFORMA DEL INCIDENTE -->
+
+                            <article class="billing-card" th:if="${esAdministrador
+                                    and tieneClienteAsociado
+                                    and #lists.isEmpty(proformasIncidente)}">
+
+                                <div class="billing-header">
+
+                                    <div>
+
+                                        <span>Proceso de facturación</span>
+
+                                        <strong>
+                                            Generar nueva proforma
+                                        </strong>
+
+                                    </div>
+
+                                    <i class="bi bi-file-earmark-plus"></i>
+
+                                </div>
+
+                                <!-- INCIDENTE SIN TALLER -->
+
+                                <div class="alert alert-info" th:if="${incidente.idTaller == null}">
+
+                                    <i class="bi bi-info-circle"></i>
+
+                                    El incidente no tiene un taller asignado.
+                                    Se incluirán los servicios cobrables
+                                    registrados y las reparaciones asociadas,
+                                    si existen.
+
+                                </div>
+
+                                <!-- INCIDENTE CON TALLER -->
+
+                                <div class="alert alert-info" th:if="${incidente.idTaller != null}">
+
+                                    <i class="bi bi-tools"></i>
+
+                                    La proforma incluirá los servicios de
+                                    asistencia vial, la mano de obra de las
+                                    reparaciones finalizadas y los repuestos
+                                    utilizados, según los registros de Oracle.
+
+                                </div>
+
+                                <p>
+
+                                    Verifique que todos los trabajos y
+                                    servicios estén registrados antes
+                                    de generar la proforma.
+
+                                </p>
+
+                                <form id="formGenerarProforma" method="post"
+                                    th:action="@{/incidentes/{id}/proformas/generar(id=${incidente.id})}">
+
+                                    <button type="submit" id="btnGenerarProforma" class="btn-primary-custom">
+
+                                        <i class="bi bi-file-earmark-plus"></i>
+
+                                        Generar proforma
+
+                                    </button>
+
+                                </form>
+
+                            </article>
+
+                            <!-- MENSAJE SIN PROFORMAS -->
+
+                            <p class="detail-empty" th:if="${#lists.isEmpty(proformasIncidente)}">
+
+                                Este incidente todavía no tiene
+                                proformas registradas.
+
+                            </p>
+
+                            <!-- PROFORMAS REGISTRADAS -->
+
+                            <div class="billing-cards" th:if="${!#lists.isEmpty(proformasIncidente)}">
+
+                                <article class="billing-card" th:each="proforma : ${proformasIncidente}">
+
+                                    <div class="billing-header">
+
+                                        <div>
+
+                                            <span>Proforma</span>
+
+                                            <strong th:text="${'#' + proforma.idProforma}">
+                                                #1
+                                            </strong>
+
+                                        </div>
+
+                                        <span class="status-label" th:text="${proforma.estado}">
+                                            Estado
+                                        </span>
+
+                                    </div>
+
+                                    <dl>
+
+                                        <div>
+
+                                            <dt>Versión</dt>
+
+                                            <dd th:text="${proforma.numeroVersion}">
+                                                1
+                                            </dd>
+
+                                        </div>
+
+                                        <div>
+
+                                            <dt>Fecha de creación</dt>
+
+                                            <dd th:text="${proforma.fechaCreacion != null
+                                                ? #temporals.format(
+                                                    proforma.fechaCreacion, 'dd/MM/yyyy HH:mm')
+                                                : 'Sin registrar'}">
+                                                Fecha
+                                            </dd>
+
+                                        </div>
+
+                                        <div>
+
+                                            <dt>Total estimado</dt>
+
+                                            <dd class="billing-total" th:text="${proforma.totalEstimado != null
+                                                    ? '₡' + #numbers.formatDecimal(
+                                                        proforma.totalEstimado, 1, 2)
+                                                    : 'Pendiente'}">
+                                                ₡0.00
+                                            </dd>
+
+                                        </div>
+
+                                    </dl>
+
+                                    <!-- DETALLES DE LA PROFORMA -->
+
+                                    <div th:if="${proforma.detalles != null
+                                        and !#lists.isEmpty(proforma.detalles)}">
+
+                                        <h4>Detalle de la proforma</h4>
+
+                                        <div class="table-responsive">
+
+                                            <table class="table">
+
+                                                <thead>
+
+                                                    <tr>
+                                                        <th>Descripción</th>
+                                                        <th>Cantidad</th>
+                                                        <th>Precio unitario</th>
+                                                        <th>Subtotal</th>
+                                                    </tr>
+
+                                                </thead>
+
+                                                <tbody>
+
+                                                    <tr th:each="detalle : ${proforma.detalles}"
+                                                        th:if="${detalle.activo}">
+
+                                                        <td th:text="${detalle.descripcion}">
+                                                            Servicio
+                                                        </td>
+
+                                                        <td th:text="${detalle.cantidad}">
+                                                            1
+                                                        </td>
+
+                                                        <td th:text="${detalle.precioUnitario != null
+                                                            ? '₡' + #numbers.formatDecimal(
+                                                                detalle.precioUnitario, 1, 2)
+                                                            : 'Pendiente'}">
+                                                            ₡0.00
+                                                        </td>
+
+                                                        <td th:text="${detalle.subtotal != null
+                                                            ? '₡' + #numbers.formatDecimal(
+                                                                detalle.subtotal, 1, 2)
+                                                            : 'Pendiente'}">
+                                                            ₡0.00
+                                                        </td>
+
+                                                    </tr>
+
+                                                </tbody>
+
+                                            </table>
+
+                                        </div>
+
+                                    </div>
+
+                                    <!-- PROFORMA PENDIENTE -->
+
+                                    <div class="alert alert-warning" th:if="${proforma.pendiente}">
+
+                                        <i class="bi bi-clock"></i>
+
+                                        Pendiente de aprobación por parte
+                                        del cliente.
+
+                                    </div>
+
+                                    <!-- PROFORMA APROBADA -->
+
+                                    <div class="alert alert-success" th:if="${proforma.aprobada}">
+
+                                        <i class="bi bi-check-circle"></i>
+
+                                        La proforma fue aprobada por
+                                        el cliente.
+
+                                    </div>
+
+                                    <!-- PROFORMA FACTURADA -->
+
+                                    <div class="alert alert-success" th:if="${proforma.facturada}">
+
+                                        <i class="bi bi-receipt"></i>
+
+                                        La proforma ya fue facturada.
+
+                                    </div>
+
+                                    <!-- CONSULTAR FACTURACION -->
+
+                                    <a class="btn-secondary-custom" th:if="${proforma.facturada}"
+                                        th:href="@{/incidentes/detalle/{id}(id=${incidente.id},seccion='facturacion')}">
+
+                                        <i class="bi bi-receipt"></i>
+
+                                        Ver facturación
+
+                                    </a>
+
+                                </article>
+
+                            </div>
+
+                            <a class="btn-secondary-custom"
+                                th:href="@{/incidentes/detalle/{id}(id=${incidente.id},seccion='servicios')}">
+
+                                <i class="bi bi-arrow-left"></i>
+
+                                Volver a servicios
+
+                            </a>
+
+                        </section>
+
+                        <!-- ========================================== -->
+                        <!-- FACTURACION DEL INCIDENTE                  -->
+                        <!-- ========================================== -->
+
+                        <section class="detail-section billing-section" th:if="${seccionActiva == 'facturacion'}">
+
+                            <h3>
+                                <i class="bi bi-receipt"></i>
+                                Facturación
+                            </h3>
+
+                            <div class="billing-cards" th:if="${!#lists.isEmpty(facturacion)}">
+
+                                <article class="billing-card" th:each="item : ${facturacion}">
+
+                                    <div class="billing-header">
+
+                                        <div>
+
+                                            <span th:text="${item.idFactura != null
+                                                ? 'Factura'
+                                                : 'Venta pendiente de facturar'}">
+                                                Factura
+                                            </span>
+
+                                            <strong th:text="${item.idFactura != null
+                                                ? '#' + item.idFactura
+                                                : '#' + item.idVenta}">
+                                                #1
+                                            </strong>
+
+                                        </div>
+
+                                        <span class="status-label" th:text="${item.estado}">
+                                            Estado
+                                        </span>
+
+                                    </div>
+
+                                    <dl>
+
+                                        <!-- FECHA DE FACTURACION -->
+
+                                        <div>
+
+                                            <dt>Fecha</dt>
+
+                                            <dd th:text="${item.fechaFactura != null
+                                                ? #temporals.format(
+                                                    item.fechaFactura, 'dd/MM/yyyy')
+                                                : (item.fechaVenta != null
+                                                ? #temporals.format(
+                                                    item.fechaVenta, 'dd/MM/yyyy')
+                                                : 'Sin registrar')}">
+                                                Fecha
+                                            </dd>
+
+                                        </div>
+
+                                        <!-- SUBTOTAL DE FACTURA -->
+
+                                        <div>
+
+                                            <dt>Subtotal</dt>
+
+                                            <dd th:text="${item.subtotal != null
+                                                ? '₡' + #numbers.formatDecimal(
+                                                    item.subtotal, 1, 2)
+                                                : 'Pendiente'}">
+                                                Subtotal
+                                            </dd>
+
+                                        </div>
+
+                                        <!-- DEDUCCIONES -->
+
+                                        <div>
+
+                                            <dt>Deducciones</dt>
+
+                                            <dd th:text="${item.deducciones != null
+                                                ? '₡' + #numbers.formatDecimal(
+                                                    item.deducciones, 1, 2)
+                                                : 'Pendiente'}">
+                                                Deducciones
+                                            </dd>
+
+                                        </div>
+
+                                        <!-- IMPUESTOS -->
+
+                                        <div>
+
+                                            <dt>Impuestos</dt>
+
+                                            <dd th:text="${item.impuestos != null
+                                                ? '₡' + #numbers.formatDecimal(
+                                                    item.impuestos, 1, 2)
+                                                : 'Pendiente'}">
+                                                Impuestos
+                                            </dd>
+
+                                        </div>
+
+                                        <!-- TOTAL DE FACTURA -->
+
+                                        <div>
+
+                                            <dt>Total</dt>
+
+                                            <dd class="billing-total" th:text="${item.totalFactura != null
+                                                    ? '₡' + #numbers.formatDecimal(
+                                                        item.totalFactura, 1, 2)
+                                                    : (item.totalVenta != null
+                                                    ? '₡' + #numbers.formatDecimal(
+                                                        item.totalVenta, 1, 2)
+                                                    : 'Pendiente')}">
+                                                Total
+                                            </dd>
+
+                                        </div>
+
+                                        <!-- TOTAL PAGADO -->
+
+                                        <div>
+
+                                            <dt>Pagado</dt>
+
+                                            <dd th:text="${item.totalPagado != null
+                                                ? '₡' + #numbers.formatDecimal(
+                                                    item.totalPagado, 1, 2)
+                                                : 'Pendiente'}">
+                                                Pagado
+                                            </dd>
+
+                                        </div>
+
+                                        <!-- SALDO PENDIENTE -->
+
+                                        <div th:if="${item.idFactura != null}">
+
+                                            <dt>Saldo pendiente</dt>
+
+                                            <dd class="billing-total" th:text="${item.saldoPendiente != null
+                                                    ? '₡' + #numbers.formatDecimal(
+                                                        item.saldoPendiente, 1, 2)
+                                                    : 'Pendiente'}">
+                                                ₡0.00
+                                            </dd>
+
+                                        </div>
+
+                                    </dl>
+
+                                    <!-- FACTURA PAGADA -->
+
+                                    <div class="alert alert-success" th:if="${item.pagada}">
+
+                                        <i class="bi bi-check-circle"></i>
+
+                                        La factura se encuentra pagada
+                                        en su totalidad.
+
+                                    </div>
+
+                                    <!-- FACTURA CON PAGO PARCIAL -->
+
+                                    <div class="alert alert-warning" th:if="${item.pagoParcial}">
+
+                                        <i class="bi bi-info-circle"></i>
+
+                                        La factura tiene pagos parciales
+                                        y mantiene un saldo pendiente.
+
+                                    </div>
+
+                                    <!-- FACTURA PENDIENTE -->
+
+                                    <div class="alert alert-info" th:if="${item.pendiente and !item.pagoParcial}">
+
+                                        <i class="bi bi-clock"></i>
+
+                                        La factura se encuentra pendiente
+                                        de pago.
+
+                                    </div>
+
+                                    <!-- FACTURA ANULADA -->
+
+                                    <div class="alert alert-danger" th:if="${item.anulada}">
+
+                                        <i class="bi bi-x-circle"></i>
+
+                                        Esta factura se encuentra anulada.
+
+                                    </div>
+
+                                </article>
+
+                            </div>
+
+                            <!-- MENSAJE SIN FACTURACION -->
+
+                            <p class="detail-empty" th:if="${#lists.isEmpty(facturacion)}">
+
+                                El incidente todavía no tiene venta
+                                ni factura asociada.
+
+                            </p>
+
+                            <a class="btn-secondary-custom"
+                                th:href="@{/incidentes/detalle/{id}(id=${incidente.id},seccion='proformas')}">
+
+                                <i class="bi bi-file-earmark-text"></i>
+
+                                Consultar proformas
+
+                            </a>
+
+                        </section>
+
+                        <!-- ========================================== -->
+                        <!-- EVIDENCIAS FOTOGRAFICAS                    -->
+                        <!-- ========================================== -->
+
+                        <section class="detail-section incident-evidence-section"
+                            th:if="${seccionActiva == 'evidencias'}">
+
+                            <h3>
+                                <i class="bi bi-camera"></i>
+                                Evidencias fotográficas
+                            </h3>
+
+                            <!-- ALMACENAMIENTO DE APPWRITE -->
+
+                            <div class="detail-empty" th:if="${bucketUsoDisponible}">
+
+                                Almacenamiento del bucket:
+
+                                <strong th:text="${#numbers.formatDecimal(
+                                    bucketBytesUsados / 1073741824.0, 1, 2)
+                                    + ' GB de 2 GB ('
+                                    + bucketPorcentaje + '%)'}">
+                                    0 GB de 2 GB
+                                </strong>.
+
+                                El plan Free comparte este límite entre
+                                proyectos. Cada foto puede pesar hasta
+                                10 MB; al agotarse la cuota, Appwrite
+                                rechazará las cargas.
+
+                            </div>
+
+                            <div class="detail-empty" th:if="${!bucketUsoDisponible}">
+
+                                Cada foto puede pesar hasta 10 MB.
+                                La cuota de almacenamiento del plan Free
+                                se comparte entre los proyectos de la
+                                organización.
+
+                            </div>
+
+                            <!-- FORMULARIO DE EVIDENCIAS -->
+
+                            <form class="evidence-upload-form" method="post" enctype="multipart/form-data"
+                                th:action="@{/incidentes/{id}/evidencias(id=${incidente.id})}"
+                                data-evidence-camera-form>
+
+                                <p>
+
+                                    Elegí una foto de tu dispositivo
+                                    o tomala con la cámara.
+                                    Se aceptan imágenes JPEG o PNG
+                                    de hasta 10 MB.
+
+                                </p>
+
+                                <div class="evidence-upload-controls">
+
+                                    <input type="file" name="archivo" accept="image/jpeg,image/png" required
+                                        aria-label="Seleccionar imagen de evidencia">
+
+                                    <button class="btn-primary-custom" type="submit">
+
+                                        <i class="bi bi-upload"></i>
+
+                                        Subir foto
+
+                                    </button>
+
+                                </div>
+
+                                <video class="evidence-camera-preview" data-camera-preview playsinline autoplay hidden>
+                                </video>
+
+                                <div class="evidence-upload-controls">
+
+                                    <button class="btn-secondary-custom" type="button" data-camera-start>
+
+                                        <i class="bi bi-camera-video"></i>
+
+                                        Activar cámara
+
+                                    </button>
+
+                                    <button class="btn-primary-custom" type="button" data-camera-capture disabled>
+
+                                        <i class="bi bi-camera"></i>
+
+                                        Tomar y guardar foto
+
+                                    </button>
+
+                                </div>
+
+                                <p class="evidence-camera-status" data-camera-status role="status" aria-live="polite">
+                                </p>
+
+                            </form>
+
+                            <!-- EVIDENCIAS REGISTRADAS -->
+
+                            <div class="evidence-grid" th:if="${!#lists.isEmpty(evidencias)}">
+
+                                <article class="evidence-card" th:each="evidencia : ${evidencias}">
+
+                                    <a class="evidence-preview" th:href="@{/incidentes/{id}/evidencias/{evidenciaId}/archivo(
+                                            id=${incidente.id},
+                                            evidenciaId=${evidencia.idEvidencia})}" target="_blank" rel="noopener">
+
+                                        <img th:src="@{/incidentes/{id}/evidencias/{evidenciaId}/archivo(
+                                                id=${incidente.id},
+                                                evidenciaId=${evidencia.idEvidencia})}"
+                                            th:alt="${evidencia.nombreArchivoOriginal}" loading="lazy">
+
+                                    </a>
+
+                                    <div class="evidence-card-info">
+
+                                        <strong th:text="${evidencia.nombreArchivoOriginal}">
+                                            foto.jpg
+                                        </strong>
+
+                                        <span th:text="${evidencia.fechaCarga}">
+                                            Fecha de carga
+                                        </span>
+
+                                        <span th:text="${#numbers.formatDecimal(
+                                            evidencia.tamanioBytes / 1048576.0, 1, 2)
+                                            + ' MB'}">
+                                            0.00 MB
+                                        </span>
+
+                                    </div>
+
+                                    <form method="post" th:action="@{/incidentes/{id}/evidencias/{evidenciaId}/eliminar(
+                                            id=${incidente.id},
+                                            evidenciaId=${evidencia.idEvidencia})}"
+                                        onsubmit="return confirm('¿Desactivar esta evidencia?');">
+
+                                        <button class="action-btn delete" type="submit" title="Eliminar evidencia"
+                                            aria-label="Eliminar evidencia">
+
+                                            <i class="bi bi-archive"></i>
+
+                                        </button>
+
+                                    </form>
+
+                                </article>
+
+                            </div>
+
+                            <!-- MENSAJE SIN EVIDENCIAS -->
+
+                            <p class="detail-empty" th:if="${#lists.isEmpty(evidencias)}">
+
+                                Este incidente todavía no tiene evidencias.
+
+                            </p>
+
+                        </section>
+
+                        <!-- ========================================== -->
+                        <!-- HISTORIAL DE SERVICIOS                     -->
+                        <!-- ========================================== -->
+
+                        <section class="detail-section incident-history-section"
+                            th:if="${seccionActiva == 'historial'}">
+
+                            <h3>
+                                <i class="bi bi-signpost-split"></i>
+                                Historial de servicios
+                            </h3>
+
+                            <div class="service-timeline" th:if="${!#lists.isEmpty(historialServicios)}">
+
+                                <article th:each="item : ${historialServicios}">
+
+                                    <div class="timeline-marker"></div>
+
+                                    <div class="timeline-content">
+
+                                        <div class="timeline-title">
+
+                                            <strong th:text="${item.etapa}">
+                                                Etapa
+                                            </strong>
+
+                                            <span th:text="${item.estado}">
+                                                Estado
+                                            </span>
+
+                                        </div>
+
+                                        <p class="timeline-resource" th:text="${item.recurso}">
+                                            Recurso
+                                        </p>
+
+                                        <dl>
+
+                                            <div>
+
+                                                <dt>Inicio</dt>
+
+                                                <dd>
+
+                                                    <span th:text="${item.fechaInicio != null
+                                                        ? #temporals.format(
+                                                            item.fechaInicio, 'dd/MM/yyyy')
+                                                        : 'Sin registrar'}">
+                                                        Fecha
+                                                    </span>
+
+                                                    <span th:text="${item.horaInicio}">
+                                                    </span>
+
+                                                </dd>
+
+                                            </div>
+
+                                            <div>
+
+                                                <dt>Finalización</dt>
+
+                                                <dd>
+
+                                                    <span th:text="${item.fechaFin != null
+                                                        ? #temporals.format(
+                                                            item.fechaFin, 'dd/MM/yyyy')
+                                                        : 'Pendiente'}">
+                                                        Fecha
+                                                    </span>
+
+                                                    <span th:text="${item.horaFin}">
+                                                    </span>
+
+                                                </dd>
+
+                                            </div>
+
+                                            <div>
+
+                                                <dt>Responsable</dt>
+
+                                                <dd th:text="${item.responsable}">
+                                                    Responsable
+                                                </dd>
+
+                                            </div>
+
+                                        </dl>
+
+                                        <p th:if="${item.detalle != null
+                                                and !item.detalle.isBlank()}" th:text="${item.detalle}">
+                                            Detalle
+                                        </p>
+
+                                    </div>
+
+                                </article>
+
+                            </div>
+
+                            <!-- MENSAJE SIN HISTORIAL -->
+
+                            <p class="detail-empty" th:if="${#lists.isEmpty(historialServicios)}">
+
+                                El incidente todavía no tiene servicios,
+                                unidades o reparaciones asociadas.
+
+                            </p>
+
+                        </section>
+
                     </div>
-                    <p class="detail-empty" th:if="${#lists.isEmpty(evidencias)}">Este incidente todavía no tiene evidencias.</p>
+
                 </section>
 
-                <section class="detail-section incident-history-section"><h3><i class="bi bi-signpost-split"></i> Historial de servicios</h3><div class="service-timeline" th:if="${!#lists.isEmpty(historialServicios)}"><article th:each="item : ${historialServicios}"><div class="timeline-marker"></div><div class="timeline-content"><div class="timeline-title"><strong th:text="${item.etapa}">Etapa</strong><span th:text="${item.estado}">Estado</span></div><p class="timeline-resource" th:text="${item.recurso}">Recurso</p><dl><div><dt>Inicio</dt><dd><span th:text="${item.fechaInicio != null ? #temporals.format(item.fechaInicio, 'dd/MM/yyyy') : 'Sin registrar'}">Fecha</span> <span th:text="${item.horaInicio}"></span></dd></div><div><dt>Finalización</dt><dd><span th:text="${item.fechaFin != null ? #temporals.format(item.fechaFin, 'dd/MM/yyyy') : 'Pendiente'}">Fecha</span> <span th:text="${item.horaFin}"></span></dd></div><div><dt>Responsable</dt><dd th:text="${item.responsable}">Responsable</dd></div></dl><p th:if="${item.detalle != null and !item.detalle.isBlank()}" th:text="${item.detalle}">Detalle</p></div></article></div><p class="detail-empty" th:if="${#lists.isEmpty(historialServicios)}">El incidente todavía no tiene servicios, unidades o reparaciones asociadas.</p></section>
+            </main>
 
-                <section class="detail-section billing-section"><h3><i class="bi bi-receipt"></i> Facturación</h3><div class="billing-cards" th:if="${!#lists.isEmpty(facturacion)}"><article class="billing-card" th:each="item : ${facturacion}"><div class="billing-header"><div><span th:text="${item.idFactura != null ? 'Factura' : 'Venta pendiente de facturar'}">Factura</span><strong th:text="${item.idFactura != null ? '#' + item.idFactura : '#' + item.idVenta}">#1</strong></div><span class="status-label" th:text="${item.estado}">Estado</span></div><dl><div><dt>Fecha</dt><dd th:text="${item.fechaFactura != null ? #temporals.format(item.fechaFactura, 'dd/MM/yyyy') : (item.fechaVenta != null ? #temporals.format(item.fechaVenta, 'dd/MM/yyyy') : 'Sin registrar')}">Fecha</dd></div><div><dt>Subtotal</dt><dd th:text="${item.subtotal != null ? '₡' + #numbers.formatDecimal(item.subtotal, 1, 2) : 'Pendiente'}">Subtotal</dd></div><div><dt>Impuestos</dt><dd th:text="${item.impuestos != null ? '₡' + #numbers.formatDecimal(item.impuestos, 1, 2) : 'Pendiente'}">Impuestos</dd></div><div><dt>Total</dt><dd class="billing-total" th:text="${item.totalFactura != null ? '₡' + #numbers.formatDecimal(item.totalFactura, 1, 2) : (item.totalVenta != null ? '₡' + #numbers.formatDecimal(item.totalVenta, 1, 2) : 'Pendiente')}">Total</dd></div><div><dt>Pagado</dt><dd th:text="${'₡' + #numbers.formatDecimal(item.totalPagado, 1, 2)}">Pagado</dd></div></dl></article></div><p class="detail-empty" th:if="${#lists.isEmpty(facturacion)}">El incidente todavía no tiene venta ni factura asociada.</p></section>
-            </div></section>
-        </main>
+        </div>
+
+        <!-- JAVASCRIPT DEL MENU LATERAL -->
+
+        <script src="/js/sidebar.js"></script>
+
     </div>
-<script src="/js/sidebar.js"></script>
-</div>
-<script src="/js/cliente-propietario.js"></script><script src="/js/evidencias.js"></script></body>
+
+    <!-- JAVASCRIPT DEL CLIENTE PROPIETARIO -->
+
+    <script th:if="${seccionActiva == 'general'}" src="/js/cliente-propietario.js">
+    </script>
+
+    <!-- JAVASCRIPT DE EVIDENCIAS -->
+
+    <script th:if="${seccionActiva == 'evidencias'}" src="/js/evidencias.js">
+    </script>
+
+    <!-- ========================================== -->
+    <!-- JAVASCRIPT PARA EL REGISTRO DE SERVICIOS   -->
+    <!-- ========================================== -->
+
+    <script th:if="${seccionActiva == 'servicios'}">
+
+        document.addEventListener('DOMContentLoaded', function () {
+
+            // OBTENER LOS ELEMENTOS DEL FORMULARIO
+
+            const formulario = document.getElementById(
+                'formRegistrarServicio'
+            );
+
+            const concepto = document.getElementById(
+                'idConcepto'
+            );
+
+            const cantidad = document.getElementById(
+                'cantidadServicio'
+            );
+
+            const precioUnitario = document.getElementById(
+                'precioUnitarioServicio'
+            );
+
+            const subtotal = document.getElementById(
+                'subtotalServicio'
+            );
+
+            const descripcion = document.getElementById(
+                'descripcionServicio'
+            );
+
+            const boton = document.getElementById(
+                'btnRegistrarServicio'
+            );
+
+            // VALIDAR QUE EXISTAN LOS ELEMENTOS
+
+            if (!formulario
+                || !concepto
+                || !cantidad
+                || !precioUnitario
+                || !subtotal
+                || !descripcion
+                || !boton) {
+
+                return;
+            }
+
+            // FORMATO DE MONEDA DE COSTA RICA
+
+            const formatoMoneda = new Intl.NumberFormat(
+                'es-CR',
+                {
+                    style: 'currency',
+                    currency: 'CRC',
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                }
+            );
+
+            const contenidoOriginal = boton.innerHTML;
+            let enviando = false;
+
+            /*
+             * CALCULAR SUBTOTAL DEL SERVICIO
+             *
+             * DESCRIPCION:
+             * CALCULA EL IMPORTE ESTIMADO PARA
+             * MOSTRARLO EN EL FORMULARIO.
+             *
+             * EL SERVIDOR VALIDA EL PRECIO DEFINITIVO.
+             */
+
+            function calcularSubtotalServicio() {
+
+                const opcionSeleccionada =
+                    concepto.options[concepto.selectedIndex];
+
+                if (!opcionSeleccionada
+                    || !concepto.value
+                    || opcionSeleccionada.disabled) {
+
+                    precioUnitario.value =
+                        formatoMoneda.format(0);
+
+                    subtotal.value =
+                        formatoMoneda.format(0);
+
+                    descripcion.textContent =
+                        'Seleccione el servicio realizado.';
+
+                    boton.disabled = true;
+
+                    return false;
+                }
+
+                const precioTexto = opcionSeleccionada.dataset.precio;
+                const precio = Number(precioTexto);
+
+                const cantidadSeleccionada = Number(
+                    cantidad.value
+                );
+
+                // MOSTRAR DESCRIPCION DEL SERVICIO
+
+                descripcion.textContent =
+                    opcionSeleccionada.dataset.descripcion
+                    || 'Sin descripción registrada.';
+
+                // VALIDAR PRECIO
+
+                if (precioTexto == null || precioTexto.trim() === ''
+                    || !Number.isFinite(precio)
+                    || precio < 0
+                    || precio > 999999.9999) {
+
+                    precioUnitario.value =
+                        'Precio no válido';
+
+                    subtotal.value =
+                        formatoMoneda.format(0);
+
+                    boton.disabled = true;
+
+                    return false;
+                }
+
+                precioUnitario.value =
+                    formatoMoneda.format(precio);
+
+                // VALIDAR CANTIDAD
+
+                if (!Number.isFinite(cantidadSeleccionada)
+                    || cantidadSeleccionada <= 0
+                    || cantidadSeleccionada > 99999999.99
+                    || !cantidad.checkValidity()) {
+
+                    subtotal.value =
+                        formatoMoneda.format(0);
+
+                    boton.disabled = true;
+
+                    return false;
+                }
+
+                // CALCULAR SUBTOTAL
+
+                const importe =
+                    precio * cantidadSeleccionada;
+
+                if (!Number.isFinite(importe)
+                    || importe < 0
+                    || importe > 999999.9999) {
+
+                    subtotal.value =
+                        'Importe no válido';
+
+                    boton.disabled = true;
+
+                    return false;
+                }
+
+                // MOSTRAR SUBTOTAL
+
+                subtotal.value =
+                    formatoMoneda.format(importe);
+
+                boton.disabled = enviando;
+
+                return true;
+            }
+
+            // ACTUALIZAR AL CAMBIAR EL CONCEPTO
+
+            concepto.addEventListener(
+                'change',
+                calcularSubtotalServicio
+            );
+
+            // ACTUALIZAR AL CAMBIAR LA CANTIDAD
+
+            cantidad.addEventListener(
+                'input',
+                calcularSubtotalServicio
+            );
+
+            // VALIDAR Y CONFIRMAR EL ENVIO
+
+            formulario.addEventListener('submit', function (evento) {
+
+                if (enviando) {
+
+                    evento.preventDefault();
+
+                    return;
+                }
+
+                if (!calcularSubtotalServicio()
+                    || !formulario.checkValidity()) {
+
+                    evento.preventDefault();
+
+                    formulario.reportValidity();
+
+                    return;
+                }
+
+                const confirmado = window.confirm(
+                    '¿Desea registrar este servicio en el incidente?'
+                );
+
+                if (!confirmado) {
+
+                    evento.preventDefault();
+
+                    return;
+                }
+
+                // EVITAR ENVIOS REPETIDOS DESDE EL FORMULARIO
+
+                enviando = true;
+
+                boton.disabled = true;
+
+                boton.textContent = 'Registrando servicio...';
+
+            });
+
+            // INICIALIZAR EL FORMULARIO
+
+            calcularSubtotalServicio();
+
+            // RESTAURAR EL FORMULARIO AL VOLVER A LA PAGINA
+
+            window.addEventListener('pageshow', function (evento) {
+
+                if (evento.persisted) {
+
+                    enviando = false;
+
+                    boton.innerHTML = contenidoOriginal;
+
+                    calcularSubtotalServicio();
+                }
+
+            });
+
+        });
+
+    </script>
+
+    <!-- ========================================== -->
+    <!-- JAVASCRIPT PARA GENERAR PROFORMAS          -->
+    <!-- ========================================== -->
+
+    <script th:if="${seccionActiva == 'proformas'}">
+
+        document.addEventListener('DOMContentLoaded', function () {
+
+            const formulario = document.getElementById(
+                'formGenerarProforma'
+            );
+
+            const boton = document.getElementById(
+                'btnGenerarProforma'
+            );
+
+            if (!formulario || !boton) {
+
+                return;
+            }
+
+            const contenidoOriginal = boton.innerHTML;
+            let enviando = false;
+
+            // CONFIRMAR LA GENERACION DE LA PROFORMA
+
+            formulario.addEventListener('submit', function (evento) {
+
+                if (enviando) {
+
+                    evento.preventDefault();
+
+                    return;
+                }
+
+                const confirmado = window.confirm(
+
+                    '¿Desea generar la proforma con los servicios, '
+                    + 'mano de obra y repuestos registrados? '
+                    + 'Verifique que todos los trabajos estén completos.'
+
+                );
+
+                if (!confirmado) {
+
+                    evento.preventDefault();
+
+                    return;
+                }
+
+                // EVITAR ENVIOS REPETIDOS DESDE EL FORMULARIO
+
+                enviando = true;
+
+                boton.disabled = true;
+
+                boton.textContent = 'Generando proforma...';
+
+            });
+
+            // RESTAURAR EL BOTON AL VOLVER A LA PAGINA
+
+            window.addEventListener('pageshow', function (evento) {
+
+                if (evento.persisted) {
+
+                    enviando = false;
+
+                    boton.disabled = false;
+
+                    boton.innerHTML = contenidoOriginal;
+
+                }
+
+            });
+
+        });
+
+    </script>
+
+</body>
+
 </html>

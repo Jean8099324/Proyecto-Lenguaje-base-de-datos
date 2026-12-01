@@ -1,100 +1,2027 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/head :: head('Mi inicio', true)}"></head>
+
+<head th:replace="~{fragments/head :: head('Mi inicio', true)}">
+</head>
+
 <body class="cliente-inicio">
-<div class="app-layout">
-    <aside th:replace="~{cliente/sidebar :: sidebar}"></aside>
-    <div class="sidebar-overlay" id="sidebarOverlay"></div>
-    <div class="main-content">
-        <header class="topbar">
-            <div class="topbar-left">
-                <button class="menu-button" id="menuButton" type="button" aria-label="Abrir menú"><i class="bi bi-list"></i></button>
-            </div>
-            <div class="topbar-right">
-                <div class="user-profile">
-                    <div class="user-avatar"><span th:unless="${#strings.isEmpty(session.inicialesUsuario)}" th:text="${session.inicialesUsuario}">U</span><i th:if="${#strings.isEmpty(session.inicialesUsuario)}" class="bi bi-person-fill" aria-hidden="true"></i></div>
-                    <div class="user-info"><strong th:text="${nombreVisible}">Cliente</strong><span th:text="${cliente.username}">usuario</span></div>
+
+    <div class="app-layout">
+
+        <!-- MENU LATERAL -->
+
+        <aside th:replace="~{cliente/sidebar :: sidebar}">
+        </aside>
+
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <div class="main-content">
+
+            <!-- BARRA SUPERIOR -->
+
+            <header class="topbar">
+
+                <div class="topbar-left">
+
+                    <button class="menu-button" id="menuButton" type="button" aria-label="Abrir menú">
+
+                        <i class="bi bi-list"></i>
+
+                    </button>
+
                 </div>
-                <div class="user-divider"></div>
-                <form th:action="@{/logout}" method="post">
-                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                    <button class="topbar-action" type="submit" title="Cerrar sesión" aria-label="Cerrar sesión"><i class="bi bi-box-arrow-right"></i></button>
-                </form>
-            </div>
-        </header>
-        <main class="dashboard-content">
-            <div th:if="${mensajeExito}" class="alert alert-success" role="status" th:text="${mensajeExito}"></div>
-            <div th:if="${mensajeError}" class="alert alert-danger" role="alert" th:text="${mensajeError}"></div>
-            <section class="welcome-section">
-                <div><h2>Hola, <span th:text="${nombreVisible}">Cliente</span></h2><p>Solicita asistencia vial y consulta tu información de contacto desde un solo lugar.</p></div>
-            </section>
-            <div class="cliente-intro-grid">
-                <section class="cliente-hero" aria-labelledby="asistencia-titulo">
-                    <div class="cliente-hero-content">
-                        <span class="cliente-eyebrow">CONTIGO EN EL CAMINO</span>
-                        <h2 id="asistencia-titulo">Tu asistencia vial<br>empieza aquí.</h2>
-                        <p>Si tienes un inconveniente con tu vehículo, cuéntanos qué ocurrió y dónde te encuentras.</p>
-                        <button class="btn-primary-custom" type="button" data-open-incident><i class="bi bi-plus-lg"></i> Reportar un incidente <i class="bi bi-arrow-right"></i></button>
+
+                <div class="topbar-right">
+
+                    <!-- NOTIFICACIONES DE PROFORMAS -->
+
+                    <a class="topbar-action" href="#mis-proformas" title="Notificaciones de proformas"
+                        aria-label="Consultar proformas">
+
+                        <i class="bi bi-bell"></i>
+
+                        <span class="notification-count" th:if="${proformasPendientes != null
+                                  and !#lists.isEmpty(proformasPendientes)}"
+                            th:text="${#lists.size(proformasPendientes)}">
+
+                            0
+
+                        </span>
+
+                    </a>
+
+                    <!-- PERFIL DEL USUARIO -->
+
+                    <div class="user-profile">
+
+                        <div class="user-avatar">
+
+                            <span th:unless="${#strings.isEmpty(session.inicialesUsuario)}"
+                                th:text="${session.inicialesUsuario}">
+
+                                U
+
+                            </span>
+
+                            <i th:if="${#strings.isEmpty(session.inicialesUsuario)}" class="bi bi-person-fill"
+                                aria-hidden="true">
+                            </i>
+
+                        </div>
+
+                        <div class="user-info">
+
+                            <strong th:text="${nombreVisible}">
+                                Cliente
+                            </strong>
+
+                            <span th:text="${cliente.username}">
+                                usuario
+                            </span>
+
+                        </div>
+
                     </div>
-                    <div class="cliente-hero-icon" aria-hidden="true"><i class="bi bi-truck-front"></i><span>RESCATE VIAL CR</span></div>
-                </section>
-                <section class="dashboard-card" aria-labelledby="pasos-titulo">
-                    <div class="card-header-custom"><div><h3 id="pasos-titulo">¿Cómo solicitar asistencia?</h3></div><i class="bi bi-life-preserver"></i></div>
-                    <ol class="cliente-pasos">
-                        <li><span class="paso-numero">01</span><div><h4>Indica qué ocurrió</h4><p>Describe el incidente y el motivo de tu solicitud.</p></div></li>
-                        <li><span class="paso-numero">02</span><div><h4>Comparte los detalles</h4><p>Completa la ubicación y los datos del vehículo en el formulario.</p></div></li>
-                        <li><span class="paso-numero">03</span><div><h4>Envía tu reporte</h4><p>Revisa la información antes de registrar la solicitud de asistencia.</p></div></li>
-                    </ol>
-                </section>
-            </div>
-            <section class="dashboard-card portal-section" id="mis-vehiculos">
-                <div class="card-header-custom"><div><h3>Vehículos asociados</h3></div><a class="btn-primary-custom" th:href="@{/cliente/vehiculos/nuevo}"><i class="bi bi-plus-lg"></i> Agregar vehículo</a></div>
-                <div class="table-responsive"><table><thead><tr><th>PLACA</th><th>MARCA</th><th>MODELO</th><th>AÑO</th><th>CHASIS</th></tr></thead><tbody>
-                    <tr th:each="v : ${vehiculos}"><td th:text="${v.placa != null ? v.placa : 'Sin placa'}"></td><td th:text="${v.nombreMarca}"></td><td th:text="${v.nombreModelo}"></td><td th:text="${v.anioTexto}"></td><td th:text="${v.codigoChasis != null ? v.codigoChasis : 'Sin chasis'}"></td></tr>
-                    <tr th:if="${#lists.isEmpty(vehiculos)}"><td colspan="5">No tienes vehículos asociados. Usa el botón Agregar vehículo para registrar el tuyo.</td></tr>
-                </tbody></table></div>
-            </section>
-            <section class="dashboard-card portal-section" id="mis-incidentes">
-                <div class="card-header-custom"><div><h3>Incidentes reportados</h3></div><button class="btn-primary-custom" type="button" data-open-incident><i class="bi bi-plus-lg"></i> Nuevo incidente</button></div>
-                <div class="table-responsive"><table><thead><tr><th>NÚMERO</th><th>FECHA</th><th>TIPO</th><th>ESTADO</th><th>DETALLE</th></tr></thead><tbody>
-                    <tr th:each="i : ${incidentes}"><td th:text="${i.id}"></td><td th:text="${i.fechaReporte}"></td><td th:text="${i.tipoEtiqueta}"></td><td><span class="status-label" th:classappend="${i.idEstado == 3 ? ' status-reported' : (i.idEstado == 4 ? ' status-assigned' : (i.idEstado == 5 ? ' status-dispatched' : (i.idEstado == 6 ? ' status-attending' : (i.idEstado == 7 ? ' status-transfer' : (i.idEstado == 8 ? ' status-completed' : '')))))}" th:text="${i.estadoEtiqueta}"></span></td><td><a th:href="@{/cliente/incidentes/{id}(id=${i.id})}">Ver detalle</a></td></tr>
-                    <tr th:if="${#lists.isEmpty(incidentes)}"><td colspan="5">Aún no has reportado incidentes.</td></tr>
-                </tbody></table></div>
-            </section>
-            <p class="cliente-nota"><i class="bi bi-info-circle"></i> Al reportar un incidente, verifica que tus datos de contacto sean correctos.</p>
-        </main>
-    </div>
-</div>
-<div class="incident-modal" id="incidentModal" role="dialog" aria-modal="true" aria-labelledby="incident-modal-title" hidden>
-    <div class="incident-modal-backdrop" data-close-incident></div>
-    <section class="incident-modal-panel">
-        <div class="incident-modal-header">
-            <div><h2 id="incident-modal-title">Reportar un nuevo incidente</h2></div>
-            <button class="incident-modal-close" type="button" data-close-incident aria-label="Cerrar formulario"><i class="bi bi-x-lg"></i></button>
-        </div>
-        <div class="portal-body">
-            <p th:if="${#lists.isEmpty(vehiculos)}">Necesitas un vehículo asociado para reportar un incidente. Agrégalo desde la sección Mis vehículos.</p>
-            <form th:unless="${#lists.isEmpty(vehiculos)}" th:action="@{/cliente/incidentes}" method="post" class="portal-form portal-columns">
-                <p class="portal-wide portal-required-note">Los campos con <span class="portal-required" aria-hidden="true">*</span> son obligatorios. Los demás son opcionales.</p>
-                <label><span>Mi vehículo <span class="portal-required" aria-hidden="true">*</span></span><select name="idVehiculo" required><option value="">Selecciona tu vehículo</option><option th:each="v : ${vehiculos}" th:value="${v.id}" th:text="${v.placa != null ? v.placa : v.codigoChasis}"></option></select></label>
-                <label><span>Tipo de incidente <span class="portal-required" aria-hidden="true">*</span></span><select name="idTipoIncidente" required><option value="">Selecciona un tipo</option><option th:each="t : ${tipos}" th:value="${t.id}" th:text="${t.etiqueta}"></option></select></label>
-                <div class="portal-wide" th:replace="~{cliente/formularios :: ubicacion}"></div>
-                <label class="portal-wide"><span>Otras señas <span class="portal-required" aria-hidden="true">*</span></span><input name="otrasSenas" maxlength="200" placeholder="Punto de referencia, calle o lugar cercano" required></label>
-                <label class="portal-wide"><span>¿Qué ocurrió? <span class="portal-required" aria-hidden="true">*</span></span><textarea name="detalles" required maxlength="500" rows="3"></textarea></label>
-                <label><span>Nombre del contacto <span class="portal-required" aria-hidden="true">*</span></span><input name="nombreContacto" th:value="${cliente.nombre}" required maxlength="100" autocomplete="given-name"></label>
-                <label>Primer apellido del contacto (opcional)<input name="primerApellidoContacto" th:value="${cliente.primerApellido}" maxlength="100" autocomplete="family-name"></label>
-                <label>Segundo apellido del contacto (opcional)<input name="segundoApellidoContacto" th:value="${cliente.segundoApellido}" maxlength="100"></label>
-                <label><span>Teléfono de contacto <span class="portal-required" aria-hidden="true">*</span></span><input name="telefono" required pattern="[0-9]{8}" maxlength="8" inputmode="numeric" autocomplete="tel"></label>
-                <label>Correo de contacto (opcional)<input name="correo" type="email" maxlength="150" autocomplete="email"></label>
-                <div class="portal-wide incident-modal-actions">
-                    <button class="portal-secondary" type="button" data-close-incident>Cancelar</button>
-                    <button class="btn-primary-custom" type="submit"><i class="bi bi-send"></i> Enviar reporte</button>
+
+                    <div class="user-divider"></div>
+
+                    <!-- CERRAR SESION -->
+
+                    <form th:action="@{/logout}" method="post">
+
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+
+                        <button class="topbar-action" type="submit" title="Cerrar sesión" aria-label="Cerrar sesión">
+
+                            <i class="bi bi-box-arrow-right"></i>
+
+                        </button>
+
+                    </form>
+
                 </div>
-            </form>
+
+            </header>
+
+            <!-- CONTENIDO PRINCIPAL -->
+
+            <main class="dashboard-content">
+
+                <!-- MENSAJES DEL SISTEMA -->
+
+                <div th:if="${mensajeExito}" class="alert alert-success" role="status" th:text="${mensajeExito}">
+                </div>
+
+                <div th:if="${mensajeError}" class="alert alert-danger" role="alert" th:text="${mensajeError}">
+                </div>
+
+                <!-- BIENVENIDA -->
+
+                <section class="welcome-section">
+
+                    <div>
+
+                        <h2>
+
+                            Hola,
+
+                            <span th:text="${nombreVisible}">
+                                Cliente
+                            </span>
+
+                        </h2>
+
+                        <p>
+                            Solicita asistencia vial, consulta tus
+                            incidentes, revisa tus cotizaciones,
+                            administra tus facturas y realiza
+                            tus pagos desde un solo lugar.
+                        </p>
+
+                    </div>
+
+                </section>
+
+                <!-- NOTIFICACION DE PROFORMAS PENDIENTES -->
+
+                <section class="dashboard-card cliente-notificacion" th:if="${proformasPendientes != null
+                             and !#lists.isEmpty(proformasPendientes)}"
+                    aria-labelledby="notificacion-proformas-titulo">
+
+                    <div class="card-header-custom">
+
+                        <div>
+
+                            <h3 id="notificacion-proformas-titulo">
+
+                                <i class="bi bi-bell-fill"></i>
+
+                                Tienes cotizaciones pendientes
+
+                            </h3>
+
+                            <p>
+
+                                Actualmente tienes
+
+                                <strong th:text="${#lists.size(proformasPendientes)}">
+                                    0
+                                </strong>
+
+                                cotización(es) esperando tu respuesta.
+
+                            </p>
+
+                            <p>
+                                Revisa los servicios, trabajos y
+                                repuestos registrados antes de
+                                aprobar o rechazar la cotización.
+                            </p>
+
+                        </div>
+
+                        <a class="btn-primary-custom" href="#mis-proformas">
+
+                            <i class="bi bi-file-earmark-text"></i>
+
+                            Revisar cotizaciones
+
+                        </a>
+
+                    </div>
+
+                </section>
+
+                <!-- PRESENTACION DEL PORTAL -->
+
+                <div class="cliente-intro-grid">
+
+                    <section class="cliente-hero" aria-labelledby="asistencia-titulo">
+
+                        <div class="cliente-hero-content">
+
+                            <span class="cliente-eyebrow">
+                                CONTIGO EN EL CAMINO
+                            </span>
+
+                            <h2 id="asistencia-titulo">
+
+                                Tu asistencia vial<br>
+                                empieza aquí.
+
+                            </h2>
+
+                            <p>
+                                Solicita asistencia para cualquier
+                                vehículo, aunque no esté registrado
+                                en tu cuenta. Cuéntanos qué ocurrió
+                                y dónde te encuentras.
+                            </p>
+
+                            <button class="btn-primary-custom" type="button" data-open-incident>
+
+                                <i class="bi bi-plus-lg"></i>
+
+                                Reportar un incidente
+
+                                <i class="bi bi-arrow-right"></i>
+
+                            </button>
+
+                        </div>
+
+                        <div class="cliente-hero-icon" aria-hidden="true">
+
+                            <i class="bi bi-truck-front"></i>
+
+                            <span>RESCATE VIAL CR</span>
+
+                        </div>
+
+                    </section>
+
+                    <!-- PASOS PARA SOLICITAR ASISTENCIA -->
+
+                    <section class="dashboard-card" aria-labelledby="pasos-titulo">
+
+                        <div class="card-header-custom">
+
+                            <div>
+
+                                <h3 id="pasos-titulo">
+                                    ¿Cómo solicitar asistencia?
+                                </h3>
+
+                            </div>
+
+                            <i class="bi bi-life-preserver"></i>
+
+                        </div>
+
+                        <ol class="cliente-pasos">
+
+                            <li>
+
+                                <span class="paso-numero">01</span>
+
+                                <div>
+
+                                    <h4>Indica el vehículo</h4>
+
+                                    <p>
+                                        Selecciona uno de tus vehículos
+                                        o ingresa manualmente otra placa.
+                                    </p>
+
+                                </div>
+
+                            </li>
+
+                            <li>
+
+                                <span class="paso-numero">02</span>
+
+                                <div>
+
+                                    <h4>Describe lo sucedido</h4>
+
+                                    <p>
+                                        Explica qué ocurrió, qué asistencia
+                                        necesitas y dónde te encuentras.
+                                    </p>
+
+                                </div>
+
+                            </li>
+
+                            <li>
+
+                                <span class="paso-numero">03</span>
+
+                                <div>
+
+                                    <h4>Envía tu reporte</h4>
+
+                                    <p>
+                                        Revisa la información y registra
+                                        tu solicitud de asistencia vial.
+                                    </p>
+
+                                </div>
+
+                            </li>
+
+                        </ol>
+
+                    </section>
+
+                </div>
+
+                <!-- ACCESOS RAPIDOS -->
+
+                <section class="dashboard-card portal-section" id="accesos-rapidos">
+
+                    <div class="card-header-custom">
+
+                        <div>
+
+                            <h3>
+
+                                <i class="bi bi-grid"></i>
+
+                                Accesos rápidos
+
+                            </h3>
+
+                            <p>
+                                Administra tus solicitudes y
+                                documentos de facturación.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="cliente-accesos-grid">
+
+                        <!-- ACCESO A INCIDENTES -->
+
+                        <a class="cliente-acceso-card" href="#mis-incidentes">
+
+                            <div class="cliente-acceso-icon">
+
+                                <i class="bi bi-truck-front"></i>
+
+                            </div>
+
+                            <div>
+
+                                <h4>Mis incidentes</h4>
+
+                                <p>
+                                    Consulta el estado de
+                                    tus solicitudes.
+                                </p>
+
+                            </div>
+
+                            <i class="bi bi-chevron-right"></i>
+
+                        </a>
+
+                        <!-- ACCESO A PROFORMAS -->
+
+                        <a class="cliente-acceso-card" href="#mis-proformas">
+
+                            <div class="cliente-acceso-icon">
+
+                                <i class="bi bi-file-earmark-text"></i>
+
+                            </div>
+
+                            <div>
+
+                                <h4>Mis proformas</h4>
+
+                                <p>
+                                    Revisa y autoriza
+                                    tus cotizaciones.
+                                </p>
+
+                                <span class="status-label status-reported" th:if="${proformasPendientes != null
+                                          and !#lists.isEmpty(proformasPendientes)}" th:text="${#lists.size(proformasPendientes)
+                                          + ' pendiente(s)'}">
+                                </span>
+
+                            </div>
+
+                            <i class="bi bi-chevron-right"></i>
+
+                        </a>
+
+                        <!-- ACCESO A FACTURAS -->
+
+                        <a class="cliente-acceso-card" href="#mis-facturas">
+
+                            <div class="cliente-acceso-icon">
+
+                                <i class="bi bi-receipt"></i>
+
+                            </div>
+
+                            <div>
+
+                                <h4>Mis facturas</h4>
+
+                                <p>
+                                    Consulta tus facturas,
+                                    saldos y documentos PDF.
+                                </p>
+
+                            </div>
+
+                            <i class="bi bi-chevron-right"></i>
+
+                        </a>
+
+                        <!-- ACCESO A PAGOS -->
+
+                        <a class="cliente-acceso-card" href="#mis-pagos">
+
+                            <div class="cliente-acceso-icon">
+
+                                <i class="bi bi-credit-card"></i>
+
+                            </div>
+
+                            <div>
+
+                                <h4>Mis pagos</h4>
+
+                                <p>
+                                    Consulta tus pagos
+                                    y métodos disponibles.
+                                </p>
+
+                            </div>
+
+                            <i class="bi bi-chevron-right"></i>
+
+                        </a>
+
+                    </div>
+
+                </section>
+
+                <!-- RESUMEN FINANCIERO -->
+
+                <section class="dashboard-card portal-section" id="resumen-financiero">
+
+                    <div class="card-header-custom">
+
+                        <div>
+
+                            <h3>
+
+                                <i class="bi bi-bar-chart"></i>
+
+                                Mi resumen financiero
+
+                            </h3>
+
+                            <p>
+                                Consulta el resumen de tus cotizaciones
+                                y documentos de facturación.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="cliente-accesos-grid">
+
+                        <!-- CANTIDAD DE PROFORMAS PENDIENTES -->
+
+                        <a class="cliente-acceso-card" href="#mis-proformas">
+
+                            <div class="cliente-acceso-icon">
+
+                                <i class="bi bi-file-earmark-text"></i>
+
+                            </div>
+
+                            <div>
+
+                                <h4>Proformas pendientes</h4>
+
+                                <strong th:text="${proformasPendientes != null
+                                    ? #lists.size(proformasPendientes)
+                                    : 'No disponible'}">
+
+                                    0
+
+                                </strong>
+
+                            </div>
+
+                        </a>
+
+                        <!-- TOTAL FACTURADO -->
+
+                        <a class="cliente-acceso-card" href="#mis-facturas">
+
+                            <div class="cliente-acceso-icon">
+
+                                <i class="bi bi-receipt"></i>
+
+                            </div>
+
+                            <div>
+
+                                <h4>Total facturado</h4>
+
+                                <strong th:text="${totalFacturado != null
+                                    ? '₡ ' + #numbers.formatDecimal(
+                                        totalFacturado, 1, 'POINT', 2, 'COMMA')
+                                    : 'No disponible'}">
+
+                                    ₡ 0,00
+
+                                </strong>
+
+                            </div>
+
+                        </a>
+
+                        <!-- TOTAL PAGADO -->
+
+                        <a class="cliente-acceso-card" href="#mis-pagos">
+
+                            <div class="cliente-acceso-icon">
+
+                                <i class="bi bi-check-circle"></i>
+
+                            </div>
+
+                            <div>
+
+                                <h4>Total pagado</h4>
+
+                                <strong th:text="${totalPagado != null
+                                    ? '₡ ' + #numbers.formatDecimal(
+                                        totalPagado, 1, 'POINT', 2, 'COMMA')
+                                    : 'No disponible'}">
+
+                                    ₡ 0,00
+
+                                </strong>
+
+                            </div>
+
+                        </a>
+
+                        <!-- SALDO PENDIENTE -->
+
+                        <a class="cliente-acceso-card" href="#mis-facturas">
+
+                            <div class="cliente-acceso-icon">
+
+                                <i class="bi bi-wallet2"></i>
+
+                            </div>
+
+                            <div>
+
+                                <h4>Saldo pendiente</h4>
+
+                                <strong th:text="${saldoPendiente != null
+                                    ? '₡ ' + #numbers.formatDecimal(
+                                        saldoPendiente, 1, 'POINT', 2, 'COMMA')
+                                    : 'No disponible'}">
+
+                                    ₡ 0,00
+
+                                </strong>
+
+                            </div>
+
+                        </a>
+
+                    </div>
+
+                </section>
+
+                <!-- VEHICULOS ASOCIADOS -->
+
+                <section class="dashboard-card portal-section" id="mis-vehiculos">
+
+                    <div class="card-header-custom">
+
+                        <div>
+
+                            <h3>Vehículos asociados</h3>
+
+                        </div>
+
+                        <a class="btn-primary-custom" th:href="@{/cliente/vehiculos/nuevo}">
+
+                            <i class="bi bi-plus-lg"></i>
+
+                            Agregar vehículo
+
+                        </a>
+
+                    </div>
+
+                    <div class="table-responsive">
+
+                        <table>
+
+                            <thead>
+
+                                <tr>
+
+                                    <th>PLACA</th>
+                                    <th>MARCA</th>
+                                    <th>MODELO</th>
+                                    <th>AÑO</th>
+                                    <th>CHASIS</th>
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                <tr th:each="v : ${vehiculos}">
+
+                                    <td th:text="${v.placa != null
+                                        ? v.placa
+                                        : 'Sin placa'}">
+                                    </td>
+
+                                    <td th:text="${v.nombreMarca}">
+                                    </td>
+
+                                    <td th:text="${v.nombreModelo}">
+                                    </td>
+
+                                    <td th:text="${v.anioTexto}">
+                                    </td>
+
+                                    <td th:text="${v.codigoChasis != null
+                                        ? v.codigoChasis
+                                        : 'Sin chasis'}">
+                                    </td>
+
+                                </tr>
+
+                                <tr th:if="${vehiculos == null
+                                    or #lists.isEmpty(vehiculos)}">
+
+                                    <td colspan="5">
+
+                                        No tienes vehículos asociados.
+
+                                        Puedes agregar uno a tu cuenta
+                                        o solicitar asistencia ingresando
+                                        directamente la placa del vehículo.
+
+                                    </td>
+
+                                </tr>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </section>
+
+                <!-- INCIDENTES REPORTADOS -->
+
+                <section class="dashboard-card portal-section" id="mis-incidentes">
+
+                    <div class="card-header-custom">
+
+                        <div>
+
+                            <h3>Incidentes reportados</h3>
+
+                        </div>
+
+                        <button class="btn-primary-custom" type="button" data-open-incident>
+
+                            <i class="bi bi-plus-lg"></i>
+
+                            Nuevo incidente
+
+                        </button>
+
+                    </div>
+
+                    <div class="table-responsive">
+
+                        <table>
+
+                            <thead>
+
+                                <tr>
+
+                                    <th>NÚMERO</th>
+                                    <th>FECHA</th>
+                                    <th>TIPO</th>
+                                    <th>ESTADO</th>
+                                    <th>DETALLE</th>
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                <tr th:each="i : ${incidentes}">
+
+                                    <td th:text="${i.id}">
+                                    </td>
+
+                                    <td th:text="${i.fechaReporte}">
+                                    </td>
+
+                                    <td th:text="${i.tipoEtiqueta}">
+                                    </td>
+
+                                    <td>
+
+                                        <span class="status-label" th:classappend="${i.idEstado == 3
+                                                  ? ' status-reported'
+                                                  : (i.idEstado == 4
+                                                  ? ' status-assigned'
+                                                  : (i.idEstado == 5
+                                                  ? ' status-dispatched'
+                                                  : (i.idEstado == 6
+                                                  ? ' status-attending'
+                                                  : (i.idEstado == 7
+                                                  ? ' status-transfer'
+                                                  : (i.idEstado == 8
+                                                  ? ' status-completed'
+                                                  : '')))))}" th:text="${i.estadoEtiqueta}">
+
+                                        </span>
+
+                                    </td>
+
+                                    <td>
+
+                                        <a th:href="@{/cliente/incidentes/{id}
+                                            (id=${i.id})}">
+
+                                            Ver detalle
+
+                                        </a>
+
+                                    </td>
+
+                                </tr>
+
+                                <tr th:if="${incidentes == null
+                                    or #lists.isEmpty(incidentes)}">
+
+                                    <td colspan="5">
+
+                                        Aún no has reportado incidentes.
+
+                                    </td>
+
+                                </tr>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </section>
+
+                <!-- ================================================== -->
+                <!-- PROFORMAS DEL CLIENTE                              -->
+                <!-- ================================================== -->
+
+                <section class="dashboard-card portal-section" id="mis-proformas">
+
+                    <div class="card-header-custom">
+
+                        <div>
+
+                            <h3>
+
+                                <i class="bi bi-file-earmark-text"></i>
+
+                                Mis proformas
+
+                            </h3>
+
+                            <p>
+                                Consulta las cotizaciones correspondientes
+                                a tus solicitudes de asistencia vial.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="alert alert-info">
+
+                        <i class="bi bi-info-circle"></i>
+
+                        Revisa los servicios, repuestos, mano de obra
+                        y costos correspondientes a cada cotización.
+
+                        Al aprobar una proforma válida, el sistema generará
+                        automáticamente la factura correspondiente.
+
+                    </div>
+
+                    <!-- PROFORMAS NO CARGADAS -->
+
+                    <div th:if="${proformas == null}" class="cliente-empty-state">
+
+                        <i class="bi bi-file-earmark-text"></i>
+
+                        <h4>Consulta de proformas</h4>
+
+                        <p>
+                            La información de tus cotizaciones
+                            todavía no se encuentra disponible.
+                        </p>
+
+                    </div>
+
+                    <!-- SIN PROFORMAS REGISTRADAS -->
+
+                    <div th:if="${proformas != null
+                        and #lists.isEmpty(proformas)}" class="cliente-empty-state">
+
+                        <i class="bi bi-file-earmark-text"></i>
+
+                        <h4>No tienes proformas registradas</h4>
+
+                        <p>
+                            Cuando el personal registre los servicios
+                            correspondientes a tus incidentes y genere
+                            una cotización, aparecerá en esta sección.
+                        </p>
+
+                    </div>
+
+                    <!-- TABLA DE PROFORMAS -->
+
+                    <div class="table-responsive" th:if="${proformas != null
+                             and !#lists.isEmpty(proformas)}">
+
+                        <table>
+
+                            <thead>
+
+                                <tr>
+
+                                    <th>PROFORMA</th>
+                                    <th>INCIDENTE</th>
+                                    <th>VERSIÓN</th>
+                                    <th>FECHA</th>
+                                    <th>TOTAL ESTIMADO</th>
+                                    <th>ESTADO</th>
+                                    <th>ACCIONES</th>
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                <tr th:each="p : ${proformas}">
+
+                                    <!-- NUMERO DE PROFORMA -->
+
+                                    <td>
+
+                                        <strong th:text="${'#' + p.idProforma}">
+                                        </strong>
+
+                                    </td>
+
+                                    <!-- INCIDENTE -->
+
+                                    <td>
+
+                                        <a th:href="@{/cliente/incidentes/{id}
+                                            (id=${p.idIncidente})}" th:text="${'#' + p.idIncidente}">
+                                        </a>
+
+                                    </td>
+
+                                    <!-- VERSION -->
+
+                                    <td th:text="${p.numeroVersion}">
+                                    </td>
+
+                                    <!-- FECHA -->
+
+                                    <td th:text="${p.fechaCreacion != null
+                                        ? #temporals.format(
+                                            p.fechaCreacion,
+                                            'dd/MM/yyyy HH:mm')
+                                        : 'Sin fecha'}">
+                                    </td>
+
+                                    <!-- TOTAL -->
+
+                                    <td>
+
+                                        <strong th:text="${p.totalEstimado != null
+                                            ? '₡ ' + #numbers.formatDecimal(
+                                                p.totalEstimado,
+                                                1,
+                                                'POINT',
+                                                2,
+                                                'COMMA')
+                                            : 'No disponible'}">
+                                        </strong>
+
+                                    </td>
+
+                                    <!-- ESTADO -->
+
+                                    <td>
+
+                                        <span class="status-label" th:classappend="${p.idEstado == 27
+                                                  ? ' status-reported'
+                                                  : (p.idEstado == 24
+                                                  ? ' status-assigned'
+                                                  : (p.idEstado == 81
+                                                  ? ' status-completed'
+                                                  : (p.idEstado == 28
+                                                  ? ' status-rejected'
+                                                  : '')))}" th:text="${p.estado != null
+                                                  ? p.estado
+                                                  : 'Sin estado'}">
+                                        </span>
+
+                                    </td>
+
+                                    <!-- ACCIONES -->
+
+                                    <td>
+
+                                        <a class="btn-primary-custom" th:href="@{/cliente/proformas/{id}
+                                               (id=${p.idProforma})}">
+
+                                            <i class="bi bi-eye"></i>
+
+                                            <span th:text="${p.idEstado == 27
+                                                ? 'Revisar proforma'
+                                                : 'Ver detalle'}">
+
+                                                Ver detalle
+
+                                            </span>
+
+                                        </a>
+
+                                    </td>
+
+                                </tr>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </section>
+
+                <!-- ================================================== -->
+                <!-- FACTURAS DEL CLIENTE                               -->
+                <!-- ================================================== -->
+
+                <section class="dashboard-card portal-section" id="mis-facturas">
+
+                    <div class="card-header-custom">
+
+                        <div>
+
+                            <h3>
+
+                                <i class="bi bi-receipt"></i>
+
+                                Mis facturas
+
+                            </h3>
+
+                            <p>
+                                Consulta tus facturas, montos,
+                                estados y saldos pendientes.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <!-- INFORMACION DE FACTURACION -->
+
+                    <div class="alert alert-info">
+
+                        <i class="bi bi-info-circle"></i>
+
+                        Las facturas se generan automáticamente
+                        después de aprobar una cotización válida.
+
+                        Podrás consultar su detalle, realizar pagos
+                        y obtener el documento PDF cuando estén
+                        habilitadas estas funciones.
+
+                    </div>
+
+                    <!-- FACTURAS NO CARGADAS -->
+
+                    <div th:if="${facturas == null}" class="cliente-empty-state">
+
+                        <i class="bi bi-receipt-cutoff"></i>
+
+                        <h4>Consulta de facturas</h4>
+
+                        <p>
+                            La información de facturación
+                            todavía no se encuentra disponible.
+                        </p>
+
+                    </div>
+
+                    <!-- SIN FACTURAS -->
+
+                    <div th:if="${facturas != null
+                        and #lists.isEmpty(facturas)}" class="cliente-empty-state">
+
+                        <i class="bi bi-receipt-cutoff"></i>
+
+                        <h4>No tienes facturas registradas</h4>
+
+                        <p>
+                            Tus facturas aparecerán en esta sección
+                            después de aprobar una cotización.
+                        </p>
+
+                    </div>
+
+                    <!-- TABLA DE FACTURAS -->
+
+                    <div class="table-responsive" th:if="${facturas != null
+                             and !#lists.isEmpty(facturas)}">
+
+                        <table>
+
+                            <thead>
+
+                                <tr>
+
+                                    <th>FACTURA</th>
+                                    <th>INCIDENTE</th>
+                                    <th>FECHA</th>
+                                    <th>TOTAL</th>
+                                    <th>PAGADO</th>
+                                    <th>SALDO</th>
+                                    <th>ESTADO</th>
+                                    <th>ACCIONES</th>
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                <tr th:each="f : ${facturas}">
+
+                                    <!-- NUMERO DE FACTURA -->
+
+                                    <td>
+
+                                        <strong th:text="${f.idFactura}">
+                                        </strong>
+
+                                    </td>
+
+                                    <!-- INCIDENTE -->
+
+                                    <td>
+
+                                        <a th:href="@{/cliente/incidentes/{id}
+                                            (id=${f.idIncidente})}" th:text="${'#' + f.idIncidente}">
+                                        </a>
+
+                                    </td>
+
+                                    <!-- FECHA -->
+
+                                    <td th:text="${f.fechaFactura != null
+                                        ? #temporals.format(
+                                            f.fechaFactura,
+                                            'dd/MM/yyyy')
+                                        : 'Sin fecha'}">
+                                    </td>
+
+                                    <!-- TOTAL -->
+
+                                    <td th:text="${f.totalFactura != null
+                                        ? '₡ ' + #numbers.formatDecimal(
+                                            f.totalFactura,
+                                            1,
+                                            'POINT',
+                                            2,
+                                            'COMMA')
+                                        : 'No disponible'}">
+                                    </td>
+
+                                    <!-- TOTAL PAGADO -->
+
+                                    <td th:text="${f.totalPagado != null
+                                        ? '₡ ' + #numbers.formatDecimal(
+                                            f.totalPagado,
+                                            1,
+                                            'POINT',
+                                            2,
+                                            'COMMA')
+                                        : 'No disponible'}">
+                                    </td>
+
+                                    <!-- SALDO PENDIENTE -->
+
+                                    <td>
+
+                                        <strong th:text="${f.saldoPendiente != null
+                                            ? '₡ ' + #numbers.formatDecimal(
+                                                f.saldoPendiente,
+                                                1,
+                                                'POINT',
+                                                2,
+                                                'COMMA')
+                                            : 'No disponible'}">
+                                        </strong>
+
+                                    </td>
+
+                                    <!-- ESTADO -->
+
+                                    <td>
+
+                                        <span class="status-label" th:classappend="${f.idEstado == 82
+                                                  ? ' status-reported'
+                                                  : (f.idEstado == 83
+                                                  ? ' status-completed'
+                                                  : (f.idEstado == 84
+                                                  ? ' status-rejected'
+                                                  : ''))}" th:text="${f.estado != null
+                                                  ? f.estado
+                                                  : 'Sin estado'}">
+                                        </span>
+
+                                    </td>
+
+                                    <!-- ACCIONES -->
+
+                                    <td>
+
+                                        <div class="cliente-tabla-acciones">
+
+                                            <!-- VER FACTURA -->
+
+                                            <a class="portal-secondary" th:href="@{/cliente/facturas/{id}
+                                                   (id=${f.idFactura})}">
+
+                                                <i class="bi bi-eye"></i>
+
+                                                Ver factura
+
+                                            </a>
+
+                                            <!-- CONSULTAR OPCIONES DE PAGO -->
+
+                                            <a class="btn-primary-custom" th:if="${f.idEstado == 82
+                                                   and f.saldoPendiente != null
+                                                   and f.saldoPendiente.signum() > 0}" th:href="@{/cliente/facturas/{id}
+                                                   (id=${f.idFactura})}">
+
+                                                <i class="bi bi-credit-card"></i>
+
+                                                Consultar pago
+
+                                            </a>
+
+                                        </div>
+
+                                    </td>
+
+                                </tr>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </section>
+
+                <!-- ================================================== -->
+                <!-- PAGOS DEL CLIENTE                                  -->
+                <!-- ================================================== -->
+
+                <section class="dashboard-card portal-section" id="mis-pagos">
+
+                    <div class="card-header-custom">
+
+                        <div>
+
+                            <h3>
+
+                                <i class="bi bi-wallet2"></i>
+
+                                Mis pagos
+
+                            </h3>
+
+                            <p>
+                                Consulta los métodos de pago
+                                contemplados para tus facturas.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <!-- METODOS DE PAGO -->
+
+                    <div class="cliente-metodos-pago-grid">
+
+                        <!-- SINPE MOVIL -->
+
+                        <article class="cliente-metodo-pago">
+
+                            <div class="cliente-metodo-icon">
+
+                                <i class="bi bi-phone"></i>
+
+                            </div>
+
+                            <h4>SINPE Móvil</h4>
+
+                            <p>
+                                Realiza el pago mediante SINPE Móvil
+                                y registra la referencia correspondiente
+                                para su verificación.
+                            </p>
+
+                        </article>
+
+                        <!-- TRANSFERENCIA BANCARIA -->
+
+                        <article class="cliente-metodo-pago">
+
+                            <div class="cliente-metodo-icon">
+
+                                <i class="bi bi-bank"></i>
+
+                            </div>
+
+                            <h4>Transferencia bancaria</h4>
+
+                            <p>
+                                Utiliza el simulador bancario
+                                para completar una transferencia
+                                de demostración.
+                            </p>
+
+                        </article>
+
+                        <!-- TARJETA -->
+
+                        <article class="cliente-metodo-pago">
+
+                            <div class="cliente-metodo-icon">
+
+                                <i class="bi bi-credit-card-2-front"></i>
+
+                            </div>
+
+                            <h4>Tarjeta de crédito o débito</h4>
+
+                            <p>
+                                Completa el proceso de pago mediante
+                                una pasarela bancaria simulada
+                                con datos ficticios.
+                            </p>
+
+                        </article>
+
+                        <!-- EFECTIVO -->
+
+                        <article class="cliente-metodo-pago">
+
+                            <div class="cliente-metodo-icon">
+
+                                <i class="bi bi-cash-stack"></i>
+
+                            </div>
+
+                            <h4>Efectivo</h4>
+
+                            <p>
+                                Realiza el pago directamente al
+                                personal autorizado de Rescate Vial CR.
+                            </p>
+
+                        </article>
+
+                    </div>
+
+                    <!-- INFORMACION DE SEGURIDAD -->
+
+                    <div class="alert alert-info">
+
+                        <i class="bi bi-shield-check"></i>
+
+                        <strong>Seguridad de tus pagos</strong>
+
+                        <p>
+                            Los pagos reales deberán ser verificados
+                            antes de aplicarse al saldo de la factura.
+
+                            Las operaciones bancarias de demostración
+                            no realizan cargos reales.
+
+                            No ingreses datos bancarios reales
+                            en el simulador.
+                        </p>
+
+                    </div>
+
+                    <!-- ACCESO A FACTURAS -->
+
+                    <div class="cliente-pagos-acciones">
+
+                        <a class="btn-primary-custom" href="#mis-facturas">
+
+                            <i class="bi bi-receipt"></i>
+
+                            Consultar mis facturas
+
+                        </a>
+
+                    </div>
+
+                </section>
+
+                <!-- INFORMACION ADICIONAL -->
+
+                <p class="cliente-nota">
+
+                    <i class="bi bi-info-circle"></i>
+
+                    No necesitas tener un vehículo asociado
+                    para solicitar asistencia.
+
+                    Verifica que tus datos de contacto sean correctos
+                    para recibir información sobre tus incidentes,
+                    cotizaciones y facturas.
+
+                </p>
+
+            </main>
+
         </div>
-    </section>
-</div>
-<script th:src="@{/js/sidebar.js}"></script>
-<script th:src="@{/js/cliente-inicio.js}"></script>
+
+    </div>
+
+    <!-- ====================================================== -->
+    <!-- MODAL PARA REPORTAR INCIDENTES                         -->
+    <!-- ====================================================== -->
+
+    <div class="incident-modal" id="incidentModal" role="dialog" aria-modal="true"
+        aria-labelledby="incident-modal-title" hidden>
+
+        <div class="incident-modal-backdrop" data-close-incident>
+        </div>
+
+        <section class="incident-modal-panel">
+
+            <!-- ENCABEZADO DEL MODAL -->
+
+            <div class="incident-modal-header">
+
+                <div>
+
+                    <h2 id="incident-modal-title">
+
+                        Reportar un nuevo incidente
+
+                    </h2>
+
+                    <p>
+                        Completa la información para solicitar
+                        asistencia vial.
+                    </p>
+
+                </div>
+
+                <button class="incident-modal-close" type="button" data-close-incident aria-label="Cerrar formulario">
+
+                    <i class="bi bi-x-lg"></i>
+
+                </button>
+
+            </div>
+
+            <div class="portal-body">
+
+                <!-- FORMULARIO DE INCIDENTES -->
+
+                <form id="formReportarIncidente" th:action="@{/cliente/incidentes}" method="post"
+                    class="portal-form portal-columns" th:data-url-marcas="@{/cliente/vehiculos/catalogos/marcas}"
+                    th:data-url-modelos="@{/cliente/vehiculos/catalogos/modelos}"
+                    th:data-url-anios="@{/cliente/vehiculos/catalogos/anios}"
+                    th:data-url-validar-placa="@{/cliente/vehiculos/validar-placa}">
+
+                    <!-- SEGURIDAD CSRF -->
+
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+
+                    <p class="portal-wide portal-required-note">
+
+                        Los campos con
+
+                        <span class="portal-required" aria-hidden="true">
+
+                            *
+
+                        </span>
+
+                        son obligatorios.
+
+                    </p>
+
+                    <!-- ================================================== -->
+                    <!-- SECCION 1: INFORMACION DEL VEHICULO                -->
+                    <!-- ================================================== -->
+
+                    <div class="portal-wide">
+
+                        <h3>
+
+                            <i class="bi bi-car-front"></i>
+
+                            1. Información del vehículo
+
+                        </h3>
+
+                        <p>
+                            Puedes solicitar asistencia para un
+                            vehículo propio, prestado, alquilado
+                            o de otra persona.
+                        </p>
+
+                    </div>
+
+                    <!-- MODO DE REGISTRO -->
+
+                    <label class="portal-wide">
+
+                        <span>
+
+                            ¿Para cuál vehículo necesitas asistencia?
+
+                            <span class="portal-required" aria-hidden="true">
+
+                                *
+
+                            </span>
+
+                        </span>
+
+                        <select name="modoVehiculo" id="modoVehiculo" required>
+
+                            <option value="OTRO" selected>
+
+                                Ingresar una placa manualmente
+
+                            </option>
+
+                            <option value="PROPIO" th:if="${vehiculos != null
+                                        and !#lists.isEmpty(vehiculos)}">
+
+                                Seleccionar uno de mis vehículos
+
+                            </option>
+
+                        </select>
+
+                    </label>
+
+                    <!-- VEHICULO PROPIO -->
+
+                    <div id="seccionVehiculoPropio" class="portal-wide" hidden>
+
+                        <label>
+
+                            <span>
+
+                                Mi vehículo
+
+                                <span class="portal-required" aria-hidden="true">
+
+                                    *
+
+                                </span>
+
+                            </span>
+
+                            <select name="idVehiculo" id="idVehiculo" disabled>
+
+                                <option value="">
+
+                                    Selecciona tu vehículo
+
+                                </option>
+
+                                <option th:each="v : ${vehiculos}" th:value="${v.id}" th:text="${(v.placa != null
+                                            ? v.placa
+                                            : v.codigoChasis)
+                                            + ' - '
+                                            + v.nombreMarca
+                                            + ' '
+                                            + v.nombreModelo}">
+                                </option>
+
+                            </select>
+
+                        </label>
+
+                    </div>
+
+                    <!-- VEHICULO INGRESADO MANUALMENTE -->
+
+                    <div id="seccionOtroVehiculo" class="portal-wide">
+
+                        <div class="portal-form portal-columns">
+
+                            <!-- PLACA -->
+
+                            <label class="portal-wide">
+
+                                <span>
+
+                                    Número de placa
+
+                                    <span class="portal-required" aria-hidden="true">
+
+                                        *
+
+                                    </span>
+
+                                </span>
+
+                                <input type="text" name="placa" id="placaIncidente" maxlength="10"
+                                    placeholder="Ejemplo: ABC123" autocomplete="off" autocapitalize="characters"
+                                    spellcheck="false" required>
+
+                            </label>
+
+                            <!-- VERIFICAR PLACA -->
+
+                            <div class="portal-wide">
+
+                                <button type="button" id="btnVerificarPlaca" class="portal-secondary">
+
+                                    <i class="bi bi-search"></i>
+
+                                    Verificar placa
+
+                                </button>
+
+                            </div>
+
+                            <!-- MENSAJE DE PLACA -->
+
+                            <div id="mensajePlacaIncidente" class="portal-wide" role="status" aria-live="polite" hidden>
+                            </div>
+
+                            <!-- DATOS DE VEHICULO NUEVO -->
+
+                            <div id="datosVehiculoNuevo" class="portal-wide" hidden>
+
+                                <div class="portal-form portal-columns">
+
+                                    <div class="portal-wide">
+
+                                        <p>
+                                            Si la placa no está registrada,
+                                            completa la información
+                                            del vehículo.
+                                        </p>
+
+                                    </div>
+
+                                    <!-- MARCA -->
+
+                                    <label>
+
+                                        <span>
+
+                                            Marca
+
+                                            <span class="portal-required" aria-hidden="true">
+
+                                                *
+
+                                            </span>
+
+                                        </span>
+
+                                        <select name="idMarca" id="idMarcaIncidente" disabled>
+
+                                            <option value="">
+
+                                                Selecciona la marca
+
+                                            </option>
+
+                                        </select>
+
+                                    </label>
+
+                                    <!-- MODELO -->
+
+                                    <label>
+
+                                        <span>
+
+                                            Modelo
+
+                                            <span class="portal-required" aria-hidden="true">
+
+                                                *
+
+                                            </span>
+
+                                        </span>
+
+                                        <select name="idModelo" id="idModeloIncidente" disabled>
+
+                                            <option value="">
+
+                                                Selecciona la marca primero
+
+                                            </option>
+
+                                        </select>
+
+                                    </label>
+
+                                    <!-- AÑO -->
+
+                                    <label>
+
+                                        <span>
+
+                                            Año
+
+                                            <span class="portal-required" aria-hidden="true">
+
+                                                *
+
+                                            </span>
+
+                                        </span>
+
+                                        <select name="idAnio" id="idAnioIncidente" disabled>
+
+                                            <option value="">
+
+                                                Selecciona el modelo primero
+
+                                            </option>
+
+                                        </select>
+
+                                    </label>
+
+                                    <!-- CODIGO DE CHASIS -->
+
+                                    <label>
+
+                                        Código de chasis (opcional)
+
+                                        <input type="text" name="codigoChasis" id="codigoChasisIncidente"
+                                            placeholder="Si conoces el código" autocomplete="off"
+                                            autocapitalize="characters" disabled>
+
+                                    </label>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <!-- ================================================== -->
+                    <!-- SECCION 2: INFORMACION DEL INCIDENTE               -->
+                    <!-- ================================================== -->
+
+                    <div class="portal-wide">
+
+                        <h3>
+
+                            <i class="bi bi-exclamation-triangle"></i>
+
+                            2. Información del incidente
+
+                        </h3>
+
+                    </div>
+
+                    <!-- TIPO DE INCIDENTE -->
+
+                    <label class="portal-wide">
+
+                        <span>
+
+                            Tipo de incidente
+
+                            <span class="portal-required" aria-hidden="true">
+
+                                *
+
+                            </span>
+
+                        </span>
+
+                        <select name="idTipoIncidente" id="idTipoIncidente" required>
+
+                            <option value="">
+
+                                Selecciona un tipo de incidente
+
+                            </option>
+
+                            <option th:each="t : ${tipos}" th:value="${t.id}" th:text="${t.etiqueta}">
+                            </option>
+
+                        </select>
+
+                    </label>
+
+                    <!-- DESCRIPCION LIBRE -->
+
+                    <label class="portal-wide">
+
+                        <span>
+
+                            ¿Qué ocurrió?
+
+                            <span class="portal-required" aria-hidden="true">
+
+                                *
+
+                            </span>
+
+                        </span>
+
+                        <textarea name="detalles" id="detallesIncidente" required maxlength="500" rows="5"
+                            placeholder="Describe con tus propias palabras qué ocurrió con el vehículo y qué tipo de asistencia necesitas."></textarea>
+
+                        <small>
+                            Puedes describir libremente cualquier
+                            problema, daño o situación del vehículo.
+                        </small>
+
+                        <small id="contadorDetallesIncidente" aria-live="polite">
+
+                            0 / 500 caracteres
+
+                        </small>
+
+                    </label>
+
+                    <!-- ================================================== -->
+                    <!-- SECCION 3: UBICACION DEL INCIDENTE                 -->
+                    <!-- ================================================== -->
+
+                    <div class="portal-wide">
+
+                        <h3>
+
+                            <i class="bi bi-geo-alt"></i>
+
+                            3. Ubicación del incidente
+
+                        </h3>
+
+                        <p>
+                            Indica dónde se encuentra el vehículo
+                            para que podamos localizarte.
+                        </p>
+
+                    </div>
+
+                    <!-- FRAGMENTO DE UBICACION -->
+
+                    <div class="portal-wide" th:replace="~{cliente/formularios :: ubicacion}">
+                    </div>
+
+                    <!-- OTRAS SEÑAS -->
+
+                    <label class="portal-wide">
+
+                        <span>
+
+                            Otras señas
+
+                            <span class="portal-required" aria-hidden="true">
+
+                                *
+
+                            </span>
+
+                        </span>
+
+                        <textarea name="otrasSenas" id="otrasSenasIncidente" maxlength="200" rows="3"
+                            placeholder="Indica la calle, punto de referencia, establecimiento cercano o cualquier información que facilite localizar el vehículo."
+                            required></textarea>
+
+                    </label>
+
+                    <!-- ================================================== -->
+                    <!-- SECCION 4: DATOS DE CONTACTO                       -->
+                    <!-- ================================================== -->
+
+                    <div class="portal-wide">
+
+                        <h3>
+
+                            <i class="bi bi-person-lines-fill"></i>
+
+                            4. Datos de contacto
+
+                        </h3>
+
+                        <p>
+                            Indica los datos de la persona que
+                            estará disponible para recibir
+                            la asistencia.
+                        </p>
+
+                    </div>
+
+                    <!-- NOMBRE -->
+
+                    <label>
+
+                        <span>
+
+                            Nombre del contacto
+
+                            <span class="portal-required" aria-hidden="true">
+
+                                *
+
+                            </span>
+
+                        </span>
+
+                        <input type="text" name="nombreContacto" th:value="${cliente.nombre}" required maxlength="100"
+                            autocomplete="given-name">
+
+                    </label>
+
+                    <!-- PRIMER APELLIDO -->
+
+                    <label>
+
+                        Primer apellido (opcional)
+
+                        <input type="text" name="primerApellidoContacto" th:value="${cliente.primerApellido}"
+                            maxlength="100" autocomplete="family-name">
+
+                    </label>
+
+                    <!-- SEGUNDO APELLIDO -->
+
+                    <label>
+
+                        Segundo apellido (opcional)
+
+                        <input type="text" name="segundoApellidoContacto" th:value="${cliente.segundoApellido}"
+                            maxlength="100">
+
+                    </label>
+
+                    <!-- TELEFONO -->
+
+                    <label>
+
+                        <span>
+
+                            Teléfono de contacto
+
+                            <span class="portal-required" aria-hidden="true">
+
+                                *
+
+                            </span>
+
+                        </span>
+
+                        <input type="tel" name="telefono" id="telefonoIncidente" required pattern="[0-9]{8}"
+                            maxlength="8" inputmode="numeric" autocomplete="tel" placeholder="Ejemplo: 88888888">
+
+                    </label>
+
+                    <!-- CORREO -->
+
+                    <label class="portal-wide">
+
+                        Correo electrónico (opcional)
+
+                        <input name="correo" type="email" maxlength="150" autocomplete="email"
+                            placeholder="correo@ejemplo.com">
+
+                    </label>
+
+                    <!-- ================================================== -->
+                    <!-- INFORMACION DE FACTURACION                         -->
+                    <!-- ================================================== -->
+
+                    <div class="portal-wide alert alert-info">
+
+                        <i class="bi bi-info-circle"></i>
+
+                        <strong>
+
+                            Información sobre tu asistencia
+
+                        </strong>
+
+                        <p>
+                            El envío de este reporte registra tu
+                            solicitud de asistencia vial.
+
+                            Los servicios, repuestos y trabajos
+                            realizados serán registrados por el
+                            personal de Rescate Vial CR para
+                            determinar el costo correspondiente.
+                        </p>
+
+                        <p>
+                            Cuando se genere una cotización,
+                            podrás consultarla desde la sección
+                            Mis proformas.
+                        </p>
+
+                        <p>
+                            Una vez aprobada la cotización,
+                            se generará la factura correspondiente
+                            y podrás consultar las opciones de pago.
+                        </p>
+
+                        <p>
+                            La factura podrá enviarse en formato PDF
+                            al correo autorizado para la facturación,
+                            cuando esté habilitado el servicio de correo.
+                        </p>
+
+                    </div>
+
+                    <!-- MENSAJE DE VALIDACION -->
+
+                    <div id="mensajeFormularioIncidente" class="portal-wide alert alert-danger" role="alert" hidden>
+                    </div>
+
+                    <!-- BOTONES DEL FORMULARIO -->
+
+                    <div class="portal-wide incident-modal-actions">
+
+                        <button class="portal-secondary" type="button" data-close-incident>
+
+                            Cancelar
+
+                        </button>
+
+                        <button class="btn-primary-custom" id="btnEnviarIncidente" type="submit">
+
+                            <i class="bi bi-send"></i>
+
+                            Enviar reporte
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </section>
+
+    </div>
+
+    <!-- ====================================================== -->
+    <!-- ARCHIVOS JAVASCRIPT                                    -->
+    <!-- ====================================================== -->
+
+    <script th:src="@{/js/sidebar.js}"></script>
+
+    <script th:src="@{/js/cliente-inicio.js}"></script>
+
 </body>
+
 </html>

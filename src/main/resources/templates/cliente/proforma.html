@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{fragments/head :: head('Detalle de proforma', true)}">
+</head>
+
+<body class="cliente-inicio cliente-proforma">
+
+    <div class="app-layout">
+
+        <!-- ================================================== -->
+        <!-- MENU LATERAL                                       -->
+        <!-- ================================================== -->
+
+        <aside th:replace="~{cliente/sidebar :: sidebar}">
+        </aside>
+
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <div class="main-content">
+
+            <!-- ================================================== -->
+            <!-- BARRA SUPERIOR                                     -->
+            <!-- ================================================== -->
+
+            <header class="topbar">
+
+                <div class="topbar-left">
+
+                    <button class="menu-button" id="menuButton" type="button" aria-label="Abrir menú">
+
+                        <i class="bi bi-list"></i>
+
+                    </button>
+
+                </div>
+
+                <div class="topbar-right">
+
+                    <a class="topbar-action" th:href="@{/cliente/inicio#mis-proformas}" title="Mis proformas"
+                        aria-label="Mis proformas">
+
+                        <i class="bi bi-bell"></i>
+
+                    </a>
+
+                    <div class="user-profile">
+
+                        <div class="user-avatar">
+
+                            <span th:unless="${#strings.isEmpty(session.inicialesUsuario)}"
+                                th:text="${session.inicialesUsuario}">
+
+                                U
+
+                            </span>
+
+                            <i th:if="${#strings.isEmpty(session.inicialesUsuario)}" class="bi bi-person-fill"
+                                aria-hidden="true">
+                            </i>
+
+                        </div>
+
+                        <div class="user-info">
+
+                            <strong th:text="${nombreVisible}">
+                                Cliente
+                            </strong>
+
+                            <span th:text="${cliente.username}">
+                                Usuario
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    <div class="user-divider"></div>
+
+                    <form th:action="@{/logout}" method="post">
+
+                        <button class="topbar-action" type="submit" title="Cerrar sesión" aria-label="Cerrar sesión">
+
+                            <i class="bi bi-box-arrow-right"></i>
+
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </header>
+
+            <!-- ================================================== -->
+            <!-- CONTENIDO PRINCIPAL                                -->
+            <!-- ================================================== -->
+
+            <main class="content">
+
+                <div class="rv-documento-contenedor">
+
+                    <!-- ========================================== -->
+                    <!-- NAVEGACION                                 -->
+                    <!-- ========================================== -->
+
+                    <nav class="rv-documento-navegacion" aria-label="Ruta de navegación">
+
+                        <div class="rv-documento-ruta">
+
+                            <a th:href="@{/cliente/inicio}">
+
+                                <i class="bi bi-house-door"></i>
+
+                                Mi inicio
+
+                            </a>
+
+                            <i class="bi bi-chevron-right"></i>
+
+                            <a th:href="@{/cliente/inicio#mis-proformas}">
+
+                                Mis proformas
+
+                            </a>
+
+                            <i class="bi bi-chevron-right"></i>
+
+                            <span th:text="${'Proforma #' + proforma.idProforma}">
+
+                                Proforma
+
+                            </span>
+
+                        </div>
+
+                        <a class="rv-documento-boton rv-boton-secundario" th:href="@{/cliente/inicio#mis-proformas}">
+
+                            <i class="bi bi-arrow-left"></i>
+
+                            Volver a mis proformas
+
+                        </a>
+
+                    </nav>
+
+                    <!-- ========================================== -->
+                    <!-- MENSAJES DEL SISTEMA                       -->
+                    <!-- ========================================== -->
+
+                    <div class="rv-documento-aviso rv-aviso-exito" role="status" th:if="${mensajeExito != null}">
+
+                        <i class="bi bi-check-circle-fill"></i>
+
+                        <div>
+
+                            <strong>Operación completada</strong>
+
+                            <p th:text="${mensajeExito}"></p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="rv-documento-aviso rv-aviso-error" role="alert" th:if="${mensajeError != null}">
+
+                        <i class="bi bi-exclamation-circle-fill"></i>
+
+                        <div>
+
+                            <strong>No se pudo completar la operación</strong>
+
+                            <p th:text="${mensajeError}"></p>
+
+                        </div>
+
+                    </div>
+
+                    <!-- ========================================== -->
+                    <!-- DOCUMENTO DE COTIZACION                    -->
+                    <!-- ========================================== -->
+
+                    <article class="rv-documento">
+
+                        <!-- ====================================== -->
+                        <!-- ENCABEZADO EMPRESARIAL                 -->
+                        <!-- ====================================== -->
+
+                        <header class="rv-documento-encabezado">
+
+                            <div class="rv-documento-marca">
+
+                                <div class="rv-documento-logo">
+
+                                    <img th:src="@{/img/grua.svg}" alt="Logo de Rescate Vial CR"
+                                        class="rv-documento-logo-imagen">
+
+                                </div>
+
+                                <div>
+
+                                    <h2>Rescate Vial CR</h2>
+
+                                    <p>Gestión de asistencia vehicular</p>
+
+                                    <span>
+
+                                        <i class="bi bi-geo-alt"></i>
+
+                                        Costa Rica
+
+                                    </span>
+
+                                </div>
+
+                            </div>
+
+                            <div class="rv-documento-identificacion">
+
+                                <span class="rv-documento-etiqueta">
+
+                                    COTIZACIÓN DE SERVICIOS
+
+                                </span>
+
+                                <h1 th:text="${'Proforma #' + proforma.idProforma}">
+
+                                    Proforma #000
+
+                                </h1>
+
+                                <span class="rv-documento-estado" th:classappend="${proforma.idEstado == 27
+                                          ? ' rv-estado-pendiente'
+                                          : (proforma.idEstado == 24
+                                          ? ' rv-estado-aprobado'
+                                          : (proforma.idEstado == 81
+                                          ? ' rv-estado-facturado'
+                                          : (proforma.idEstado == 28
+                                          ? ' rv-estado-rechazado'
+                                          : ' rv-estado-neutral')))}">
+
+                                    <i class="bi bi-circle-fill"></i>
+
+                                    <span th:text="${proforma.estado != null
+                                        ? proforma.estado
+                                        : 'Sin estado'}">
+
+                                        COTIZACIÓN PENDIENTE
+
+                                    </span>
+
+                                </span>
+
+                            </div>
+
+                        </header>
+
+                        <!-- ====================================== -->
+                        <!-- INFORMACION GENERAL                    -->
+                        <!-- ====================================== -->
+
+                        <section class="rv-documento-seccion">
+
+                            <div class="rv-documento-titulo">
+
+                                <div class="rv-documento-icono">
+
+                                    <i class="bi bi-person-vcard"></i>
+
+                                </div>
+
+                                <div>
+
+                                    <h3>Información de la cotización</h3>
+
+                                    <p>
+
+                                        Datos del cliente y del documento.
+
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+                            <div class="rv-documento-datos">
+
+                                <!-- CLIENTE -->
+
+                                <div class="rv-documento-dato">
+
+                                    <span>Cliente</span>
+
+                                    <strong th:text="${nombreVisible}">
+
+                                        Cliente
+
+                                    </strong>
+
+                                </div>
+
+                                <!-- NUMERO DE PROFORMA -->
+
+                                <div class="rv-documento-dato">
+
+                                    <span>Número de proforma</span>
+
+                                    <strong th:text="${'#' + proforma.idProforma}">
+
+                                        #000
+
+                                    </strong>
+
+                                </div>
+
+                                <!-- FECHA DE EMISION -->
+
+                                <div class="rv-documento-dato">
+
+                                    <span>Fecha de emisión</span>
+
+                                    <strong th:text="${proforma.fechaCreacion != null
+                                        ? #temporals.format(
+                                            proforma.fechaCreacion,
+                                            'dd/MM/yyyy HH:mm')
+                                        : 'No disponible'}">
+
+                                        No disponible
+
+                                    </strong>
+
+                                </div>
+
+                                <!-- INCIDENTE -->
+
+                                <div class="rv-documento-dato">
+
+                                    <span>Incidente asociado</span>
+
+                                    <a th:href="@{/cliente/incidentes/{id}
+                                                (id=${proforma.idIncidente})}">
+
+                                        <strong th:text="${'#' + proforma.idIncidente}">
+
+                                            #000
+
+                                        </strong>
+
+                                        <i class="bi bi-box-arrow-up-right"></i>
+
+                                    </a>
+
+                                </div>
+
+                                <!-- VERSION -->
+
+                                <div class="rv-documento-dato">
+
+                                    <span>Versión de cotización</span>
+
+                                    <strong th:text="${proforma.numeroVersion}">
+
+                                        1
+
+                                    </strong>
+
+                                </div>
+
+                                <!-- MONEDA -->
+
+                                <div class="rv-documento-dato">
+
+                                    <span>Moneda</span>
+
+                                    <strong>CRC - Colones</strong>
+
+                                </div>
+
+                                <!-- FECHA DE ENVIO -->
+
+                                <div class="rv-documento-dato">
+
+                                    <span>Fecha de envío</span>
+
+                                    <strong th:text="${proforma.fechaEnvio != null
+                                        ? #temporals.format(
+                                            proforma.fechaEnvio,
+                                            'dd/MM/yyyy HH:mm')
+                                        : 'No registrada'}">
+
+                                        No registrada
+
+                                    </strong>
+
+                                </div>
+
+                                <!-- FECHA DE RESPUESTA -->
+
+                                <div class="rv-documento-dato">
+
+                                    <span>Fecha de respuesta</span>
+
+                                    <strong th:text="${proforma.fechaRespuesta != null
+                                        ? #temporals.format(
+                                            proforma.fechaRespuesta,
+                                            'dd/MM/yyyy HH:mm')
+                                        : (proforma.idEstado == 27
+                                        ? 'Pendiente de respuesta'
+                                        : 'No registrada')}">
+
+                                        Pendiente de respuesta
+
+                                    </strong>
+
+                                </div>
+
+                            </div>
+
+                        </section>
+
+                        <!-- ====================================== -->
+                        <!-- INFORMACION DEL INCIDENTE              -->
+                        <!-- ====================================== -->
+
+                        <section class="rv-documento-seccion" th:if="${incidente != null}">
+
+                            <div class="rv-documento-titulo rv-titulo-con-accion">
+
+                                <div class="rv-documento-icono">
+
+                                    <i class="bi bi-truck"></i>
+
+                                </div>
+
+                                <div>
+
+                                    <h3>Solicitud de asistencia</h3>
+
+                                    <p>
+
+                                        Incidente relacionado con esta cotización.
+
+                                    </p>
+
+                                </div>
+
+                                <a class="rv-documento-boton rv-boton-secundario" th:href="@{/cliente/incidentes/{id}
+                                            (id=${proforma.idIncidente})}">
+
+                                    <i class="bi bi-eye"></i>
+
+                                    Ver incidente
+
+                                </a>
+
+                            </div>
+
+                            <div class="rv-documento-datos">
+
+                                <div class="rv-documento-dato">
+
+                                    <span>Número de incidente</span>
+
+                                    <strong th:text="${'#' + incidente.id}">
+
+                                        #000
+
+                                    </strong>
+
+                                </div>
+
+                                <div class="rv-documento-dato">
+
+                                    <span>Tipo de incidente</span>
+
+                                    <strong th:text="${!#strings.isEmpty(incidente.tipoEtiqueta)
+                                        ? incidente.tipoEtiqueta
+                                        : 'No disponible'}">
+
+                                        No disponible
+
+                                    </strong>
+
+                                </div>
+
+                                <div class="rv-documento-dato">
+
+                                    <span>Estado del incidente</span>
+
+                                    <strong th:text="${!#strings.isEmpty(incidente.estadoEtiqueta)
+                                        ? incidente.estadoEtiqueta
+                                        : 'No disponible'}">
+
+                                        No disponible
+
+                                    </strong>
+
+                                </div>
+
+                            </div>
+
+                        </section>
+
+                        <!-- ====================================== -->
+                        <!-- DETALLE DE SERVICIOS Y REPUESTOS       -->
+                        <!-- ====================================== -->
+
+                        <section class="rv-documento-seccion">
+
+                            <div class="rv-documento-titulo rv-titulo-con-accion">
+
+                                <div class="rv-documento-icono">
+
+                                    <i class="bi bi-tools"></i>
+
+                                </div>
+
+                                <div>
+
+                                    <h3>Servicios y repuestos</h3>
+
+                                    <p>
+
+                                        Desglose de los conceptos cotizados.
+
+                                    </p>
+
+                                </div>
+
+                                <span class="rv-documento-contador" th:if="${detalles != null}"
+                                    th:text="${#lists.size(detalles) + ' concepto(s)'}">
+
+                                    0 conceptos
+
+                                </span>
+
+                            </div>
+
+                            <!-- SIN DETALLES -->
+
+                            <div class="rv-documento-vacio" th:if="${detalles == null
+                                     or #lists.isEmpty(detalles)}">
+
+                                <div class="rv-documento-vacio-icono">
+
+                                    <i class="bi bi-file-earmark-text"></i>
+
+                                </div>
+
+                                <h4>No hay conceptos disponibles</h4>
+
+                                <p>
+
+                                    Esta cotización no contiene detalles activos.
+                                    Comunícate con administración antes de autorizarla.
+
+                                </p>
+
+                            </div>
+
+                            <!-- TABLA DE DETALLES -->
+
+                            <div class="rv-documento-tabla-contenedor" th:if="${detalles != null
+                                     and !#lists.isEmpty(detalles)}">
+
+                                <table class="rv-documento-tabla">
+
+                                    <thead>
+
+                                        <tr>
+
+                                            <th scope="col">N.º</th>
+
+                                            <th scope="col">Tipo</th>
+
+                                            <th scope="col">Descripción</th>
+
+                                            <th scope="col" class="rv-texto-centro">
+
+                                                Cantidad
+
+                                            </th>
+
+                                            <th scope="col" class="rv-texto-derecha">
+
+                                                Precio unitario
+
+                                            </th>
+
+                                            <th scope="col" class="rv-texto-derecha">
+
+                                                Subtotal
+
+                                            </th>
+
+                                        </tr>
+
+                                    </thead>
+
+                                    <tbody>
+
+                                        <tr th:each="detalle, iteracion : ${detalles}">
+
+                                            <!-- NUMERO DE LINEA -->
+
+                                            <td th:text="${iteracion.count}">
+
+                                                1
+
+                                            </td>
+
+                                            <!-- TIPO -->
+
+                                            <td>
+
+                                                <span class="rv-documento-tipo rv-tipo-servicio"
+                                                    th:if="${detalle.idConcepto != null}">
+
+                                                    <i class="bi bi-tools"></i>
+
+                                                    Servicio
+
+                                                </span>
+
+                                                <span class="rv-documento-tipo rv-tipo-repuesto"
+                                                    th:if="${detalle.idRepuesto != null}">
+
+                                                    <i class="bi bi-gear"></i>
+
+                                                    Repuesto
+
+                                                </span>
+
+                                                <span th:if="${detalle.idConcepto == null
+                                                    and detalle.idRepuesto == null}">
+
+                                                    Sin clasificación
+
+                                                </span>
+
+                                            </td>
+
+                                            <!-- DESCRIPCION -->
+
+                                            <td class="rv-documento-descripcion">
+
+                                                <strong th:text="${detalle.descripcion != null
+                                                    ? detalle.descripcion
+                                                    : 'Sin descripción'}">
+
+                                                    Descripción del concepto
+
+                                                </strong>
+
+                                            </td>
+
+                                            <!-- CANTIDAD -->
+
+                                            <td class="rv-texto-centro" th:text="${detalle.cantidad != null
+                                                    ? #numbers.formatDecimal(
+                                                        detalle.cantidad,
+                                                        1,
+                                                        'POINT',
+                                                        2,
+                                                        'COMMA')
+                                                    : 'No disponible'}">
+
+                                                1,00
+
+                                            </td>
+
+                                            <!-- PRECIO UNITARIO -->
+
+                                            <td class="rv-texto-derecha rv-documento-moneda" th:text="${detalle.precioUnitario != null
+                                                    ? '₡ ' + #numbers.formatDecimal(
+                                                        detalle.precioUnitario,
+                                                        1,
+                                                        'POINT',
+                                                        2,
+                                                        'COMMA')
+                                                    : 'No disponible'}">
+
+                                                ₡ 0,00
+
+                                            </td>
+
+                                            <!-- SUBTOTAL -->
+
+                                            <td class="rv-texto-derecha rv-documento-moneda">
+
+                                                <strong th:text="${detalle.subtotal != null
+                                                    ? '₡ ' + #numbers.formatDecimal(
+                                                        detalle.subtotal,
+                                                        1,
+                                                        'POINT',
+                                                        2,
+                                                        'COMMA')
+                                                    : 'No disponible'}">
+
+                                                    ₡ 0,00
+
+                                                </strong>
+
+                                            </td>
+
+                                        </tr>
+
+                                    </tbody>
+
+                                </table>
+
+                            </div>
+
+                            <!-- ================================== -->
+                            <!-- TOTAL DE LA PROFORMA               -->
+                            <!-- ================================== -->
+
+                            <div class="rv-documento-resumen">
+
+                                <div class="rv-documento-resumen-info">
+
+                                    <div class="rv-documento-icono">
+
+                                        <i class="bi bi-info-circle"></i>
+
+                                    </div>
+
+                                    <div>
+
+                                        <strong>Información del importe</strong>
+
+                                        <p>
+
+                                            El monto corresponde a los conceptos
+                                            registrados en esta cotización.
+
+                                        </p>
+
+                                        <span>
+
+                                            Moneda: colones costarricenses (CRC).
+
+                                        </span>
+
+                                    </div>
+
+                                </div>
+
+                                <div class="rv-documento-total">
+
+                                    <div class="rv-documento-total-icono">
+
+                                        <i class="bi bi-cash-stack"></i>
+
+                                    </div>
+
+                                    <div>
+
+                                        <span>TOTAL COTIZADO</span>
+
+                                        <strong th:text="${totalProforma != null
+                                            ? '₡ ' + #numbers.formatDecimal(
+                                                totalProforma,
+                                                1,
+                                                'POINT',
+                                                2,
+                                                'COMMA')
+                                            : 'No disponible'}">
+
+                                            ₡ 0,00
+
+                                        </strong>
+
+                                        <small>
+
+                                            Importe total de la proforma
+
+                                        </small>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </section>
+
+                        <!-- ====================================== -->
+                        <!-- AUTORIZACION DE LA COTIZACION          -->
+                        <!-- ====================================== -->
+
+                        <section class="rv-documento-seccion" id="autorizar-proforma" th:if="${puedeAutorizar == true
+                                     and detalles != null
+                                     and !#lists.isEmpty(detalles)
+                                     and totalProforma != null
+                                     and totalProforma > 0}">
+
+                            <div class="rv-documento-titulo">
+
+                                <div class="rv-documento-icono">
+
+                                    <i class="bi bi-shield-check"></i>
+
+                                </div>
+
+                                <div>
+
+                                    <h3>Autorización del cliente</h3>
+
+                                    <p>
+
+                                        Revisa la información antes de continuar.
+
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+                            <!-- INFORMACION IMPORTANTE -->
+
+                            <div class="rv-documento-aviso rv-aviso-info">
+
+                                <i class="bi bi-info-circle-fill"></i>
+
+                                <div>
+
+                                    <strong>¿Qué sucede al aprobar?</strong>
+
+                                    <p>
+
+                                        Al aprobar esta cotización, se generará
+                                        automáticamente la factura correspondiente.
+                                        Podrás consultarla y seleccionar tu método
+                                        de pago desde el portal.
+
+                                        La aprobación no realiza ningún cobro automático.
+
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+                            <!-- FORMULARIO -->
+
+                            <form class="rv-documento-formulario" th:action="@{/cliente/proformas/{id}/autorizar
+                                            (id=${proforma.idProforma})}" method="post" id="formAutorizarProforma">
+
+                                <!-- OBSERVACIONES -->
+
+                                <div class="rv-documento-campo">
+
+                                    <label for="observaciones">
+
+                                        Observaciones adicionales
+
+                                        <span>(opcional)</span>
+
+                                    </label>
+
+                                    <textarea id="observaciones" name="observaciones" rows="3"
+                                        placeholder="Escribe alguna observación sobre los servicios o repuestos cotizados..."></textarea>
+
+                                    <small>
+
+                                        No incluyas contraseñas, códigos bancarios
+                                        ni datos de tarjetas.
+
+                                    </small>
+
+                                </div>
+
+                                <!-- CONFIRMACION -->
+
+                                <div class="rv-documento-confirmacion">
+
+                                    <input type="checkbox" id="confirmarRevision" required>
+
+                                    <label for="confirmarRevision">
+
+                                        <strong>
+
+                                            Confirmo que he revisado la cotización.
+
+                                        </strong>
+
+                                        <span>
+
+                                            He verificado los servicios, repuestos,
+                                            cantidades y montos indicados.
+
+                                        </span>
+
+                                    </label>
+
+                                </div>
+
+                                <!-- BOTONES -->
+
+                                <div class="rv-documento-acciones">
+
+                                    <button type="submit" class="rv-documento-boton rv-boton-principal" name="decision"
+                                        value="APROBADA">
+
+                                        <i class="bi bi-check-circle"></i>
+
+                                        Aprobar y generar factura
+
+                                    </button>
+
+                                    <button type="submit" class="rv-documento-boton rv-boton-rechazar" name="decision"
+                                        value="RECHAZADA">
+
+                                        <i class="bi bi-x-circle"></i>
+
+                                        Rechazar cotización
+
+                                    </button>
+
+                                    <a class="rv-documento-boton rv-boton-secundario"
+                                        th:href="@{/cliente/inicio#mis-proformas}">
+
+                                        <i class="bi bi-arrow-left"></i>
+
+                                        Volver
+
+                                    </a>
+
+                                </div>
+
+                            </form>
+
+                        </section>
+
+                        <!-- ====================================== -->
+                        <!-- PROFORMA FACTURADA                     -->
+                        <!-- ====================================== -->
+
+                        <section class="rv-documento-seccion" th:if="${proforma.idEstado == 81}">
+
+                            <div class="rv-documento-aviso rv-aviso-exito">
+
+                                <i class="bi bi-check-circle-fill"></i>
+
+                                <div>
+
+                                    <strong>Cotización facturada</strong>
+
+                                    <p>
+
+                                        La factura correspondiente a esta proforma
+                                        ya fue generada. Puedes consultarla desde
+                                        tu portal de cliente.
+
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+                            <div class="rv-documento-acciones">
+
+                                <a class="rv-documento-boton rv-boton-principal"
+                                    th:href="@{/cliente/inicio#mis-facturas}">
+
+                                    <i class="bi bi-receipt"></i>
+
+                                    Consultar mis facturas
+
+                                </a>
+
+                            </div>
+
+                        </section>
+
+                        <!-- ====================================== -->
+                        <!-- PROFORMA APROBADA                      -->
+                        <!-- ====================================== -->
+
+                        <section class="rv-documento-seccion" th:if="${proforma.idEstado == 24}">
+
+                            <div class="rv-documento-aviso rv-aviso-info">
+
+                                <i class="bi bi-check-circle-fill"></i>
+
+                                <div>
+
+                                    <strong>Cotización aprobada</strong>
+
+                                    <p>
+
+                                        Esta cotización se encuentra aprobada.
+                                        Consulta con administración si la factura
+                                        todavía no aparece en tu portal.
+
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+                            <div class="rv-documento-acciones">
+
+                                <a class="rv-documento-boton rv-boton-principal"
+                                    th:href="@{/cliente/inicio#mis-facturas}">
+
+                                    <i class="bi bi-receipt"></i>
+
+                                    Consultar mis facturas
+
+                                </a>
+
+                            </div>
+
+                        </section>
+
+                        <!-- ====================================== -->
+                        <!-- PROFORMA RECHAZADA                     -->
+                        <!-- ====================================== -->
+
+                        <section class="rv-documento-seccion" th:if="${proforma.idEstado == 28}">
+
+                            <div class="rv-documento-aviso rv-aviso-error">
+
+                                <i class="bi bi-x-circle-fill"></i>
+
+                                <div>
+
+                                    <strong>Cotización rechazada</strong>
+
+                                    <p>
+
+                                        Esta cotización fue rechazada.
+
+                                        Si necesitas modificar los servicios
+                                        o repuestos, comunícate con administración.
+
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+                            <div class="rv-documento-acciones">
+
+                                <a class="rv-documento-boton rv-boton-secundario"
+                                    th:href="@{/cliente/inicio#mis-proformas}">
+
+                                    <i class="bi bi-arrow-left"></i>
+
+                                    Volver a mis proformas
+
+                                </a>
+
+                            </div>
+
+                        </section>
+
+                        <!-- ====================================== -->
+                        <!-- AUTORIZACION NO DISPONIBLE             -->
+                        <!-- ====================================== -->
+
+                        <section class="rv-documento-seccion" th:if="${proforma.idEstado == 27
+                                     and (puedeAutorizar != true
+                                     or detalles == null
+                                     or #lists.isEmpty(detalles)
+                                     or totalProforma == null
+                                     or totalProforma <= 0)}">
+
+                            <div class="rv-documento-aviso rv-aviso-advertencia">
+
+                                <i class="bi bi-exclamation-triangle-fill"></i>
+
+                                <div>
+
+                                    <strong>Autorización no disponible</strong>
+
+                                    <p>
+
+                                        Esta proforma todavía no reúne las
+                                        condiciones necesarias para ser autorizada.
+
+                                        Comunícate con administración.
+
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+                        </section>
+
+                        <!-- ====================================== -->
+                        <!-- OTROS ESTADOS                          -->
+                        <!-- ====================================== -->
+
+                        <section class="rv-documento-seccion" th:if="${proforma.idEstado != 27
+                                     and proforma.idEstado != 24
+                                     and proforma.idEstado != 28
+                                     and proforma.idEstado != 81}">
+
+                            <div class="rv-documento-aviso rv-aviso-info">
+
+                                <i class="bi bi-info-circle-fill"></i>
+
+                                <div>
+
+                                    <strong>Estado de la cotización</strong>
+
+                                    <p>
+
+                                        Esta cotización no se encuentra disponible
+                                        para autorización en su estado actual.
+
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+                        </section>
+
+                        <!-- ====================================== -->
+                        <!-- PIE DEL DOCUMENTO                      -->
+                        <!-- ====================================== -->
+
+                        <footer class="rv-documento-pie">
+
+                            <div class="rv-documento-seguridad">
+
+                                <div class="rv-documento-icono">
+
+                                    <i class="bi bi-shield-lock"></i>
+
+                                </div>
+
+                                <div>
+
+                                    <strong>Autorización segura</strong>
+
+                                    <p>
+
+                                        La información se consulta desde Rescate Vial CR.
+                                        Toda autorización se procesa mediante tu cuenta
+                                        autenticada y las validaciones del servidor.
+
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+                            <div class="rv-documento-pie-marca">
+
+                                <strong>Rescate Vial CR</strong>
+
+                                <span>Gestión de asistencia vial</span>
+
+                            </div>
+
+                        </footer>
+
+                    </article>
+
+                    <!-- ========================================== -->
+                    <!-- INFORMACION COMPLEMENTARIA                 -->
+                    <!-- ========================================== -->
+
+                    <div class="rv-documento-nota">
+
+                        <i class="bi bi-file-earmark-text"></i>
+
+                        <span>
+
+                            Este documento corresponde a una cotización de servicios.
+                            No constituye una factura ni un comprobante de pago.
+
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </main>
+
+        </div>
+
+    </div>
+
+</body>
+
+</html>

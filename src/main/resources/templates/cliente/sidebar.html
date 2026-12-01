@@ -1,28 +1,244 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org"><body>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<body>
+
+    <!-- ================================================== -->
+    <!-- PROYECTO: RESCATE VIAL CR                           -->
+    <!-- ARCHIVO: sidebar.html                              -->
+    <!-- DESCRIPCION: MENU LATERAL DEL PORTAL DEL CLIENTE    -->
+    <!-- ================================================== -->
+
     <aside th:fragment="sidebar" class="sidebar" id="sidebar">
+
+        <!-- ================================================== -->
+        <!-- ENCABEZADO DEL MENU LATERAL                        -->
+        <!-- ================================================== -->
+
         <div class="sidebar-header">
+
             <a class="sidebar-brand-link" th:href="@{/cliente/inicio}" aria-label="Ir a mi inicio">
-                <div class="brand-icon"><img class="brand-logo" th:src="@{/img/grua.svg}" src="/img/grua.svg" alt="" aria-hidden="true"></div>
-                <div class="brand-text"><h1>Rescate Vial CR</h1><span>Gestión de Asistencia Vial</span></div>
+
+                <div class="brand-icon">
+
+                    <img class="brand-logo" th:src="@{/img/grua.svg}" src="/img/grua.svg" alt="" aria-hidden="true">
+
+                </div>
+
+                <div class="brand-text">
+
+                    <h1>Rescate Vial CR</h1>
+
+                    <span>Gestión de Asistencia Vial</span>
+
+                </div>
+
             </a>
-            <button class="close-sidebar" id="closeSidebar" type="button" aria-label="Cerrar menú"><i class="bi bi-x-lg"></i></button>
+
+            <button class="close-sidebar" id="closeSidebar" type="button" aria-label="Cerrar menú">
+
+                <i class="bi bi-x-lg"></i>
+
+            </button>
+
         </div>
+
+        <!-- ================================================== -->
+        <!-- NAVEGACION DEL PORTAL DEL CLIENTE                  -->
+        <!-- ================================================== -->
+
         <nav class="sidebar-nav" aria-label="Menú del cliente">
+
+            <!-- ================================================== -->
+            <!-- INICIO DEL CLIENTE                                 -->
+            <!-- ================================================== -->
+
             <div class="nav-section">
-                <a th:href="@{/cliente/inicio}" class="nav-link active" aria-current="page"><i class="bi bi-grid-1x2-fill"></i><span>Mi inicio</span></a>
+
+                <a th:href="@{/cliente/inicio}" class="nav-link"
+                    th:classappend="${seccionActiva == 'inicio'} ? 'active' : ''"
+                    th:attr="aria-current=${seccionActiva == 'inicio' ? 'page' : null}">
+
+                    <i class="bi bi-grid-1x2-fill"></i>
+
+                    <span>Mi inicio</span>
+
+                </a>
+
             </div>
+
+            <!-- ================================================== -->
+            <!-- ASISTENCIA VIAL                                    -->
+            <!-- ================================================== -->
+
             <div class="nav-section">
-                <a class="nav-link" th:href="@{/cliente/inicio(abrirIncidente=true)}" data-open-incident><i class="bi bi-exclamation-triangle"></i><span>Reportar incidente</span></a>
+
+                <!-- REPORTAR INCIDENTE -->
+
+                <a class="nav-link" th:href="@{/cliente/inicio(abrirIncidente=true)}" data-open-incident>
+
+                    <i class="bi bi-exclamation-triangle"></i>
+
+                    <span>Reportar incidente</span>
+
+                </a>
+
+                <!-- MIS VEHICULOS -->
+
+                <a class="nav-link" th:href="@{/cliente/inicio#mis-vehiculos}">
+
+                    <i class="bi bi-car-front"></i>
+
+                    <span>Mis vehículos</span>
+
+                </a>
+
+                <!-- MIS INCIDENTES -->
+
+                <a class="nav-link" th:href="@{/cliente/inicio#mis-incidentes}">
+
+                    <i class="bi bi-clipboard-check"></i>
+
+                    <span>Mis incidentes</span>
+
+                </a>
+
             </div>
+
+            <!-- ================================================== -->
+            <!-- COTIZACIONES Y FACTURACION                         -->
+            <!-- ================================================== -->
+
             <div class="nav-section">
-                <a th:href="@{/cliente/cuenta}" class="nav-link"><i class="bi bi-person-circle"></i><span>Mi cuenta</span></a>
+
+                <!-- MIS PROFORMAS -->
+
+                <a class="nav-link" th:href="@{/cliente/inicio#mis-proformas}">
+
+                    <i class="bi bi-file-earmark-text"></i>
+
+                    <span>Mis proformas</span>
+
+                </a>
+
+                <!-- MIS FACTURAS -->
+
+                <a class="nav-link" th:href="@{/cliente/inicio#mis-facturas}">
+
+                    <i class="bi bi-receipt"></i>
+
+                    <span>Mis facturas</span>
+
+                </a>
+
+                <!-- MIS PAGOS -->
+
+                <a class="nav-link" th:href="@{/cliente/inicio#mis-pagos}">
+
+                    <i class="bi bi-credit-card"></i>
+
+                    <span>Mis pagos</span>
+
+                </a>
+
             </div>
+
+            <!-- ================================================== -->
+            <!-- CUENTA DEL CLIENTE                                 -->
+            <!-- ================================================== -->
+
             <div class="nav-section">
-                <a th:href="@{/acerca-de}" class="nav-link"><i class="bi bi-info-circle"></i><span>Acerca de</span></a>
+
+                <a th:href="@{/cliente/cuenta}" class="nav-link"
+                    th:classappend="${seccionActiva == 'cuenta'} ? 'active' : ''"
+                    th:attr="aria-current=${seccionActiva == 'cuenta' ? 'page' : null}">
+
+                    <i class="bi bi-person-circle"></i>
+
+                    <span>Mi cuenta</span>
+
+                </a>
+
             </div>
+
+            <!-- ================================================== -->
+            <!-- INFORMACION DEL SISTEMA                            -->
+            <!-- ================================================== -->
+
+            <div class="nav-section">
+
+                <a th:href="@{/acerca-de}" class="nav-link">
+
+                    <i class="bi bi-info-circle"></i>
+
+                    <span>Acerca de</span>
+
+                </a>
+
+            </div>
+
+            <!-- ================================================== -->
+            <!-- CERRAR SESION                                      -->
+            <!-- ================================================== -->
+
+            <div class="nav-section">
+
+                <form th:action="@{/logout}" method="post" style="margin: 0;">
+
+                    <button type="submit" class="nav-link" style="width: 100%;
+                                   border: 0;
+                                   background: transparent;
+                                   text-align: left;
+                                   cursor: pointer;">
+
+                        <i class="bi bi-box-arrow-right"></i>
+
+                        <span>Cerrar sesión</span>
+
+                    </button>
+
+                </form>
+
+            </div>
+
         </nav>
-        <div class="sidebar-footer"><div class="system-status"><i class="bi bi-shield-check"></i><div><strong>Portal del cliente</strong><span>Tu espacio de asistencia vial</span></div></div><script defer src="/js/deployment-version.js"></script></div>
-        <script defer src="/js/certificate-expiry-alert.js"></script>
+
+        <!-- ================================================== -->
+        <!-- PIE DEL MENU LATERAL                               -->
+        <!-- ================================================== -->
+
+        <div class="sidebar-footer">
+
+            <div class="system-status">
+
+                <i class="bi bi-shield-check"></i>
+
+                <div>
+
+                    <strong>Portal del cliente</strong>
+
+                    <span>Tu espacio de asistencia vial</span>
+
+                </div>
+
+            </div>
+
+            <!-- VERSION DEL SISTEMA -->
+
+            <script defer th:src="@{/js/deployment-version.js}" src="/js/deployment-version.js">
+            </script>
+
+        </div>
+
+        <!-- ================================================== -->
+        <!-- ALERTA DE VENCIMIENTO DEL CERTIFICADO               -->
+        <!-- ================================================== -->
+
+        <script defer th:src="@{/js/certificate-expiry-alert.js}" src="/js/certificate-expiry-alert.js">
+        </script>
+
     </aside>
-</body></html>
+
+</body>
+
+</html>

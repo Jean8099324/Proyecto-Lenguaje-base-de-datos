@@ -1,68 +1,1186 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
+
 <head th:replace="~{fragments/head :: head('Incidentes', true)}"></head>
+
 <body>
-<div class="app-layout">
-    <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
-    <div class="sidebar-overlay" id="sidebarOverlay"></div>
-    <div class="main-content">
-        <header class="topbar"><div class="topbar-left"><button class="menu-button" id="menuButton"><i class="bi bi-list"></i></button></div><div th:replace="~{fragments/perfil-topbar :: perfil}"></div></header>
-        <main class="page-content">
-            <section class="page-heading"><div><h2>Incidentes</h2></div><button type="button" class="btn-primary-custom" id="btnNuevoIncidente"><i class="bi bi-plus-lg"></i> Nuevo incidente</button></section>
-            <div th:if="${mensajeExito}" class="alert alert-success" th:text="${mensajeExito}"></div><div th:if="${mensajeError}" class="alert alert-danger" th:text="${mensajeError}"></div>
-            <section class="content-card">
-                <div class="incident-filters">
-                    <div class="search-box"><i class="bi bi-search"></i><input id="buscarIncidente" type="search" placeholder="Buscar por detalle, vehículo o ubicación..."></div>
-                    <select id="filtroTipo" aria-label="Filtrar por tipo"><option value="">Todos los tipos</option><option th:each="o : ${tiposIncidente}" th:value="${o.id}" th:text="${o.etiqueta}"></option></select>
-                    <select id="filtroPrioridad" aria-label="Filtrar por prioridad"><option value="">Todas las prioridades</option><option th:each="o : ${prioridades}" th:value="${o.id}" th:text="${o.etiqueta}"></option></select>
-                    <select id="filtroEstado" aria-label="Filtrar por estado"><option value="">Todos los estados</option><option th:each="o : ${estadosFiltro}" th:value="${o.id}" th:text="${o.nombreEstado}"></option></select>
-                    <div class="incident-date-filters"><span>Fecha del reporte</span><label for="filtroFechaDesde">Desde</label><input id="filtroFechaDesde" type="date"><label for="filtroFechaHasta">Hasta</label><input id="filtroFechaHasta" type="date"><button id="limpiarFechas" type="button">Limpiar fechas</button></div>
+
+    <div class="app-layout">
+
+        <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <div class="main-content">
+
+            <!-- BARRA SUPERIOR -->
+
+            <header class="topbar">
+
+                <div class="topbar-left">
+
+                    <button type="button" class="menu-button" id="menuButton" aria-label="Abrir menú">
+
+                        <i class="bi bi-list"></i>
+
+                    </button>
+
                 </div>
-                <div class="table-responsive"><table><thead><tr><th>#INCIDENTE</th><th><button class="sort-button" type="button" data-sort="fecha">FECHA / HORA <i class="bi bi-arrow-down-up" aria-hidden="true"></i></button></th><th>VEHÍCULO</th><th>UBICACIÓN</th><th><button class="sort-button" type="button" data-sort="tipo">TIPO <i class="bi bi-arrow-down-up" aria-hidden="true"></i></button></th><th><button class="sort-button" type="button" data-sort="prioridad">PRIORIDAD <i class="bi bi-arrow-down-up" aria-hidden="true"></i></button></th><th><button class="sort-button" type="button" data-sort="estado">ESTADO <i class="bi bi-arrow-down-up" aria-hidden="true"></i></button></th><th>TALLER</th><th>DETALLE</th><th>ACCIONES</th></tr></thead>
-                    <tbody id="tablaIncidentes"><tr th:each="i : ${incidentes}" class="incident-row" title="Doble clic para ver el detalle" th:data-detalle-url="@{/incidentes/detalle/{id}(id=${i.id})}" th:data-tipo="${i.tipoEtiqueta}" th:data-prioridad="${i.prioridadEtiqueta}" th:data-estado="${i.estadoEtiqueta}" th:data-fecha="${i.fechaReporte}" th:data-hora="${i.horaReporte}" th:data-tipo-etiqueta="${i.tipoEtiqueta}" th:data-prioridad-etiqueta="${i.prioridadEtiqueta}" th:data-estado-etiqueta="${i.estadoEtiqueta}">
-                        <td><strong th:text="${i.id}">1</strong></td><td><span th:text="${i.fechaReporte != null ? #temporals.format(i.fechaReporte, 'dd/MM/yyyy') : '—'}">—</span><small class="incident-time" th:text="${i.horaReporte}">—</small></td><td th:text="${i.vehiculoEtiqueta}">Vehículo</td><td class="incident-location" th:text="${i.ubicacionEtiqueta}">Ubicación</td>
-                        <td th:text="${i.tipoEtiqueta}">Tipo</td><td><span class="priority-label" th:classappend="${i.prioridadEtiqueta != null and i.prioridadEtiqueta.equalsIgnoreCase('BAJA') ? ' priority-low' : (i.prioridadEtiqueta != null and i.prioridadEtiqueta.equalsIgnoreCase('MEDIA') ? ' priority-medium' : (i.prioridadEtiqueta != null and i.prioridadEtiqueta.equalsIgnoreCase('ALTA') ? ' priority-high' : ' priority-urgent'))}" th:text="${i.prioridadEtiqueta}">Prioridad</span></td><td><span class="status-label" th:classappend="${i.idEstado == 3 ? ' status-reported' : (i.idEstado == 4 ? ' status-assigned' : (i.idEstado == 5 ? ' status-dispatched' : (i.idEstado == 6 ? ' status-attending' : (i.idEstado == 7 ? ' status-transfer' : (i.idEstado == 8 ? ' status-completed' : '')))))}" th:text="${i.estadoEtiqueta}">Estado</span></td><td th:text="${i.nombreTaller ?: 'Sin asignar'}"></td><td class="incident-description" th:text="${i.detalles != null and !i.detalles.isBlank() ? i.detalles : 'Sin detalle'}">Detalle</td>
-                        <td><div class="action-buttons"><a class="action-btn view" title="Ver detalle" th:href="@{/incidentes/detalle/{id}(id=${i.id})}"><i class="bi bi-eye"></i></a><a class="action-btn edit" title="Editar" th:href="@{/incidentes/modificar/{id}(id=${i.id})}"><i class="bi bi-pencil-square"></i></a><form th:action="@{/incidentes/desactivar/{id}(id=${i.id})}" method="post" onsubmit="return confirm('¿Desactivar este incidente?')"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"><button class="action-btn delete" type="submit" title="Desactivar"><i class="bi bi-archive"></i></button></form></div></td>
-                    </tr><tr id="sinResultados" hidden><td colspan="10" class="text-center">No hay incidentes que coincidan con la búsqueda.</td></tr><tr th:if="${#lists.isEmpty(incidentes)}"><td colspan="10" class="text-center">No hay incidentes registrados.</td></tr></tbody>
-                </table></div><div class="table-footer"><span><strong th:text="${totalIncidentes}">0</strong> incidentes registrados</span><div class="pagination-custom" aria-label="Paginación de incidentes"><a class="pagination-custom-link" th:classappend="${paginaActual <= 1} ? ' disabled'" th:href="@{/incidentes/listado(pagina=${paginaActual > 1 ? paginaActual - 1 : 1})}" aria-label="Página anterior">Anterior</a><span>Página <strong th:text="${paginaActual}">1</strong> de <strong th:text="${totalPaginas}">1</strong></span><a class="pagination-custom-link" th:classappend="${paginaActual >= totalPaginas} ? ' disabled'" th:href="@{/incidentes/listado(pagina=${paginaActual < totalPaginas ? paginaActual + 1 : totalPaginas})}" aria-label="Página siguiente">Siguiente</a></div></div>
-            </section>
-        </main>
+
+                <div th:replace="~{fragments/perfil-topbar :: perfil}"></div>
+
+            </header>
+
+            <main class="page-content">
+
+                <!-- ENCABEZADO DE INCIDENTES -->
+
+                <section class="page-heading">
+
+                    <div>
+                        <h2>Incidentes</h2>
+                    </div>
+
+                    <button type="button" class="btn-primary-custom" id="btnNuevoIncidente">
+
+                        <i class="bi bi-plus-lg"></i>
+
+                        Nuevo incidente
+
+                    </button>
+
+                </section>
+
+                <!-- MENSAJES DEL SISTEMA -->
+
+                <div th:if="${mensajeExito}" class="alert alert-success" role="status" th:text="${mensajeExito}">
+                </div>
+
+                <div th:if="${mensajeError}" class="alert alert-danger" role="alert" th:text="${mensajeError}">
+                </div>
+
+                <!-- LISTADO DE INCIDENTES -->
+
+                <section class="content-card">
+
+                    <!-- FILTROS DE BUSQUEDA -->
+
+                    <div class="incident-filters">
+
+                        <div class="search-box">
+
+                            <i class="bi bi-search"></i>
+
+                            <input id="buscarIncidente" type="search"
+                                placeholder="Buscar por detalle, vehículo o ubicación..." aria-label="Buscar incidente">
+
+                        </div>
+
+                        <!-- FILTRO POR TIPO -->
+
+                        <select id="filtroTipo" aria-label="Filtrar por tipo">
+
+                            <option value="">
+                                Todos los tipos
+                            </option>
+
+                            <option th:each="o : ${tiposIncidente}" th:value="${o.id}" th:text="${o.etiqueta}">
+                            </option>
+
+                        </select>
+
+                        <!-- FILTRO POR PRIORIDAD -->
+
+                        <select id="filtroPrioridad" aria-label="Filtrar por prioridad">
+
+                            <option value="">
+                                Todas las prioridades
+                            </option>
+
+                            <option th:each="o : ${prioridades}" th:value="${o.id}" th:text="${o.etiqueta}">
+                            </option>
+
+                        </select>
+
+                        <!-- FILTRO POR ESTADO -->
+
+                        <select id="filtroEstado" aria-label="Filtrar por estado">
+
+                            <option value="">
+                                Todos los estados
+                            </option>
+
+                            <option th:each="o : ${estadosFiltro}" th:value="${o.id}" th:text="${o.nombreEstado}">
+                            </option>
+
+                        </select>
+
+                        <!-- FILTROS POR FECHA -->
+
+                        <div class="incident-date-filters">
+
+                            <span>Fecha del reporte</span>
+
+                            <label for="filtroFechaDesde">
+                                Desde
+                            </label>
+
+                            <input id="filtroFechaDesde" type="date">
+
+                            <label for="filtroFechaHasta">
+                                Hasta
+                            </label>
+
+                            <input id="filtroFechaHasta" type="date">
+
+                            <button id="limpiarFechas" type="button">
+
+                                Limpiar fechas
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <!-- INFORMACION DE NAVEGACION -->
+
+                    <div class="alert alert-info" role="note">
+
+                        <i class="bi bi-info-circle"></i>
+
+                        Seleccione <strong>Ver detalle</strong> para consultar
+                        y gestionar los servicios, reparaciones, proformas,
+                        facturación, evidencias e historial de cada incidente.
+
+                    </div>
+
+                    <!-- TABLA DE INCIDENTES -->
+
+                    <div class="table-responsive">
+
+                        <table>
+
+                            <thead>
+
+                                <tr>
+
+                                    <th>#INCIDENTE</th>
+
+                                    <th>
+
+                                        <button class="sort-button" type="button" data-sort="fecha">
+
+                                            FECHA / HORA
+
+                                            <i class="bi bi-arrow-down-up" aria-hidden="true">
+                                            </i>
+
+                                        </button>
+
+                                    </th>
+
+                                    <th>VEHÍCULO</th>
+
+                                    <th>UBICACIÓN</th>
+
+                                    <th>
+
+                                        <button class="sort-button" type="button" data-sort="tipo">
+
+                                            TIPO
+
+                                            <i class="bi bi-arrow-down-up" aria-hidden="true">
+                                            </i>
+
+                                        </button>
+
+                                    </th>
+
+                                    <th>
+
+                                        <button class="sort-button" type="button" data-sort="prioridad">
+
+                                            PRIORIDAD
+
+                                            <i class="bi bi-arrow-down-up" aria-hidden="true">
+                                            </i>
+
+                                        </button>
+
+                                    </th>
+
+                                    <th>
+
+                                        <button class="sort-button" type="button" data-sort="estado">
+
+                                            ESTADO
+
+                                            <i class="bi bi-arrow-down-up" aria-hidden="true">
+                                            </i>
+
+                                        </button>
+
+                                    </th>
+
+                                    <th>TALLER</th>
+
+                                    <th>DETALLE</th>
+
+                                    <th>ACCIONES</th>
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody id="tablaIncidentes">
+
+                                <!-- REGISTROS DE INCIDENTES -->
+
+                                <tr th:each="i : ${incidentes}" class="incident-row"
+                                    title="Doble clic para ver el detalle"
+                                    th:data-detalle-url="@{/incidentes/detalle/{id}(id=${i.id})}"
+                                    th:data-tipo="${i.tipoEtiqueta}" th:data-prioridad="${i.prioridadEtiqueta}"
+                                    th:data-estado="${i.estadoEtiqueta}" th:data-fecha="${i.fechaReporte}"
+                                    th:data-hora="${i.horaReporte}" th:data-tipo-etiqueta="${i.tipoEtiqueta}"
+                                    th:data-prioridad-etiqueta="${i.prioridadEtiqueta}"
+                                    th:data-estado-etiqueta="${i.estadoEtiqueta}">
+
+                                    <!-- CONSECUTIVO DEL INCIDENTE -->
+
+                                    <td>
+
+                                        <a th:href="@{/incidentes/detalle/{id}(id=${i.id})}"
+                                            th:title="${'Consultar incidente #' + i.id}"
+                                            th:attr="aria-label=${'Consultar incidente ' + i.id}">
+
+                                            <strong th:text="${i.id}">
+                                                1
+                                            </strong>
+
+                                        </a>
+
+                                    </td>
+
+                                    <!-- FECHA Y HORA DEL REPORTE -->
+
+                                    <td>
+
+                                        <span th:text="${i.fechaReporte != null
+                                        ? #temporals.format(
+                                            i.fechaReporte, 'dd/MM/yyyy')
+                                        : '—'}">
+
+                                            —
+
+                                        </span>
+
+                                        <small class="incident-time" th:text="${i.horaReporte}">
+
+                                            —
+
+                                        </small>
+
+                                    </td>
+
+                                    <!-- VEHICULO -->
+
+                                    <td th:text="${i.vehiculoEtiqueta}">
+                                        Vehículo
+                                    </td>
+
+                                    <!-- UBICACION -->
+
+                                    <td class="incident-location" th:text="${i.ubicacionEtiqueta}">
+
+                                        Ubicación
+
+                                    </td>
+
+                                    <!-- TIPO DE INCIDENTE -->
+
+                                    <td th:text="${i.tipoEtiqueta}">
+                                        Tipo
+                                    </td>
+
+                                    <!-- PRIORIDAD -->
+
+                                    <td>
+
+                                        <span class="priority-label" th:classappend="${i.prioridadEtiqueta != null
+                                            and i.prioridadEtiqueta.equalsIgnoreCase('BAJA')
+                                            ? ' priority-low'
+                                            : (i.prioridadEtiqueta != null
+                                            and i.prioridadEtiqueta.equalsIgnoreCase('MEDIA')
+                                            ? ' priority-medium'
+                                            : (i.prioridadEtiqueta != null
+                                            and i.prioridadEtiqueta.equalsIgnoreCase('ALTA')
+                                            ? ' priority-high'
+                                            : ' priority-urgent'))}" th:text="${i.prioridadEtiqueta}">
+
+                                            Prioridad
+
+                                        </span>
+
+                                    </td>
+
+                                    <!-- ESTADO DEL INCIDENTE -->
+
+                                    <td>
+
+                                        <span class="status-label" th:classappend="${i.idEstado == 3
+                                            ? ' status-reported'
+                                            : (i.idEstado == 4
+                                            ? ' status-assigned'
+                                            : (i.idEstado == 5
+                                            ? ' status-dispatched'
+                                            : (i.idEstado == 6
+                                            ? ' status-attending'
+                                            : (i.idEstado == 7
+                                            ? ' status-transfer'
+                                            : (i.idEstado == 8
+                                            ? ' status-completed'
+                                            : '')))))}" th:text="${i.estadoEtiqueta}">
+
+                                            Estado
+
+                                        </span>
+
+                                    </td>
+
+                                    <!-- TALLER ASIGNADO -->
+
+                                    <td th:text="${i.nombreTaller ?: 'Sin asignar'}">
+
+                                        Sin asignar
+
+                                    </td>
+
+                                    <!-- DESCRIPCION DEL INCIDENTE -->
+
+                                    <td class="incident-description" th:text="${i.detalles != null
+                                        and !i.detalles.isBlank()
+                                        ? i.detalles
+                                        : 'Sin detalle'}">
+
+                                        Detalle
+
+                                    </td>
+
+                                    <!-- ACCIONES DEL INCIDENTE -->
+
+                                    <td>
+
+                                        <div class="action-buttons incident-list-actions">
+
+                                            <!-- BOTON VER DETALLE -->
+
+                                            <a class="btn-primary-custom incident-action-detail"
+                                                th:href="@{/incidentes/detalle/{id}(id=${i.id})}"
+                                                th:title="${'Ver detalle del incidente #' + i.id}"
+                                                th:attr="aria-label=${'Ver detalle del incidente ' + i.id}">
+
+                                                <i class="bi bi-eye" aria-hidden="true">
+                                                </i>
+
+                                                <span>Ver detalle</span>
+
+                                            </a>
+
+                                            <!-- BOTON EDITAR INCIDENTE -->
+
+                                            <a class="btn-secondary-custom incident-action-edit"
+                                                th:href="@{/incidentes/modificar/{id}(id=${i.id})}"
+                                                th:title="${'Editar incidente #' + i.id}"
+                                                th:attr="aria-label=${'Editar incidente ' + i.id}">
+
+                                                <i class="bi bi-pencil-square" aria-hidden="true">
+                                                </i>
+
+                                                <span>Editar</span>
+
+                                            </a>
+
+                                            <!-- BOTON DESACTIVAR INCIDENTE -->
+
+                                            <form th:action="@{/incidentes/desactivar/{id}(id=${i.id})}" method="post"
+                                                onsubmit="return confirm('¿Desactivar este incidente?')">
+
+                                                <input type="hidden" th:name="${_csrf.parameterName}"
+                                                    th:value="${_csrf.token}">
+
+                                                <button class="action-btn delete" type="submit"
+                                                    title="Desactivar incidente" aria-label="Desactivar incidente">
+
+                                                    <i class="bi bi-archive" aria-hidden="true">
+                                                    </i>
+
+                                                </button>
+
+                                            </form>
+
+                                        </div>
+
+                                    </td>
+
+                                </tr>
+
+                                <!-- MENSAJE SIN RESULTADOS -->
+
+                                <tr id="sinResultados" hidden>
+
+                                    <td colspan="10" class="text-center">
+
+                                        No hay incidentes que coincidan
+                                        con la búsqueda.
+
+                                    </td>
+
+                                </tr>
+
+                                <!-- MENSAJE SIN INCIDENTES -->
+
+                                <tr th:if="${#lists.isEmpty(incidentes)}">
+
+                                    <td colspan="10" class="text-center">
+
+                                        No hay incidentes registrados.
+
+                                    </td>
+
+                                </tr>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    <!-- PAGINACION DEL LISTADO -->
+
+                    <div class="table-footer">
+
+                        <span>
+
+                            <strong th:text="${totalIncidentes}">
+                                0
+                            </strong>
+
+                            incidentes registrados
+
+                        </span>
+
+                        <div class="pagination-custom" aria-label="Paginación de incidentes">
+
+                            <!-- PAGINA ANTERIOR -->
+
+                            <a class="pagination-custom-link" th:classappend="${paginaActual <= 1} ? ' disabled'"
+                                th:href="@{/incidentes/listado(
+                                pagina=${paginaActual > 1
+                                    ? paginaActual - 1 : 1})}" aria-label="Página anterior">
+
+                                Anterior
+
+                            </a>
+
+                            <!-- PAGINA ACTUAL -->
+
+                            <span>
+
+                                Página
+
+                                <strong th:text="${paginaActual}">
+                                    1
+                                </strong>
+
+                                de
+
+                                <strong th:text="${totalPaginas}">
+                                    1
+                                </strong>
+
+                            </span>
+
+                            <!-- PAGINA SIGUIENTE -->
+
+                            <a class="pagination-custom-link"
+                                th:classappend="${paginaActual >= totalPaginas} ? ' disabled'" th:href="@{/incidentes/listado(
+                                pagina=${paginaActual < totalPaginas
+                                    ? paginaActual + 1 : totalPaginas})}" aria-label="Página siguiente">
+
+                                Siguiente
+
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+            </main>
+
+        </div>
+
     </div>
-</div>
-<div class="custom-modal" id="modalIncidente" th:classappend="${modalAbierto} ? 'show' : ''"><div class="modal-backdrop-custom" id="modalBackdrop"></div><div class="modal-panel incident-modal-panel">
-    <div class="modal-header-custom"><div><h3>Registrar incidente</h3><p>Complete la información disponible del reporte.</p></div><button class="modal-close" id="cerrarModal" type="button"><i class="bi bi-x-lg"></i></button></div>
-    <form th:action="@{/incidentes/guardar}" th:object="${incidenteForm}" method="post"><p class="required-fields-note"><span aria-hidden="true">*</span> Campos obligatorios</p><div class="form-grid">
-        <div class="form-group-custom vehicle-picker"><label for="placaVehiculo" class="required-label">Placa del vehículo</label><div class="plate-input-row"><input id="placaVehiculo" type="search" autocomplete="off" placeholder="Escriba o busque una placa" required><span id="placaConfirmada" class="plate-confirmed" role="status" aria-label="Vehículo seleccionado" title="Vehículo seleccionado" hidden><i class="bi bi-check-lg" aria-hidden="true"></i></span></div><input id="incidenteVehiculoId" type="hidden" th:field="*{idVehiculo}"><div class="vehicle-suggestions" id="vehiculosSugeridos" hidden><button type="button" class="vehicle-suggestion" th:each="v : ${vehiculos}" th:data-id="${v.id}" th:data-placa="${v.etiqueta}" th:data-ocupado="${v.incidenteEnProceso}" th:text="${v.etiqueta}"></button></div><button type="button" class="add-vehicle-link" id="btnAbrirVehiculo" hidden><i class="bi bi-plus-circle"></i> La placa no aparece: registrar vehículo</button><small id="vehiculoSeleccionado" class="picker-message">Seleccione una placa existente.</small><small id="propietarioVehiculo" class="picker-message owner-picker-message" hidden></small></div><small class="field-error" th:if="${mensajeError}" th:text="${mensajeError}"></small>
-        <div class="form-group-custom"><label>Fecha de reporte</label><input type="date" th:field="*{fechaReporte}"></div><div class="form-group-custom"><label>Hora de reporte</label><input type="time" th:field="*{horaReporte}"></div>
-        <div class="form-group-custom"><label class="required-label">Tipo de incidente</label><select th:field="*{idTipoIncidente}" required><option value="">Seleccione tipo</option><option th:each="o : ${tiposIncidente}" th:value="${o.id}" th:text="${o.etiqueta}"></option></select></div>
-        <div class="form-group-custom"><label class="required-label">Prioridad</label><select th:field="*{idPrioridad}" required><option value="">Seleccione prioridad</option><option th:each="o : ${prioridades}" th:value="${o.id}" th:text="${o.etiqueta}"></option></select></div>
-<div class="form-group-custom"><label for="idTaller">Taller de destino</label><select th:field="*{idTaller}"><option value="">Sin taller asignado</option><option th:each="t : ${talleres}" th:value="${t.id}" th:text="${t.nombreTaller + (t.activo ? '' : ' (inactivo)')}"></option></select><small>Opcional: seleccione la sucursal que recibirá el vehículo.</small></div>
-        <fieldset class="location-section full-width"><legend>Ubicación del incidente</legend><div class="location-grid">
-            <div class="form-group-custom"><label class="required-label">Provincia</label><select id="incidenteProvincia" th:field="*{idProvincia}" required><option value="">Seleccione provincia</option><option th:each="o : ${provincias}" th:value="${o.id}" th:text="${o.etiqueta}"></option></select></div>
-            <div class="form-group-custom"><label class="required-label">Cantón</label><select id="incidenteCanton" th:field="*{idCanton}" required><option value="">Seleccione cantón</option><option th:each="o : ${cantones}" th:value="${o.id}" th:text="${o.etiqueta}" th:attr="data-provincia=${o.relacionId}"></option></select></div>
-            <div class="form-group-custom"><label class="required-label">Distrito</label><select id="incidenteDistrito" th:field="*{idDistrito}" required><option value="">Seleccione distrito</option><option th:each="o : ${distritos}" th:value="${o.id}" th:text="${o.etiqueta}" th:attr="data-canton=${o.relacionId}"></option></select></div>
-            <div class="form-group-custom location-notes"><label>Otras señas</label><textarea rows="2" maxlength="200" th:field="*{otrasSenas}" placeholder="Punto de referencia o descripción exacta"></textarea></div>
-        </div></fieldset>
-        <fieldset class="reporter-section full-width"><legend>Persona que reporta</legend><p class="reporter-help">Indique un teléfono para poder dar seguimiento. El correo electrónico es opcional.</p><div class="reporter-grid">
-            <div class="form-group-custom"><label class="required-label">Nombre</label><input type="text" maxlength="100" th:field="*{nombreReportante}" required></div>
-            <div class="form-group-custom"><label>Primer apellido</label><input type="text" maxlength="100" th:field="*{primerApellidoReportante}"></div>
-            <div class="form-group-custom"><label>Segundo apellido</label><input type="text" maxlength="100" th:field="*{segundoApellidoReportante}"></div>
-            <div class="form-group-custom"><label for="telefonoReportante" class="required-label">Teléfono</label><input id="telefonoReportante" type="tel" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" th:field="*{telefonoReportante}" placeholder="Ej. 88888888" title="Ingrese exactamente 8 dígitos numéricos" required></div>
-            <div class="form-group-custom"><label>Correo electrónico</label><input type="email" maxlength="150" th:field="*{correoReportante}" placeholder="nombre@correo.com"></div>
-        </div></fieldset>
-        <input type="hidden" th:field="*{idEstado}" value="3">
-        <div class="form-group-custom full-width"><label>Detalle del incidente</label><textarea rows="3" maxlength="500" th:field="*{detalles}"></textarea></div>
-    </div><div class="modal-actions"><button type="button" class="btn-secondary-custom" id="cancelarIncidente">Cancelar</button><button type="submit" class="btn-primary-custom"><i class="bi bi-check-lg"></i> Guardar incidente</button></div></form>
-</div></div>
-<div class="custom-modal vehicle-modal" id="modalVehiculo"><div class="modal-backdrop-custom" id="vehiculoBackdrop"></div><div class="modal-panel vehicle-modal-panel">
-    <div class="modal-header-custom"><div><h3>Registrar vehículo</h3><p>Complete los datos requeridos para asociarlo al incidente.</p></div><button class="modal-close" id="cerrarVehiculo" type="button"><i class="bi bi-x-lg"></i></button></div>
-    <form id="formVehiculo" th:action="@{/incidentes/vehiculo/guardar}" method="post"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"><div class="form-grid vehicle-form-grid">
-        <div th:replace="~{fragments/cliente-propietario :: selector(null)}"></div>
-        <div class="form-group-custom"><label class="required-label" for="nuevaPlaca">Placa</label><input id="nuevaPlaca" name="placa" maxlength="10" required></div><div class="form-group-custom"><label for="codigoChasis">Código de chasis (opcional)</label><input id="codigoChasis" name="codigoChasis" maxlength="17"></div>
-        <div class="form-group-custom"><label class="required-label" for="idMarca">Marca</label><select id="idMarca" name="idMarca" required><option value="">Seleccione marca</option><option th:each="o : ${marcasVehiculo}" th:value="${o.id}" th:text="${o.etiqueta}"></option></select></div>
-        <div class="form-group-custom"><label class="required-label" for="idModelo">Modelo</label><select id="idModelo" name="idModelo" required><option value="">Seleccione modelo</option><option th:each="o : ${modelosVehiculo}" th:value="${o.id}" th:data-marca="${o.relacionId}" th:text="${o.etiqueta}"></option></select></div>
-        <div class="form-group-custom"><label class="required-label" for="idAnio">Año</label><select id="idAnio" name="idAnio" required><option value="">Seleccione año</option><option th:each="o : ${aniosVehiculo}" th:value="${o.id}" th:data-modelo="${o.relacionId}" th:text="${o.etiqueta}"></option></select></div>
-    </div><div class="vehicle-form-error" id="vehiculoError" role="alert" hidden></div><div class="modal-actions"><button type="button" class="btn-secondary-custom" id="cancelarVehiculo">Cancelar</button><button type="submit" class="btn-primary-custom" id="guardarVehiculo"><i class="bi bi-check-lg"></i> Guardar y seleccionar</button></div></form>
-</div></div>
-<script src="/js/dashboard.js"></script><script src="/js/incidentes.js?v=2"></script>
-<script src="/js/cliente-propietario.js"></script><script src="/js/sidebar.js"></script></body></html>
+
+    <!-- ============================================== -->
+    <!-- MODAL PARA REGISTRAR INCIDENTES                -->
+    <!-- ============================================== -->
+
+    <div class="custom-modal" id="modalIncidente" th:classappend="${modalAbierto} ? 'show' : ''">
+
+        <div class="modal-backdrop-custom" id="modalBackdrop">
+        </div>
+
+        <div class="modal-panel incident-modal-panel">
+
+            <!-- ENCABEZADO DEL MODAL -->
+
+            <div class="modal-header-custom">
+
+                <div>
+
+                    <h3>Registrar incidente</h3>
+
+                    <p>
+                        Complete la información disponible del reporte.
+                    </p>
+
+                </div>
+
+                <button class="modal-close" id="cerrarModal" type="button" aria-label="Cerrar formulario de incidente">
+
+                    <i class="bi bi-x-lg"></i>
+
+                </button>
+
+            </div>
+
+            <!-- FORMULARIO DE REGISTRO -->
+
+            <form th:action="@{/incidentes/guardar}" th:object="${incidenteForm}" method="post">
+
+                <p class="required-fields-note">
+
+                    <span aria-hidden="true">*</span>
+
+                    Campos obligatorios
+
+                </p>
+
+                <div class="form-grid">
+
+                    <!-- SELECCIONAR VEHICULO -->
+
+                    <div class="form-group-custom vehicle-picker">
+
+                        <label for="placaVehiculo" class="required-label">
+
+                            Placa del vehículo
+
+                        </label>
+
+                        <div class="plate-input-row">
+
+                            <input id="placaVehiculo" type="search" autocomplete="off"
+                                placeholder="Escriba o busque una placa" required>
+
+                            <span id="placaConfirmada" class="plate-confirmed" role="status"
+                                aria-label="Vehículo seleccionado" title="Vehículo seleccionado" hidden>
+
+                                <i class="bi bi-check-lg" aria-hidden="true">
+                                </i>
+
+                            </span>
+
+                        </div>
+
+                        <!-- IDENTIFICADOR DEL VEHICULO -->
+
+                        <input id="incidenteVehiculoId" type="hidden" th:field="*{idVehiculo}">
+
+                        <!-- VEHICULOS DISPONIBLES -->
+
+                        <div class="vehicle-suggestions" id="vehiculosSugeridos" hidden>
+
+                            <button type="button" class="vehicle-suggestion" th:each="v : ${vehiculos}"
+                                th:data-id="${v.id}" th:data-placa="${v.etiqueta}"
+                                th:data-ocupado="${v.incidenteEnProceso}" th:text="${v.etiqueta}">
+
+                            </button>
+
+                        </div>
+
+                        <!-- REGISTRAR NUEVO VEHICULO -->
+
+                        <button type="button" class="add-vehicle-link" id="btnAbrirVehiculo" hidden>
+
+                            <i class="bi bi-plus-circle"></i>
+
+                            La placa no aparece: registrar vehículo
+
+                        </button>
+
+                        <!-- INFORMACION DEL VEHICULO -->
+
+                        <small id="vehiculoSeleccionado" class="picker-message">
+
+                            Seleccione una placa existente.
+
+                        </small>
+
+                        <!-- PROPIETARIO DEL VEHICULO -->
+
+                        <small id="propietarioVehiculo" class="picker-message owner-picker-message" hidden>
+                        </small>
+
+                    </div>
+
+                    <!-- MENSAJE DE ERROR -->
+
+                    <small class="field-error" th:if="${mensajeError}" th:text="${mensajeError}">
+                    </small>
+
+                    <!-- FECHA DE REPORTE -->
+
+                    <div class="form-group-custom">
+
+                        <label>Fecha de reporte</label>
+
+                        <input type="date" th:field="*{fechaReporte}">
+
+                    </div>
+
+                    <!-- HORA DE REPORTE -->
+
+                    <div class="form-group-custom">
+
+                        <label>Hora de reporte</label>
+
+                        <input type="time" th:field="*{horaReporte}">
+
+                    </div>
+
+                    <!-- TIPO DE INCIDENTE -->
+
+                    <div class="form-group-custom">
+
+                        <label class="required-label">
+
+                            Tipo de incidente
+
+                        </label>
+
+                        <select th:field="*{idTipoIncidente}" required>
+
+                            <option value="">
+                                Seleccione tipo
+                            </option>
+
+                            <option th:each="o : ${tiposIncidente}" th:value="${o.id}" th:text="${o.etiqueta}">
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                    <!-- PRIORIDAD DEL INCIDENTE -->
+
+                    <div class="form-group-custom">
+
+                        <label class="required-label">
+
+                            Prioridad
+
+                        </label>
+
+                        <select th:field="*{idPrioridad}" required>
+
+                            <option value="">
+                                Seleccione prioridad
+                            </option>
+
+                            <option th:each="o : ${prioridades}" th:value="${o.id}" th:text="${o.etiqueta}">
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                    <!-- TALLER DE DESTINO -->
+
+                    <div class="form-group-custom">
+
+                        <label for="idTaller">
+
+                            Taller de destino
+
+                        </label>
+
+                        <select th:field="*{idTaller}">
+
+                            <option value="">
+                                Sin taller asignado
+                            </option>
+
+                            <option th:each="t : ${talleres}" th:value="${t.id}" th:text="${t.nombreTaller
+                                + (t.activo ? '' : ' (inactivo)')}">
+                            </option>
+
+                        </select>
+
+                        <small>
+
+                            Opcional: seleccione la sucursal que
+                            recibirá el vehículo.
+
+                        </small>
+
+                    </div>
+
+                    <!-- ====================================== -->
+                    <!-- UBICACION DEL INCIDENTE                -->
+                    <!-- ====================================== -->
+
+                    <fieldset class="location-section full-width">
+
+                        <legend>
+
+                            Ubicación del incidente
+
+                        </legend>
+
+                        <div class="location-grid">
+
+                            <!-- PROVINCIA -->
+
+                            <div class="form-group-custom">
+
+                                <label class="required-label">
+
+                                    Provincia
+
+                                </label>
+
+                                <select id="incidenteProvincia" th:field="*{idProvincia}" required>
+
+                                    <option value="">
+                                        Seleccione provincia
+                                    </option>
+
+                                    <option th:each="o : ${provincias}" th:value="${o.id}" th:text="${o.etiqueta}">
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+                            <!-- CANTON -->
+
+                            <div class="form-group-custom">
+
+                                <label class="required-label">
+
+                                    Cantón
+
+                                </label>
+
+                                <select id="incidenteCanton" th:field="*{idCanton}" required>
+
+                                    <option value="">
+                                        Seleccione cantón
+                                    </option>
+
+                                    <option th:each="o : ${cantones}" th:value="${o.id}" th:text="${o.etiqueta}"
+                                        th:attr="data-provincia=${o.relacionId}">
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+                            <!-- DISTRITO -->
+
+                            <div class="form-group-custom">
+
+                                <label class="required-label">
+
+                                    Distrito
+
+                                </label>
+
+                                <select id="incidenteDistrito" th:field="*{idDistrito}" required>
+
+                                    <option value="">
+                                        Seleccione distrito
+                                    </option>
+
+                                    <option th:each="o : ${distritos}" th:value="${o.id}" th:text="${o.etiqueta}"
+                                        th:attr="data-canton=${o.relacionId}">
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+                            <!-- OTRAS SENAS -->
+
+                            <div class="form-group-custom location-notes">
+
+                                <label>Otras señas</label>
+
+                                <textarea rows="2" maxlength="200" th:field="*{otrasSenas}"
+                                    placeholder="Punto de referencia o descripción exacta">
+                            </textarea>
+
+                            </div>
+
+                        </div>
+
+                    </fieldset>
+
+                    <!-- ====================================== -->
+                    <!-- INFORMACION DE LA PERSONA QUE REPORTA  -->
+                    <!-- ====================================== -->
+
+                    <fieldset class="reporter-section full-width">
+
+                        <legend>
+
+                            Persona que reporta
+
+                        </legend>
+
+                        <p class="reporter-help">
+
+                            Indique un teléfono para poder dar seguimiento.
+                            El correo electrónico es opcional.
+
+                        </p>
+
+                        <div class="reporter-grid">
+
+                            <!-- NOMBRE DEL REPORTANTE -->
+
+                            <div class="form-group-custom">
+
+                                <label class="required-label">
+
+                                    Nombre
+
+                                </label>
+
+                                <input type="text" maxlength="100" th:field="*{nombreReportante}" required>
+
+                            </div>
+
+                            <!-- PRIMER APELLIDO -->
+
+                            <div class="form-group-custom">
+
+                                <label>
+
+                                    Primer apellido
+
+                                </label>
+
+                                <input type="text" maxlength="100" th:field="*{primerApellidoReportante}">
+
+                            </div>
+
+                            <!-- SEGUNDO APELLIDO -->
+
+                            <div class="form-group-custom">
+
+                                <label>
+
+                                    Segundo apellido
+
+                                </label>
+
+                                <input type="text" maxlength="100" th:field="*{segundoApellidoReportante}">
+
+                            </div>
+
+                            <!-- TELEFONO DEL REPORTANTE -->
+
+                            <div class="form-group-custom">
+
+                                <label for="telefonoReportante" class="required-label">
+
+                                    Teléfono
+
+                                </label>
+
+                                <input id="telefonoReportante" type="tel" inputmode="numeric" maxlength="8"
+                                    pattern="[0-9]{8}" th:field="*{telefonoReportante}" placeholder="Ej. 88888888"
+                                    title="Ingrese exactamente 8 dígitos numéricos" required>
+
+                            </div>
+
+                            <!-- CORREO ELECTRONICO -->
+
+                            <div class="form-group-custom">
+
+                                <label>
+
+                                    Correo electrónico
+
+                                </label>
+
+                                <input type="email" maxlength="150" th:field="*{correoReportante}"
+                                    placeholder="nombre@correo.com">
+
+                            </div>
+
+                        </div>
+
+                    </fieldset>
+
+                    <!-- ESTADO INICIAL DEL INCIDENTE -->
+
+                    <input type="hidden" th:field="*{idEstado}" value="3">
+
+                    <!-- DETALLE DEL INCIDENTE -->
+
+                    <div class="form-group-custom full-width">
+
+                        <label>
+
+                            Detalle del incidente
+
+                        </label>
+
+                        <textarea rows="3" maxlength="500" th:field="*{detalles}">
+                    </textarea>
+
+                    </div>
+
+                </div>
+
+                <!-- ACCIONES DEL FORMULARIO -->
+
+                <div class="modal-actions">
+
+                    <button type="button" class="btn-secondary-custom" id="cancelarIncidente">
+
+                        Cancelar
+
+                    </button>
+
+                    <button type="submit" class="btn-primary-custom">
+
+                        <i class="bi bi-check-lg"></i>
+
+                        Guardar incidente
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    <!-- ============================================== -->
+    <!-- MODAL PARA REGISTRAR VEHICULOS                 -->
+    <!-- ============================================== -->
+
+    <div class="custom-modal vehicle-modal" id="modalVehiculo">
+
+        <div class="modal-backdrop-custom" id="vehiculoBackdrop">
+        </div>
+
+        <div class="modal-panel vehicle-modal-panel">
+
+            <!-- ENCABEZADO DEL MODAL -->
+
+            <div class="modal-header-custom">
+
+                <div>
+
+                    <h3>Registrar vehículo</h3>
+
+                    <p>
+
+                        Complete los datos requeridos
+                        para asociarlo al incidente.
+
+                    </p>
+
+                </div>
+
+                <button class="modal-close" id="cerrarVehiculo" type="button"
+                    aria-label="Cerrar formulario de vehículo">
+
+                    <i class="bi bi-x-lg"></i>
+
+                </button>
+
+            </div>
+
+            <!-- FORMULARIO PARA REGISTRAR VEHICULO -->
+
+            <form id="formVehiculo" th:action="@{/incidentes/vehiculo/guardar}" method="post">
+
+                <!-- TOKEN DE SEGURIDAD -->
+
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+
+                <div class="form-grid vehicle-form-grid">
+
+                    <!-- SELECCIONAR CLIENTE PROPIETARIO -->
+
+                    <div th:replace="~{fragments/cliente-propietario :: selector(null)}">
+                    </div>
+
+                    <!-- PLACA DEL VEHICULO -->
+
+                    <div class="form-group-custom">
+
+                        <label class="required-label" for="nuevaPlaca">
+
+                            Placa
+
+                        </label>
+
+                        <input id="nuevaPlaca" name="placa" maxlength="10" required>
+
+                    </div>
+
+                    <!-- CODIGO DE CHASIS -->
+
+                    <div class="form-group-custom">
+
+                        <label for="codigoChasis">
+
+                            Código de chasis (opcional)
+
+                        </label>
+
+                        <input id="codigoChasis" name="codigoChasis" maxlength="17">
+
+                    </div>
+
+                    <!-- MARCA DEL VEHICULO -->
+
+                    <div class="form-group-custom">
+
+                        <label class="required-label" for="idMarca">
+
+                            Marca
+
+                        </label>
+
+                        <select id="idMarca" name="idMarca" required>
+
+                            <option value="">
+                                Seleccione marca
+                            </option>
+
+                            <option th:each="o : ${marcasVehiculo}" th:value="${o.id}" th:text="${o.etiqueta}">
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                    <!-- MODELO DEL VEHICULO -->
+
+                    <div class="form-group-custom">
+
+                        <label class="required-label" for="idModelo">
+
+                            Modelo
+
+                        </label>
+
+                        <select id="idModelo" name="idModelo" required>
+
+                            <option value="">
+                                Seleccione modelo
+                            </option>
+
+                            <option th:each="o : ${modelosVehiculo}" th:value="${o.id}" th:data-marca="${o.relacionId}"
+                                th:text="${o.etiqueta}">
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                    <!-- ANIO DEL VEHICULO -->
+
+                    <div class="form-group-custom">
+
+                        <label class="required-label" for="idAnio">
+
+                            Año
+
+                        </label>
+
+                        <select id="idAnio" name="idAnio" required>
+
+                            <option value="">
+                                Seleccione año
+                            </option>
+
+                            <option th:each="o : ${aniosVehiculo}" th:value="${o.id}" th:data-modelo="${o.relacionId}"
+                                th:text="${o.etiqueta}">
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                </div>
+
+                <!-- MENSAJE DE ERROR DEL VEHICULO -->
+
+                <div class="vehicle-form-error" id="vehiculoError" role="alert" hidden>
+                </div>
+
+                <!-- ACCIONES DEL FORMULARIO -->
+
+                <div class="modal-actions">
+
+                    <button type="button" class="btn-secondary-custom" id="cancelarVehiculo">
+
+                        Cancelar
+
+                    </button>
+
+                    <button type="submit" class="btn-primary-custom" id="guardarVehiculo">
+
+                        <i class="bi bi-check-lg"></i>
+
+                        Guardar y seleccionar
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    <!-- ============================================== -->
+    <!-- ARCHIVOS JAVASCRIPT                            -->
+    <!-- ============================================== -->
+
+    <script src="/js/dashboard.js"></script>
+
+    <script src="/js/incidentes.js?v=2"></script>
+
+    <script src="/js/cliente-propietario.js"></script>
+
+    <script src="/js/sidebar.js"></script>
+
+</body>
+
+</html>
