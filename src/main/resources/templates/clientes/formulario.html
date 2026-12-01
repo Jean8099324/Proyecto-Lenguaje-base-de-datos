@@ -101,7 +101,7 @@
                         <div th:each="direccion : ${direcciones}" class="address-item">
                             <strong th:text="${direccion.nombreProvincia + ', ' + direccion.nombreCanton + ', ' + direccion.nombreDistrito}">Provincia, Cantón, Distrito</strong>
                             <span th:text="${direccion.otrasSenas != null ? direccion.otrasSenas : 'Sin otras señas'}">Otras señas</span>
-                            <a class="action-btn edit" th:href="@{/datos-contacto/direccion/editar(usuario=${clienteForm.id}, provincia=${direccion.idProvincia}, canton=${direccion.idCanton}, distrito=${direccion.idDistrito})}" title="Editar dirección"><i class="bi bi-pencil-square"></i></a>
+                            <a class="btn-secondary-custom" th:href="@{/datos-contacto/direccion/editar(usuario=${clienteForm.id}, provincia=${direccion.idProvincia}, canton=${direccion.idCanton}, distrito=${direccion.idDistrito})}" title="Editar dirección"><i class="bi bi-pencil-square"></i><span>Editar</span></a>
                         </div>
                         <div th:if="${#lists.isEmpty(direcciones)}" class="contact-empty">Sin direcciones registradas.</div>
                         <a class="btn-secondary-custom contact-add" th:href="@{/datos-contacto/direccion/nuevo(usuario=${clienteForm.id})}"><i class="bi bi-plus-lg"></i> Agregar dirección</a>

@@ -67,10 +67,10 @@
                                             th:text="${repuesto.idEstado == 1 ? 'ACTIVO' : (repuesto.idEstado == 2 ? 'INACTIVO' : 'ESTADO ' + repuesto.idEstado)}">ACTIVO</span>
                                     </td>
                                     <td>
-                                        <div class="action-buttons"><a class="action-btn edit"
+                                        <div class="action-buttons"><a class="btn-secondary-custom"
                                                 th:href="@{/repuestos/modificar(idRepuesto=${repuesto.idRepuesto})}"
                                                 title="Editar" aria-label="Editar repuesto"><i
-                                                    class="bi bi-pencil-square"></i></a>
+                                                    class="bi bi-pencil-square"></i><span>Editar</span></a>
                                             <form th:action="@{/repuestos/eliminar}" method="post"
                                                 class="form-eliminar"><input type="hidden" name="idRepuesto"
                                                     th:value="${repuesto.idRepuesto}"><button

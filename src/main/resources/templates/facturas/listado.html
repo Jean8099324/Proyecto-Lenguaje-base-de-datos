@@ -151,11 +151,7 @@
 
                                             <!-- EDITAR -->
                                             <a th:href="@{/facturas/modificar(idFactura=${factura.idFactura})}"
-                                                class="action-btn edit" title="Modificar factura">
-
-                                                <i class="bi bi-pencil-square"></i>
-
-                                            </a>
+                                                class="btn-secondary-custom" title="Modificar factura"><i class="bi bi-pencil-square"></i><span>Editar</span></a>
 
                                             <!-- DESCARGAR PDF -->
                                             <a th:href="@{/facturas/pdf(idFactura=${factura.idFactura})}"

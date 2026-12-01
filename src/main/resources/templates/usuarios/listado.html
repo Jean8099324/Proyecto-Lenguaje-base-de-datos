@@ -24,7 +24,7 @@
                         <td th:text="${usuario.tipoUsuarioNombre}">CLIENTE</td>
                         <td><span class="status-label" th:classappend="${usuario.estadoNombre != null and usuario.estadoNombre.equalsIgnoreCase('ACTIVO')} ? ' status-active' : ' status-inactive'" th:text="${usuario.estadoNombre}">ACTIVO</span></td>
                         <td><div class="action-buttons">
-                            <a class="action-btn edit" title="Editar usuario" aria-label="Editar usuario" th:href="@{/usuarios/modificar/{id}(id=${usuario.id})}"><i class="bi bi-pencil-square"></i></a>
+                            <a class="btn-secondary-custom" title="Editar usuario" aria-label="Editar usuario" th:href="@{/usuarios/modificar/{id}(id=${usuario.id})}"><i class="bi bi-pencil-square"></i><span>Editar</span></a>
                             <form th:if="${usuario.estadoNombre != null and usuario.estadoNombre.equalsIgnoreCase('ACTIVO')}" th:action="@{/usuarios/eliminar/{id}(id=${usuario.id})}" method="post" onsubmit="return confirm('¿Eliminar este usuario? El registro quedará inactivo.')">
                                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                                 <button class="action-btn delete" type="submit" title="Eliminar usuario" aria-label="Eliminar usuario"><i class="bi bi-archive"></i></button>

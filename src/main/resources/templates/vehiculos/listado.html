@@ -26,7 +26,7 @@
                             <td th:text="${vehiculo.anioTexto}">2024</td>
                             <td><span class="status-label" th:classappend="${vehiculo.nombreEstado != null and vehiculo.nombreEstado.equalsIgnoreCase('ACTIVO')} ? ' status-active' : ' status-inactive'" th:text="${vehiculo.nombreEstado}">ACTIVO</span></td>
                             <td><div class="action-buttons">
-                                <a class="action-btn edit" th:href="@{/vehiculos/editar/{id}(id=${vehiculo.id})}" title="Editar vehículo" aria-label="Editar vehículo"><i class="bi bi-pencil-square"></i></a>
+                                <a class="btn-secondary-custom" th:href="@{/vehiculos/editar/{id}(id=${vehiculo.id})}" title="Editar vehículo" aria-label="Editar vehículo"><i class="bi bi-pencil-square"></i><span>Editar</span></a>
                                 <form th:if="${vehiculo.nombreEstado == 'ACTIVO'}" th:action="@{/vehiculos/{id}/desactivar(id=${vehiculo.id})}" method="post" onsubmit="return confirm('¿Desactivar este vehículo?');"><button type="submit" class="action-btn delete" title="Desactivar vehículo" aria-label="Desactivar vehículo"><i class="bi bi-archive"></i></button></form>
                                 <form th:unless="${vehiculo.nombreEstado == 'ACTIVO'}" th:action="@{/vehiculos/{id}/reactivar(id=${vehiculo.id})}" method="post" onsubmit="return confirm('¿Reactivar este vehículo?');"><button type="submit" class="action-btn reactivate" title="Reactivar vehículo" aria-label="Reactivar vehículo"><i class="bi bi-arrow-counterclockwise"></i></button></form>
                             </div></td>

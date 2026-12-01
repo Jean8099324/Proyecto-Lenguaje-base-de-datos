@@ -226,6 +226,8 @@ document.addEventListener("DOMContentLoaded", () => {
         const [type, priority, status] = filters.map(filter => filter.value);
         const from = dateFrom?.value ?? "";
         const to = dateTo?.value ?? "";
+        // Fecha vacía en gris, igual que los placeholders de los demás filtros.
+        [dateFrom, dateTo].forEach(input => input?.classList.toggle("is-empty", !input.value));
         let visible = 0;
         rows.forEach(row => {
             const reportDate = row.dataset.fecha || "";
@@ -242,7 +244,10 @@ document.addEventListener("DOMContentLoaded", () => {
     };
     search?.addEventListener("input", applyFilters);
     filters.forEach(filter => filter.addEventListener("change", applyFilters));
-    [dateFrom, dateTo].forEach(filter => filter?.addEventListener("change", applyFilters));
+    [dateFrom, dateTo].forEach(filter => {
+        filter?.addEventListener("change", applyFilters);
+        filter?.classList.toggle("is-empty", !filter.value);
+    });
     document.getElementById("limpiarFechas")?.addEventListener("click", () => {
         dateFrom.value = "";
         dateTo.value = "";

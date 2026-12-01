@@ -35,7 +35,7 @@
   <div class="table-responsive"><table><thead><tr><th>NÚMERO</th><th>ESTADO</th><th>ACCIONES</th></tr></thead><tbody>
    <tr th:each="tel : ${telefonos}"><td th:text="${tel.valor}">8888-8888</td><td><span class="status-label" th:classappend="${tel.nombreEstado == 'ACTIVO'} ? ' status-active' : ' status-inactive'" th:text="${tel.nombreEstado}">ACTIVO</span></td><td>
     <div class="d-flex align-items-center gap-2">
-     <a class="action-btn edit" th:href="@{/datos-contacto/telefono/editar(usuario=${usuarioSeleccionado},valor=${tel.valor})}" title="Editar teléfono"><i class="bi bi-pencil-square"></i></a>
+     <a class="btn-secondary-custom" th:href="@{/datos-contacto/telefono/editar(usuario=${usuarioSeleccionado},valor=${tel.valor})}" title="Editar teléfono"><i class="bi bi-pencil-square"></i><span>Editar</span></a>
      <form th:action="@{/datos-contacto/telefono/estado}" method="post" onsubmit="return confirm('¿Cambiar el estado de este teléfono?');">
       <input type="hidden" name="idUsuario" th:value="${usuarioSeleccionado}"><input type="hidden" name="valor" th:value="${tel.valor}">
       <input type="hidden" name="reactivar" th:value="${tel.nombreEstado != 'ACTIVO'}">
@@ -52,7 +52,7 @@
   <div class="table-responsive"><table><thead><tr><th>CORREO</th><th>ESTADO</th><th>ACCIONES</th></tr></thead><tbody>
    <tr th:each="correo : ${correos}"><td th:text="${correo.valor}">correo@ejemplo.com</td><td><span class="status-label" th:classappend="${correo.nombreEstado == 'ACTIVO'} ? ' status-active' : ' status-inactive'" th:text="${correo.nombreEstado}">ACTIVO</span></td><td>
     <div class="d-flex align-items-center gap-2">
-     <a class="action-btn edit" th:href="@{/datos-contacto/correo/editar(usuario=${usuarioSeleccionado},valor=${correo.valor})}" title="Editar correo"><i class="bi bi-pencil-square"></i></a>
+     <a class="btn-secondary-custom" th:href="@{/datos-contacto/correo/editar(usuario=${usuarioSeleccionado},valor=${correo.valor})}" title="Editar correo"><i class="bi bi-pencil-square"></i><span>Editar</span></a>
      <form th:action="@{/datos-contacto/correo/estado}" method="post" onsubmit="return confirm('¿Cambiar el estado de este correo?');">
       <input type="hidden" name="idUsuario" th:value="${usuarioSeleccionado}"><input type="hidden" name="valor" th:value="${correo.valor}">
       <input type="hidden" name="reactivar" th:value="${correo.nombreEstado != 'ACTIVO'}">
@@ -71,7 +71,7 @@
     <td th:text="${dir.nombreProvincia}">Provincia</td><td th:text="${dir.nombreCanton}">Cantón</td>
     <td th:text="${dir.nombreDistrito}">Distrito</td><td th:text="${dir.otrasSenas != null ? dir.otrasSenas : '—'}">Señas</td>
      <td><span class="status-label" th:classappend="${dir.nombreEstado == 'ACTIVO'} ? ' status-active' : ' status-inactive'" th:text="${dir.nombreEstado}">ACTIVO</span></td><td><div class="d-flex align-items-center gap-2">
-     <a class="action-btn edit" th:href="@{/datos-contacto/direccion/editar(usuario=${usuarioSeleccionado},provincia=${dir.idProvincia},canton=${dir.idCanton},distrito=${dir.idDistrito})}" title="Editar otras señas"><i class="bi bi-pencil-square"></i></a>
+     <a class="btn-secondary-custom" th:href="@{/datos-contacto/direccion/editar(usuario=${usuarioSeleccionado},provincia=${dir.idProvincia},canton=${dir.idCanton},distrito=${dir.idDistrito})}" title="Editar otras señas"><i class="bi bi-pencil-square"></i><span>Editar</span></a>
      <form th:action="@{/datos-contacto/direccion/estado}" method="post" onsubmit="return confirm('¿Cambiar el estado de esta dirección?');">
       <input type="hidden" name="idUsuario" th:value="${usuarioSeleccionado}">
       <input type="hidden" name="idProvincia" th:value="${dir.idProvincia}">

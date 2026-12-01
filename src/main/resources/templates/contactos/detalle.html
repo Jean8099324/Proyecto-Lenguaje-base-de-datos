@@ -32,7 +32,7 @@
                     <div><dt>Estado</dt><dd th:text="${contacto.nombreEstado != null ? contacto.nombreEstado : 'Sin estado'}">ACTIVO</dd></div>
                 </dl>
                 <div class="px-4 pb-4">
-                    <a class="action-btn view" th:href="@{/contactos/{id}/incidentes(id=${contacto.id})}" title="Ver incidentes relacionados" aria-label="Ver incidentes relacionados"><i class="bi bi-eye"></i></a>
+                    <a class="btn-secondary-custom btn-detail" th:href="@{/contactos/{id}/incidentes(id=${contacto.id})}" title="Ver incidentes relacionados" aria-label="Ver incidentes relacionados"><i class="bi bi-eye"></i><span>Incidentes</span></a>
                     <span class="ms-2">Ver incidentes relacionados</span>
                 </div>
             </section>

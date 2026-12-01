@@ -46,7 +46,7 @@
                             </select>
                             <label th:for="${'observaciones-' + incidente.id}">Indicaciones para la unidad</label>
                             <textarea th:id="${'observaciones-' + incidente.id}" name="observaciones" rows="2" maxlength="500" placeholder="Opcional"></textarea>
-                            <div class="assignment-actions"><a th:href="@{/incidentes/detalle/{id}(id=${incidente.id})}"><i class="bi bi-eye"></i> Ver detalle</a><button type="submit" th:disabled="${#lists.isEmpty(unidadesDisponibles)}"><i class="bi bi-send-check"></i> Asignar unidad</button></div>
+                            <div class="assignment-actions"><a class="btn-secondary-custom btn-detail" th:href="@{/incidentes/detalle/{id}(id=${incidente.id})}"><i class="bi bi-eye"></i> Ver detalle</a><button type="submit" th:disabled="${#lists.isEmpty(unidadesDisponibles)}"><i class="bi bi-send-check"></i> Asignar unidad</button></div>
                         </form>
                     </article>
                 </div>

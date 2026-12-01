@@ -754,8 +754,10 @@
 
                                     <td>
 
-                                        <a th:href="@{/cliente/incidentes/{id}
+                                        <a class="portal-secondary btn-detail" th:href="@{/cliente/incidentes/{id}
                                             (id=${i.id})}">
+
+                                            <i class="bi bi-eye"></i>
 
                                             Ver detalle
 
@@ -954,7 +956,10 @@
 
                                     <td>
 
-                                        <a class="btn-primary-custom" th:href="@{/cliente/proformas/{id}
+                                        <a th:class="${p.idEstado == 27
+                                               ? 'btn-primary-custom'
+                                               : 'portal-secondary btn-detail'}"
+                                           th:href="@{/cliente/proformas/{id}
                                                (id=${p.idProforma})}">
 
                                             <i class="bi bi-eye"></i>
@@ -1175,7 +1180,7 @@
 
                                             <!-- VER FACTURA -->
 
-                                            <a class="portal-secondary" th:href="@{/cliente/facturas/{id}
+                                            <a class="portal-secondary btn-detail" th:href="@{/cliente/facturas/{id}
                                                    (id=${f.idFactura})}">
 
                                                 <i class="bi bi-eye"></i>

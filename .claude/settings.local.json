@@ -1,0 +1,5 @@
+{
+  "permissions": {
+    "allow": ["Bash(npx --yes browser-sync@3.0.4:*)"]
+  }
+}

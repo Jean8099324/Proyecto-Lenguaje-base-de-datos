@@ -67,93 +67,124 @@
 
                     <div class="incident-filters">
 
-                        <div class="search-box">
+                        <!-- BUSCAR -->
 
-                            <i class="bi bi-search"></i>
+                        <div class="filter-row">
 
-                            <input id="buscarIncidente" type="search"
-                                placeholder="Buscar por detalle, vehículo o ubicación..." aria-label="Buscar incidente">
+                            <span class="filter-label">Buscar</span>
+
+                            <div class="filter-controls">
+
+                                <div class="search-box">
+
+                                    <i class="bi bi-search"></i>
+
+                                    <input id="buscarIncidente" type="search"
+                                        placeholder="Buscar por detalle, vehículo o ubicación..." aria-label="Buscar incidente">
+
+                                </div>
+
+                            </div>
 
                         </div>
 
-                        <!-- FILTRO POR TIPO -->
+                        <!-- FILTROS -->
 
-                        <select id="filtroTipo" aria-label="Filtrar por tipo">
+                        <div class="filter-row">
 
-                            <option value="">
-                                Todos los tipos
-                            </option>
+                            <span class="filter-label">Filtros</span>
 
-                            <option th:each="o : ${tiposIncidente}" th:value="${o.id}" th:text="${o.etiqueta}">
-                            </option>
+                            <div class="filter-controls">
 
-                        </select>
+                                <!-- FILTRO POR TIPO -->
 
-                        <!-- FILTRO POR PRIORIDAD -->
+                                <select id="filtroTipo" aria-label="Filtrar por tipo">
 
-                        <select id="filtroPrioridad" aria-label="Filtrar por prioridad">
+                                    <option value="">
+                                        Todos los tipos
+                                    </option>
 
-                            <option value="">
-                                Todas las prioridades
-                            </option>
+                                    <option th:each="o : ${tiposIncidente}" th:value="${o.id}" th:text="${o.etiqueta}">
+                                    </option>
 
-                            <option th:each="o : ${prioridades}" th:value="${o.id}" th:text="${o.etiqueta}">
-                            </option>
+                                </select>
 
-                        </select>
+                                <!-- FILTRO POR PRIORIDAD -->
 
-                        <!-- FILTRO POR ESTADO -->
+                                <select id="filtroPrioridad" aria-label="Filtrar por prioridad">
 
-                        <select id="filtroEstado" aria-label="Filtrar por estado">
+                                    <option value="">
+                                        Todas las prioridades
+                                    </option>
 
-                            <option value="">
-                                Todos los estados
-                            </option>
+                                    <option th:each="o : ${prioridades}" th:value="${o.id}" th:text="${o.etiqueta}">
+                                    </option>
 
-                            <option th:each="o : ${estadosFiltro}" th:value="${o.id}" th:text="${o.nombreEstado}">
-                            </option>
+                                </select>
 
-                        </select>
+                                <!-- FILTRO POR ESTADO -->
+
+                                <select id="filtroEstado" aria-label="Filtrar por estado">
+
+                                    <option value="">
+                                        Todos los estados
+                                    </option>
+
+                                    <option th:each="o : ${estadosFiltro}" th:value="${o.id}" th:text="${o.nombreEstado}">
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+                        </div>
 
                         <!-- FILTROS POR FECHA -->
 
                         <div class="incident-date-filters">
 
-                            <span>Fecha del reporte</span>
+                            <span class="filter-label">Fecha del reporte</span>
 
-                            <label for="filtroFechaDesde">
-                                Desde
-                            </label>
+                            <div class="filter-controls">
 
-                            <input id="filtroFechaDesde" type="date">
+                                <label for="filtroFechaDesde">
+                                    Desde
+                                </label>
 
-                            <label for="filtroFechaHasta">
-                                Hasta
-                            </label>
+                                <input id="filtroFechaDesde" type="date">
 
-                            <input id="filtroFechaHasta" type="date">
+                                <label for="filtroFechaHasta">
+                                    Hasta
+                                </label>
 
-                            <button id="limpiarFechas" type="button">
+                                <input id="filtroFechaHasta" type="date">
 
-                                Limpiar fechas
+                                <button id="limpiarFechas" type="button">
 
-                            </button>
+                                    Limpiar fechas
+
+                                </button>
+
+                            </div>
 
                         </div>
 
                     </div>
 
-                    <!-- INFORMACION DE NAVEGACION -->
+                </section>
 
-                    <div class="alert alert-info" role="note">
+                <!-- INFORMACION DE NAVEGACION (entre filtros y tabla) -->
 
-                        <i class="bi bi-info-circle"></i>
+                <p class="page-hint" role="note">
 
-                        Seleccione <strong>Ver detalle</strong> para consultar
-                        y gestionar los servicios, reparaciones, proformas,
-                        facturación, evidencias e historial de cada incidente.
+                    <i class="bi bi-info-circle" aria-hidden="true"></i>
 
-                    </div>
+                    Use <strong>Ver detalle</strong> para gestionar servicios, reparaciones,
+                    proformas, facturación, evidencias e historial del incidente.
+
+                </p>
+
+                <section class="content-card">
 
                     <!-- TABLA DE INCIDENTES -->
 
@@ -371,17 +402,16 @@
 
                                     <td>
 
-                                        <div class="action-buttons incident-list-actions">
+                                        <div class="action-buttons">
 
                                             <!-- BOTON VER DETALLE -->
 
-                                            <a class="btn-primary-custom incident-action-detail"
+                                            <a class="btn-secondary-custom btn-detail"
                                                 th:href="@{/incidentes/detalle/{id}(id=${i.id})}"
                                                 th:title="${'Ver detalle del incidente #' + i.id}"
                                                 th:attr="aria-label=${'Ver detalle del incidente ' + i.id}">
 
-                                                <i class="bi bi-eye" aria-hidden="true">
-                                                </i>
+                                                <i class="bi bi-eye" aria-hidden="true"></i>
 
                                                 <span>Ver detalle</span>
 
@@ -389,13 +419,12 @@
 
                                             <!-- BOTON EDITAR INCIDENTE -->
 
-                                            <a class="btn-secondary-custom incident-action-edit"
+                                            <a class="btn-secondary-custom"
                                                 th:href="@{/incidentes/modificar/{id}(id=${i.id})}"
                                                 th:title="${'Editar incidente #' + i.id}"
                                                 th:attr="aria-label=${'Editar incidente ' + i.id}">
 
-                                                <i class="bi bi-pencil-square" aria-hidden="true">
-                                                </i>
+                                                <i class="bi bi-pencil-square" aria-hidden="true"></i>
 
                                                 <span>Editar</span>
 
@@ -1175,7 +1204,7 @@
 
     <script src="/js/dashboard.js"></script>
 
-    <script src="/js/incidentes.js?v=2"></script>
+    <script src="/js/incidentes.js?v=3"></script>
 
     <script src="/js/cliente-propietario.js"></script>
 

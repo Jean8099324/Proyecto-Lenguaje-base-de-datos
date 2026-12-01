@@ -201,10 +201,8 @@
                                         <div class="action-buttons">
 
                                             <!-- VER HISTORIAL DEL INCIDENTE -->
-                                            <a class="action-btn view" title="Ver historial" aria-label="Ver historial del incidente"
-                                                th:href="@{/incidentes/detalle/{id}(id=${reparacion.idIncidente})}">
-                                                <i class="bi bi-eye"></i>
-                                            </a>
+                                            <a class="btn-secondary-custom btn-detail" title="Ver historial" aria-label="Ver historial del incidente"
+                                                th:href="@{/incidentes/detalle/{id}(id=${reparacion.idIncidente})}"><i class="bi bi-eye"></i><span>Ver historial</span></a>
 
                                             <!-- INGRESAR AL FLUJO DE ESTA REPARACION -->
                                             <a class="action-btn flow" title="Ingresar al flujo" aria-label="Ingresar al flujo de reparacion"
@@ -213,12 +211,8 @@
                                             </a>
 
                                             <!-- MODIFICAR -->
-                                            <a class="action-btn edit" title="Editar reparación"
-                                                th:href="@{/reparaciones/modificar/{id}(id=${reparacion.id})}">
-
-                                                <i class="bi bi-pencil-square"></i>
-
-                                            </a>
+                                            <a class="btn-secondary-custom" title="Editar reparación"
+                                                th:href="@{/reparaciones/modificar/{id}(id=${reparacion.id})}"><i class="bi bi-pencil-square"></i><span>Editar</span></a>
 
                                             <!-- ELIMINAR -->
                                             <form th:action="@{/reparaciones/eliminar/{id}(id=${reparacion.id})}"

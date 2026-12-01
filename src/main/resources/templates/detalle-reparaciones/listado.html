@@ -81,10 +81,8 @@
                                     <td><span class="status-label" th:text="${item.estado}">1</span></td>
                                     <td>
                                         <div class="action-buttons">
-                                            <a class="action-btn edit" title="Modificar detalle"
-                                                th:href="@{/detalle-reparaciones/modificar/{r}/{p}(r=${item.idReparacion},p=${item.idRepuesto})}">
-                                                <i class="bi bi-pencil-square"></i>
-                                            </a>
+                                            <a class="btn-secondary-custom" title="Modificar detalle"
+                                                th:href="@{/detalle-reparaciones/modificar/{r}/{p}(r=${item.idReparacion},p=${item.idRepuesto})}"><i class="bi bi-pencil-square"></i><span>Editar</span></a>
                                             <form method="post"
                                                 th:action="@{/detalle-reparaciones/eliminar/{r}/{p}(r=${item.idReparacion},p=${item.idRepuesto})}"
                                                 onsubmit="return confirm('¿Desea eliminar este detalle?');">

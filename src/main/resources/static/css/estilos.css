@@ -23,6 +23,8 @@
     --warning: #d99a00;
     --sidebar-width: 270px;
     --table-font-size: 12px;
+    --table-text: #56616c;
+    /* color único del texto de las celdas */
     --status-font-size: 11px;
     --status-radius: 6px;
     /* Colores derivados: cambie aquí y se aplica en todas las pantallas. */
@@ -1060,7 +1062,7 @@ textarea {
 /* Estructura compartida de páginas y tarjetas */
 .dashboard-content,
 .page-content {
-    padding: 34px;
+    padding: 24px 28px;
     max-width: 1600px;
     margin: auto;
 }
@@ -1075,7 +1077,7 @@ textarea {
 
 .welcome-section h2,
 .page-heading h2 {
-    margin: 0 0 7px;
+    margin: 0;
     color: var(--primary);
     font-size: 27px;
     font-weight: 700;
@@ -2596,21 +2598,35 @@ body.incident-modal-open {
     width: 100%;
 }
 
-.incident-filters .search-box input {
-    height: 36px;
-}
-
-.incident-filters select {
-    min-height: 36px;
-    padding: 0 10px;
+/* ===== Formato único de los controles de filtro (buscador, selectores,
+   fechas y botón limpiar) en todas las páginas ===== */
+.search-box input,
+.incident-filters select,
+.incident-date-filters input,
+.incident-date-filters button,
+.list-filters input,
+.list-filters select {
+    height: 38px;
+    padding: 0 12px;
     border: 1px solid var(--border);
     border-radius: 8px;
-    color: var(--text);
     background: var(--white);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    outline: 0;
 }
 
-.incident-filters select:focus {
-    outline: 0;
+/* Fecha vacía en el mismo gris que un placeholder (la clase la pone incidentes.js) */
+.incident-date-filters input[type="date"].is-empty {
+    color: var(--input-placeholder);
+}
+
+.search-box input:focus,
+.incident-filters select:focus,
+.incident-date-filters input:focus,
+.list-filters input:focus,
+.list-filters select:focus {
     border-color: var(--primary-light);
     box-shadow: 0 0 0 3px rgba(21, 58, 91, .1);
 }
@@ -2623,44 +2639,69 @@ body.incident-modal-open {
     padding-top: 2px;
 }
 
-.incident-date-filters>span {
-    margin-right: 4px;
-    color: var(--primary);
-    font-size: 12px;
-    font-weight: 700;
-}
-
-.incident-date-filters label {
+/* Formato de referencia: "Fecha del reporte". Lo comparten todas las etiquetas
+   de filtro del sistema y el botón "Limpiar fechas". */
+.filter-label,
+.incident-date-filters>span,
+.incident-date-filters label,
+.incident-date-filters button,
+.list-filters label {
     color: var(--muted);
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 600;
 }
 
-.incident-date-filters input {
-    height: 34px;
-    padding: 0 9px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    color: var(--text);
-    background: var(--white);
-    font-size: 12px;
+/* Filtros por filas con etiqueta (Buscar / Filtros / Fecha del reporte).
+   Patrón de barra de filtros compacta (SAP Fiori, Carbon): columna de etiquetas
+   ajustada a la más larga (max-content) y controles alineados en la segunda columna. */
+.incident-filters:has(> .filter-row) {
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 8px 14px;
+    padding: 14px 18px;
 }
 
-.incident-date-filters input:focus {
-    outline: 0;
-    border-color: var(--primary-light);
-    box-shadow: 0 0 0 3px rgba(21, 58, 91, .1);
+.incident-filters>.filter-row,
+.incident-filters>.incident-date-filters {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: center;
+    padding: 0;
+}
+
+.filter-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.filter-controls .search-box {
+    width: min(452px, 100%);
+}
+
+.filter-controls select {
+    width: 148px;
+}
+
+.filter-controls input[type="date"] {
+    width: 140px;
+}
+
+@media (max-width: 700px) {
+    .incident-filters:has(> .filter-row) {
+        grid-template-columns: minmax(0, 1fr);
+        padding-inline: 14px;
+    }
+
+    .filter-controls select,
+    .filter-controls .search-box {
+        width: 100%;
+    }
 }
 
 .incident-date-filters button {
-    height: 34px;
-    padding: 0 10px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    color: var(--primary);
-    background: var(--white);
-    font-size: 12px;
-    font-weight: 600;
     cursor: pointer;
 }
 
@@ -2671,7 +2712,6 @@ body.incident-modal-open {
 .incident-time {
     display: block;
     margin-top: 3px;
-    color: var(--muted);
 }
 
 .incident-description {
@@ -3444,6 +3484,7 @@ body.incident-modal-open {
 
     .incident-date-filters>span {
         margin: 0;
+        flex: none;
     }
 
     .incident-detail-heading {
@@ -3939,9 +3980,9 @@ body.incident-modal-open {
    ========================= */
 
 .page-heading {
-    margin-bottom: 27px;
+    margin-bottom: 16px;
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
     gap: 25px;
 }
@@ -3992,21 +4033,10 @@ body.incident-modal-open {
     font-size: 13px;
 }
 
+/* Formato base en "Formato único de los controles de filtro"; aquí solo el espacio de la lupa */
 .search-box input {
     width: 100%;
-    height: 39px;
-    padding: 0 14px 0 37px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    outline: none;
-    background: var(--surface-soft);
-    color: var(--text);
-    font-size: 12px;
-}
-
-.search-box input:focus {
-    border-color: var(--primary-light);
-    box-shadow: 0 0 0 3px rgba(21, 58, 91, 0.07);
+    padding-left: 37px;
 }
 
 .action-buttons {
@@ -4025,11 +4055,11 @@ body.incident-modal-open {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 31px;
-    height: 31px;
+    width: 28px;
+    height: 28px;
     padding: 0;
     border: 1px solid var(--border);
-    border-radius: 7px;
+    border-radius: var(--status-radius);
     background: white;
     color: var(--primary-light);
     cursor: pointer;
@@ -4681,11 +4711,14 @@ body.incident-modal-open {
     padding: 20px;
 }
 
-.list-summary span,
-.cell-note {
+.list-summary span {
     display: block;
     color: var(--text-slate);
     font-size: .88rem;
+}
+
+.cell-note {
+    display: block;
 }
 
 .list-summary strong {
@@ -4707,20 +4740,16 @@ body.incident-modal-open {
     min-width: 200px;
 }
 
+/* Color y letra: ver formato de referencia "Fecha del reporte" */
 .list-filters label {
     display: block;
     margin-bottom: 6px;
-    font-size: .85rem;
-    font-weight: 600;
 }
 
+/* Formato base en "Formato único de los controles de filtro" */
 .list-filters input,
 .list-filters select {
     width: 100%;
-    border: 1px solid var(--border-strong);
-    border-radius: 10px;
-    padding: 10px 12px;
-    background: white;
 }
 
 .cell-note {
@@ -4732,7 +4761,6 @@ body.incident-modal-open {
 .table-empty {
     text-align: center;
     padding: 32px !important;
-    color: var(--text-slate);
 }
 
 @media (max-width: 650px) {
@@ -4752,7 +4780,6 @@ body.incident-modal-open {
 
 /* MÓDULO: TALLERES */
 .talleres-table .cell-note {
-    font-size: 13px;
     line-height: 1.5;
 }
 
@@ -4797,11 +4824,6 @@ body.incident-modal-open {
 }
 
 .taller-form :focus-visible,
-.list-filters :focus-visible {
-    outline: 2px solid #2563eb;
-    outline-offset: 2px;
-}
-
 @media (max-width: 650px) {
     .taller-form .form-grid {
         grid-template-columns: 1fr;
@@ -5553,32 +5575,53 @@ body.incident-modal-open {
    TABLA
    ========================= */
 
-/* Formato único compartido por todas las tablas del sistema. */
+/* ==========================================================
+   FORMATO ÚNICO DE TODAS LAS TABLAS DEL PROYECTO
+   Una regla para el encabezado y una para el cuerpo. Ninguna página debe
+   redefinir fuente, tamaño, color ni grosor del texto de las tablas; solo
+   puede ajustar espaciado o alineación.
+   ========================================================== */
 table {
     width: 100%;
     border-collapse: collapse;
-    font-family: "Segoe UI", sans-serif;
-    font-size: var(--table-font-size);
 }
 
+/* REGLA ÚNICA DEL ENCABEZADO */
 table thead th {
-    padding: 8px 14px;
+    padding: 8px 10px;
     background: var(--table-head);
     border-bottom: 1px solid var(--table-head);
-    color: var(--white);
+    border-right: 1px solid rgba(255, 255, 255, .14);
+    font-family: "Segoe UI", sans-serif;
+    font-size: var(--table-font-size);
     font-weight: 400;
+    color: var(--white);
     letter-spacing: 0.7px;
     text-align: center;
     white-space: nowrap;
 }
 
+/* REGLA ÚNICA DEL CUERPO */
 table tbody td {
-    padding: 10px 14px;
+    padding: 6px 10px;
     border-bottom: 1px solid var(--table-row-border);
-    color: #56616c;
+    border-right: 1px solid var(--table-row-border);
+    font-family: "Segoe UI", sans-serif;
+    font-size: var(--table-font-size);
+    font-weight: 400;
+    color: var(--table-text);
     line-height: 1.4;
     text-align: center;
     vertical-align: middle;
+}
+
+/* El texto dentro de la celda (enlaces, negritas, horas, notas...) hereda la
+   regla del cuerpo. Quedan fuera los componentes con formato propio:
+   etiquetas de estado/prioridad y botones. */
+table tbody td :is(a, strong, b, small, em, span, p, div, time, label):not(:is(.status-label, .priority-label, .btn-primary-custom, .btn-secondary-custom, .portal-secondary, .action-btn, .rv-documento-boton, .rv-documento-tipo)):not(:is(.status-label, .priority-label, .btn-primary-custom, .btn-secondary-custom, .portal-secondary, .action-btn, .rv-documento-boton, .rv-documento-tipo) *) {
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
 }
 
 table tbody tr:hover {
@@ -5589,9 +5632,10 @@ table tbody tr:last-child td {
     border-bottom: 0;
 }
 
-table tbody td strong {
-    color: var(--primary);
-    font-weight: 400;
+/* Divisiones verticales solo entre columnas, no en el borde exterior */
+table thead th:last-child,
+table tbody td:last-child {
+    border-right: 0;
 }
 
 table tbody td>i {
@@ -5599,13 +5643,11 @@ table tbody td>i {
     color: var(--icon-muted);
 }
 
-table tbody td a:not(:where(.action-btn)) {
-    color: var(--primary-light);
+table tbody td a:not(:where(.action-btn, .btn-primary-custom, .btn-secondary-custom)) {
     text-decoration: none;
 }
 
-table tbody td a:not(:where(.action-btn)):hover {
-    color: var(--primary);
+table tbody td a:not(:where(.action-btn, .btn-primary-custom, .btn-secondary-custom)):hover {
     text-decoration: underline;
 }
 
@@ -6100,7 +6142,7 @@ table tbody td a:not(:where(.action-btn)):hover {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    min-height: 42px;
+    min-height: 38px;
     padding: 0 16px;
     border-radius: 8px;
     font: 600 12px/1.2 "Segoe UI", Arial, sans-serif;
@@ -6149,6 +6191,86 @@ table tbody td a:not(:where(.action-btn)):hover {
 .action-btn:focus-visible {
     outline: 3px solid rgba(21, 58, 91, .22);
     outline-offset: 2px;
+}
+
+/* Botones con texto dentro de las filas de una tabla: misma altura que
+   los botones de icono (.action-btn): 32px, para que la fila quede pareja. */
+/* Botones de las filas: misma letra y radio que la etiqueta de estado
+   (.status-label), con su propio fondo; alto de 28px, intermedio entre la
+   etiqueta (24px) y el botón general (38px). */
+.action-buttons .btn-primary-custom,
+.action-buttons .btn-secondary-custom,
+table td .btn-secondary-custom {
+    min-height: 28px;
+    height: 28px;
+    white-space: nowrap;
+    padding: 0 10px;
+    gap: 5px;
+    border-radius: var(--status-radius);
+    font-size: var(--status-font-size);
+    font-weight: 400;
+    line-height: 1.25;
+}
+
+.action-buttons .btn-primary-custom>i,
+.action-buttons .btn-secondary-custom>i,
+table td .btn-secondary-custom>i {
+    font-size: 12px;
+}
+
+/* Botones de consulta ("Ver detalle", "Ver historial", "Ver factura"):
+   azul suave estándar en todas las páginas; el rojo queda para crear y eliminar. */
+.btn-secondary-custom.btn-detail,
+.portal-secondary.btn-detail {
+    background: #eaf1f8;
+    border-color: #c9d9ea;
+    color: var(--primary-light);
+}
+
+.btn-secondary-custom.btn-detail:hover,
+.portal-secondary.btn-detail:hover {
+    background: var(--primary-light);
+    border-color: var(--primary-light);
+    color: var(--white);
+}
+
+/* En las filas de tabla, el texto de los botones usa el mismo color que las celdas */
+table td .btn-secondary-custom,
+table td .btn-secondary-custom.btn-detail {
+    color: var(--table-text);
+}
+
+/* Nota informativa breve: igual o más pequeña que el texto de la página */
+.page-hint {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0;
+    padding: 8px 12px;
+    border: 1px solid #cfe0f0;
+    border-left: 3px solid var(--primary-light);
+    border-radius: 8px;
+    background: #f3f8fc;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--text);
+}
+
+.page-hint>i {
+    flex-shrink: 0;
+    font-size: 14px;
+    color: var(--primary-light);
+}
+
+@media (max-width: 700px) {
+    .page-hint {
+        align-items: flex-start;
+    }
+}
+
+.page-hint strong {
+    color: var(--primary);
+    font-weight: 600;
 }
 
 .unit-form-card {
@@ -7936,9 +8058,6 @@ body.cliente-inicio.incident-modal-open {
     padding: 13px 16px;
     border: 0;
     background: var(--table-head);
-    color: var(--white);
-    font-size: 11px;
-    font-weight: 600;
     text-align: left;
     vertical-align: middle;
     white-space: nowrap;
@@ -7949,7 +8068,6 @@ body.cliente-inicio.incident-modal-open {
 .cliente-inicio #mis-pagos tbody td {
     padding: 14px 16px;
     border-bottom: 1px solid var(--table-row-border);
-    color: var(--text);
     vertical-align: middle;
 }
 
@@ -9372,13 +9490,10 @@ body.cliente-inicio.incident-modal-open {
 
 .cliente-inicio .portal-section table thead {
     background: var(--table-head);
-    color: var(--white);
 }
 
 .cliente-inicio .portal-section table th {
     padding: 13px 16px;
-    font-size: 11px;
-    font-weight: 600;
     text-align: left;
     white-space: nowrap;
 }
@@ -9387,8 +9502,6 @@ body.cliente-inicio.incident-modal-open {
     padding: 13px 16px;
     border-bottom: 1px solid var(--table-row-border);
     vertical-align: middle;
-    color: var(--text);
-    font-size: 12px;
 }
 
 .cliente-inicio .portal-section table tbody tr:last-child td {
@@ -9400,20 +9513,15 @@ body.cliente-inicio.incident-modal-open {
 }
 
 .cliente-inicio .portal-section table td strong {
-    color: var(--primary);
-    font-weight: 700;
 }
 
 .cliente-inicio .portal-section table td[colspan] {
     padding: 25px 20px;
-    color: var(--muted);
     text-align: center;
     line-height: 1.6;
 }
 
 .cliente-inicio .portal-section table td a:not(.btn-primary-custom):not(.portal-secondary) {
-    color: var(--primary-light);
-    font-weight: 600;
     text-decoration: none;
 }
 
@@ -10305,8 +10413,6 @@ body.cliente-inicio.incident-modal-open {
 
     background: var(--table-head, #123a5a);
 
-    color: #ffffff;
-
 }
 
 
@@ -10316,12 +10422,7 @@ body.cliente-inicio.incident-modal-open {
 
     background: var(--table-head, #123a5a);
 
-    color: #ffffff;
-
     border: 0;
-
-    font-size: 11px;
-    font-weight: 600;
 
     text-align: left;
 
@@ -10340,8 +10441,6 @@ body.cliente-inicio.incident-modal-open {
 
     text-align: left;
     vertical-align: middle;
-
-    color: var(--text, #17202a);
 
 }
 
@@ -10368,10 +10467,6 @@ body.cliente-inicio.incident-modal-open {
 
 
 .cliente-proforma .rv-documento-tabla tbody td strong {
-
-    color: var(--primary, #0b1f33);
-
-    font-weight: 600;
 
 }
 
@@ -12612,16 +12707,10 @@ body.cliente-inicio.incident-modal-open {
 }
 
 .sim-excluida td {
-    color: var(--muted);
     text-decoration: line-through;
 }
 
-.sim-subtotal td {
-    color: var(--muted);
-}
-
 .sim-total td {
-    font-weight: 700;
 }
 
 .sim-total-cliente {

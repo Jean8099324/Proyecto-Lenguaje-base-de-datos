@@ -23,7 +23,7 @@
                             <td th:text="${persona.tipoUsuarioNombre}">Tipo</td>
                             <td><span class="status-label" th:classappend="${persona.estadoNombre != null and persona.estadoNombre.equalsIgnoreCase('ACTIVO')} ? ' status-active' : ' status-inactive'" th:text="${persona.estadoNombre}">ACTIVO</span></td>
                             <td><div class="action-buttons">
-                                <a class="action-btn edit" th:href="@{/personal/editar/{id}(id=${persona.id})}" title="Editar persona" aria-label="Editar persona"><i class="bi bi-pencil-square"></i></a>
+                                <a class="btn-secondary-custom" th:href="@{/personal/editar/{id}(id=${persona.id})}" title="Editar persona" aria-label="Editar persona"><i class="bi bi-pencil-square"></i><span>Editar</span></a>
                                 <form th:if="${persona.estadoNombre == 'ACTIVO'}" th:action="@{/personal/{id}/desactivar(id=${persona.id})}" method="post" onsubmit="return confirm('¿Desactivar esta persona?');"><button type="submit" class="action-btn delete" title="Desactivar persona" aria-label="Desactivar persona"><i class="bi bi-archive"></i></button></form>
                                 <form th:unless="${persona.estadoNombre == 'ACTIVO'}" th:action="@{/personal/{id}/reactivar(id=${persona.id})}" method="post" onsubmit="return confirm('¿Reactivar esta persona?');"><button type="submit" class="action-btn reactivate" title="Reactivar persona" aria-label="Reactivar persona"><i class="bi bi-arrow-counterclockwise"></i></button></form>
                             </div></td>

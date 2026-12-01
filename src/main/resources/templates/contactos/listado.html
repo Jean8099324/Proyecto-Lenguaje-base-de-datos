@@ -35,10 +35,10 @@
                             <td th:text="${contacto.telefonoContacto != null ? contacto.telefonoContacto : '—'}">Teléfono</td>
                             <td th:text="${contacto.correoContacto != null ? contacto.correoContacto : '—'}">Correo</td>
                             <td><span class="status-label" th:classappend="${contacto.nombreEstado != null and contacto.nombreEstado.equalsIgnoreCase('ACTIVO')} ? ' status-active' : ' status-inactive'" th:text="${contacto.nombreEstado}">ACTIVO</span></td>
-                            <td><div class="action-buttons"><a class="action-btn view" th:href="@{/contactos/{id}/incidentes(id=${contacto.id})}" title="Ver incidentes relacionados" aria-label="Ver incidentes relacionados"><i class="bi bi-eye"></i></a></div></td>
+                            <td><div class="action-buttons"><a class="btn-secondary-custom btn-detail" th:href="@{/contactos/{id}/incidentes(id=${contacto.id})}" title="Ver incidentes relacionados" aria-label="Ver incidentes relacionados"><i class="bi bi-eye"></i><span>Incidentes</span></a></div></td>
                             <td><div class="action-buttons">
-                                <a class="action-btn view" th:href="@{/contactos/{id}(id=${contacto.id})}" title="Ver contacto" aria-label="Ver contacto"><i class="bi bi-eye"></i></a>
-                                <a class="action-btn edit" th:href="@{/contactos/editar/{id}(id=${contacto.id})}" title="Editar contacto" aria-label="Editar contacto"><i class="bi bi-pencil-square"></i></a>
+                                <a class="btn-secondary-custom btn-detail" th:href="@{/contactos/{id}(id=${contacto.id})}" title="Ver contacto" aria-label="Ver contacto"><i class="bi bi-eye"></i><span>Ver detalle</span></a>
+                                <a class="btn-secondary-custom" th:href="@{/contactos/editar/{id}(id=${contacto.id})}" title="Editar contacto" aria-label="Editar contacto"><i class="bi bi-pencil-square"></i><span>Editar</span></a>
                                 <form th:if="${contacto.nombreEstado == 'ACTIVO'}" th:action="@{/contactos/{id}/desactivar(id=${contacto.id})}" method="post" onsubmit="return confirm('¿Desactivar este contacto?');">
                                     <button type="submit" class="action-btn delete" title="Desactivar contacto" aria-label="Desactivar contacto"><i class="bi bi-archive"></i></button>
                                 </form>

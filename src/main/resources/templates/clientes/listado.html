@@ -24,8 +24,8 @@
                             <td th:text="${cliente.fechaModificacion != null ? #temporals.format(cliente.fechaModificacion.atZone(T(java.time.ZoneId).of('America/Costa_Rica')), 'dd/MM/yyyy HH:mm') : '—'}">—</td>
                             <td><span class="status-label" th:classappend="${cliente.estadoNombre != null and cliente.estadoNombre.equalsIgnoreCase('ACTIVO')} ? ' status-active' : ' status-inactive'" th:text="${cliente.estadoNombre}">ACTIVO</span></td>
                             <td><div class="action-buttons">
-                                <a class="action-btn view" th:href="@{/clientes/detalle/{id}(id=${cliente.id})}" title="Observar cliente"><i class="bi bi-eye"></i></a>
-                                <a class="action-btn edit" th:href="@{/clientes/editar/{id}(id=${cliente.id})}" title="Editar cliente"><i class="bi bi-pencil-square"></i></a>
+                                <a class="btn-secondary-custom btn-detail" th:href="@{/clientes/detalle/{id}(id=${cliente.id})}" title="Observar cliente"><i class="bi bi-eye"></i><span>Ver detalle</span></a>
+                                <a class="btn-secondary-custom" th:href="@{/clientes/editar/{id}(id=${cliente.id})}" title="Editar cliente"><i class="bi bi-pencil-square"></i><span>Editar</span></a>
                                 <form th:if="${cliente.estadoNombre == 'ACTIVO'}" th:action="@{/clientes/{id}/desactivar(id=${cliente.id})}" method="post" onsubmit="return confirm('¿Desactivar este cliente?');"><button type="submit" class="action-btn delete" title="Desactivar cliente"><i class="bi bi-archive"></i></button></form>
                                 <form th:unless="${cliente.estadoNombre == 'ACTIVO'}" th:action="@{/clientes/{id}/reactivar(id=${cliente.id})}" method="post" onsubmit="return confirm('¿Reactivar este cliente?');"><button type="submit" class="action-btn reactivate" title="Reactivar cliente"><i class="bi bi-arrow-counterclockwise"></i></button></form>
                             </div></td>

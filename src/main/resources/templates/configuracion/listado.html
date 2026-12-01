@@ -46,7 +46,7 @@
                                 <td th:if="${tipo.tienePadre}" th:text="${r.nombrePadre}">Padre</td>
                                 <td th:unless="${tipo.estadoSistema}"><span class="status-label" th:classappend="${r.activo} ? ' status-active' : ' status-inactive'" th:text="${r.activo ? 'ACTIVO' : 'INACTIVO'}">ACTIVO</span></td>
                                 <td><div class="d-flex align-items-center gap-2">
-                                    <a class="action-btn edit" th:href="@{/configuracion/{t}/editar/{id}(t=${tipo.clave},id=${r.id})}" title="Editar registro"><i class="bi bi-pencil-square"></i></a>
+                                    <a class="btn-secondary-custom" th:href="@{/configuracion/{t}/editar/{id}(t=${tipo.clave},id=${r.id})}" title="Editar registro"><i class="bi bi-pencil-square"></i><span>Editar</span></a>
                                     <form th:if="${!tipo.estadoSistema && r.activo}" th:action="@{/configuracion/{t}/{id}/estado(t=${tipo.clave},id=${r.id})}" method="post"
                                           onsubmit="return confirm('¿Desactivar este registro? Podría estar relacionado con otros datos.');">
                                         <input type="hidden" name="reactivar" value="false">
