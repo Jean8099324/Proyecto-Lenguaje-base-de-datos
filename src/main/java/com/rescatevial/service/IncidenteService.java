@@ -1,5 +1,7 @@
 package com.rescatevial.service;
 
+import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -13,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.rescatevial.domain.ContactoIncidente;
+import com.rescatevial.domain.DetalleVenta;
 import com.rescatevial.domain.FacturacionIncidente;
 import com.rescatevial.domain.HistorialServicioIncidente;
 import com.rescatevial.domain.Incidente;
@@ -80,7 +83,8 @@ public class IncidenteService {
                 int totalPaginas = Math.max(
                                 1,
                                 (int) Math.ceil(
-                                                resultado.total() / (double) tamanioSeguro));
+                                                resultado.total()
+                                                                / (double) tamanioSeguro));
 
                 if (paginaSegura > totalPaginas) {
 
@@ -121,6 +125,7 @@ public class IncidenteService {
                         List<Incidente> incidentes) {
 
                 if (incidentes.isEmpty()) {
+
                         return;
                 }
 
@@ -138,7 +143,8 @@ public class IncidenteService {
                                                 .stream()
                                                 .filter(o -> o.getEtiqueta() != null)
                                                 .collect(Collectors.toMap(
-                                                                o -> normalizar(o.getEtiqueta()),
+                                                                o -> normalizar(
+                                                                                o.getEtiqueta()),
                                                                 OpcionIncidente::getId,
                                                                 (first, ignored) -> first))
                                 : Map.of();
@@ -148,7 +154,8 @@ public class IncidenteService {
                                                 .stream()
                                                 .filter(o -> o.getEtiqueta() != null)
                                                 .collect(Collectors.toMap(
-                                                                o -> normalizar(o.getEtiqueta()),
+                                                                o -> normalizar(
+                                                                                o.getEtiqueta()),
                                                                 OpcionIncidente::getId,
                                                                 (first, ignored) -> first))
                                 : Map.of();
@@ -158,7 +165,8 @@ public class IncidenteService {
                                                 .stream()
                                                 .filter(e -> e.getNombreEstado() != null)
                                                 .collect(Collectors.toMap(
-                                                                e -> normalizar(e.getNombreEstado()),
+                                                                e -> normalizar(
+                                                                                e.getNombreEstado()),
                                                                 e -> e.getId(),
                                                                 (first, ignored) -> first))
                                 : Map.of();
@@ -170,7 +178,8 @@ public class IncidenteService {
 
                                 i.setIdTipoIncidente(
                                                 tipos.get(
-                                                                normalizar(i.getTipoEtiqueta())));
+                                                                normalizar(
+                                                                                i.getTipoEtiqueta())));
                         }
 
                         if (i.getIdPrioridad() == null
@@ -178,7 +187,8 @@ public class IncidenteService {
 
                                 i.setIdPrioridad(
                                                 prioridades.get(
-                                                                normalizar(i.getPrioridadEtiqueta())));
+                                                                normalizar(
+                                                                                i.getPrioridadEtiqueta())));
                         }
 
                         if (i.getIdEstado() == null
@@ -186,7 +196,8 @@ public class IncidenteService {
 
                                 i.setIdEstado(
                                                 estados.get(
-                                                                normalizar(i.getEstadoEtiqueta())));
+                                                                normalizar(
+                                                                                i.getEstadoEtiqueta())));
                         }
                 });
         }
@@ -206,11 +217,13 @@ public class IncidenteService {
          */
 
         @Transactional(readOnly = true)
-        public List<Incidente> listarPorCliente(Long usuarioId) {
+        public List<Incidente> listarPorCliente(
+                        Long usuarioId) {
 
                 List<Incidente> incidentes = repository.findByUserId(usuarioId);
 
                 if (incidentes.isEmpty()) {
+
                         return incidentes;
                 }
 
@@ -254,6 +267,7 @@ public class IncidenteService {
                 Optional<Incidente> resultado = repository.findById(id);
 
                 if (resultado.isEmpty()) {
+
                         return Optional.empty();
                 }
 
@@ -273,8 +287,18 @@ public class IncidenteService {
                         incidente.setVehiculoEtiqueta(
                                         informacion.getVehiculoEtiqueta());
 
-                        incidente.setPlacaVehiculo(
-                                        informacion.getPlacaVehiculo());
+                        /*
+                         * CONSERVAR LA PLACA RECUPERADA
+                         * POR EL PROCEDIMIENTO INDIVIDUAL
+                         * SI EL LISTADO NO LA DEVUELVE.
+                         */
+
+                        if (!sinTexto(
+                                        informacion.getPlacaVehiculo())) {
+
+                                incidente.setPlacaVehiculo(
+                                                informacion.getPlacaVehiculo());
+                        }
 
                         incidente.setUbicacionEtiqueta(
                                         informacion.getUbicacionEtiqueta());
@@ -311,19 +335,22 @@ public class IncidenteService {
 
                 // INFORMACION DEL VEHICULO
 
-                if (sinTexto(incidente.getVehiculoEtiqueta())) {
+                if (sinTexto(
+                                incidente.getVehiculoEtiqueta())) {
 
                         Map<Long, String> vehiculos = labels(repository.findVehicles());
 
                         incidente.setVehiculoEtiqueta(
                                         vehiculos.getOrDefault(
                                                         incidente.getIdVehiculo(),
-                                                        "Vehículo " + incidente.getIdVehiculo()));
+                                                        "Vehículo "
+                                                                        + incidente.getIdVehiculo()));
                 }
 
                 // UBICACION DEL INCIDENTE
 
-                if (sinTexto(incidente.getUbicacionEtiqueta())) {
+                if (sinTexto(
+                                incidente.getUbicacionEtiqueta())) {
 
                         Map<Long, String> provincias = labels(repository.findProvinces());
 
@@ -333,21 +360,25 @@ public class IncidenteService {
 
                         String ubicacion = provincias.getOrDefault(
                                         incidente.getIdProvincia(),
-                                        "Provincia " + incidente.getIdProvincia())
+                                        "Provincia "
+                                                        + incidente.getIdProvincia())
 
                                         + ", "
 
                                         + cantones.getOrDefault(
                                                         incidente.getIdCanton(),
-                                                        "Cantón " + incidente.getIdCanton())
+                                                        "Cantón "
+                                                                        + incidente.getIdCanton())
 
                                         + ", "
 
                                         + distritos.getOrDefault(
                                                         incidente.getIdDistrito(),
-                                                        "Distrito " + incidente.getIdDistrito());
+                                                        "Distrito "
+                                                                        + incidente.getIdDistrito());
 
-                        if (!sinTexto(incidente.getOtrasSenas())) {
+                        if (!sinTexto(
+                                        incidente.getOtrasSenas())) {
 
                                 ubicacion += " — "
                                                 + incidente.getOtrasSenas();
@@ -358,31 +389,36 @@ public class IncidenteService {
 
                 // TIPO DE INCIDENTE
 
-                if (sinTexto(incidente.getTipoEtiqueta())) {
+                if (sinTexto(
+                                incidente.getTipoEtiqueta())) {
 
                         Map<Long, String> tipos = labels(repository.findIncidentTypes());
 
                         incidente.setTipoEtiqueta(
                                         tipos.getOrDefault(
                                                         incidente.getIdTipoIncidente(),
-                                                        "Tipo " + incidente.getIdTipoIncidente()));
+                                                        "Tipo "
+                                                                        + incidente.getIdTipoIncidente()));
                 }
 
                 // PRIORIDAD DEL INCIDENTE
 
-                if (sinTexto(incidente.getPrioridadEtiqueta())) {
+                if (sinTexto(
+                                incidente.getPrioridadEtiqueta())) {
 
                         Map<Long, String> prioridades = labels(repository.findPriorities());
 
                         incidente.setPrioridadEtiqueta(
                                         prioridades.getOrDefault(
                                                         incidente.getIdPrioridad(),
-                                                        "Prioridad " + incidente.getIdPrioridad()));
+                                                        "Prioridad "
+                                                                        + incidente.getIdPrioridad()));
                 }
 
                 // ESTADO DEL INCIDENTE
 
-                if (sinTexto(incidente.getEstadoEtiqueta())) {
+                if (sinTexto(
+                                incidente.getEstadoEtiqueta())) {
 
                         Map<Long, String> estados = estadoService.listar()
                                         .stream()
@@ -394,7 +430,8 @@ public class IncidenteService {
                         incidente.setEstadoEtiqueta(
                                         estados.getOrDefault(
                                                         incidente.getIdEstado(),
-                                                        "Estado " + incidente.getIdEstado()));
+                                                        "Estado "
+                                                                        + incidente.getIdEstado()));
                 }
         }
 
@@ -685,6 +722,489 @@ public class IncidenteService {
         }
 
         /*
+         * BUSCAR FACTURA DEL CLIENTE
+         *
+         * DESCRIPCION:
+         * RECUPERA UNA FACTURA UTILIZANDO SU
+         * CONSECUTIVO ORIGINAL Y COMPRUEBA QUE
+         * PERTENEZCA AL CLIENTE AUTENTICADO.
+         *
+         * NO GENERA NUEVAS FACTURAS NI MODIFICA
+         * EL CONSECUTIVO ASIGNADO POR ORACLE.
+         */
+
+        @Transactional(readOnly = true)
+        public Optional<FacturacionIncidente> buscarFacturaCliente(
+                        Long idFactura,
+                        Long usuarioId) {
+
+                validarIdentificador(
+                                idFactura,
+                                "factura");
+
+                validarIdentificador(
+                                usuarioId,
+                                "cliente");
+
+                List<FacturacionIncidente> facturas = facturacionPorCliente(usuarioId);
+
+                List<FacturacionIncidente> coincidencias = facturas.stream()
+                                .filter(f -> Objects.equals(
+                                                f.getIdFactura(),
+                                                idFactura))
+                                .toList();
+
+                if (coincidencias.isEmpty()) {
+
+                        return Optional.empty();
+                }
+
+                if (coincidencias.size() != 1) {
+
+                        throw new IllegalStateException(
+                                        "Se encontraron registros duplicados para la factura.");
+                }
+
+                FacturacionIncidente factura = coincidencias.getFirst();
+
+                validarIdentificador(
+                                factura.getIdVenta(),
+                                "venta");
+
+                validarIdentificador(
+                                factura.getIdIncidente(),
+                                "incidente");
+
+                return Optional.of(factura);
+        }
+
+        /*
+         * CONSULTAR DETALLES HISTORICOS DE VENTA
+         *
+         * DESCRIPCION:
+         * RECUPERA LOS SERVICIOS Y REPUESTOS
+         * REGISTRADOS ORIGINALMENTE EN ORACLE.
+         *
+         * ESTE METODO ESTA DESTINADO A MODULOS
+         * ADMINISTRATIVOS PREVIAMENTE AUTORIZADOS.
+         *
+         * PARA EL PORTAL DEL CLIENTE SE DEBE
+         * UTILIZAR DETALLESFACTURACLIENTE.
+         */
+
+        @Transactional(readOnly = true)
+        public List<DetalleVenta> detallesVenta(
+                        Long idVenta) {
+
+                validarIdentificador(
+                                idVenta,
+                                "venta");
+
+                return consultarDetallesVenta(idVenta);
+        }
+
+        /*
+         * CONSULTAR DETALLES DE FACTURA DEL CLIENTE
+         *
+         * DESCRIPCION:
+         * COMPRUEBA LA PERTENENCIA DE LA FACTURA
+         * ANTES DE CONSULTAR LOS DETALLES.
+         *
+         * EL IDENTIFICADOR DEL CLIENTE DEBE
+         * PROVENIR DE LA SESION AUTENTICADA.
+         *
+         * UTILIZA LOS PRECIOS REGISTRADOS EN
+         * FIDE_DETALLE_VENTAS_TB.
+         */
+
+        @Transactional(readOnly = true)
+        public List<DetalleVenta> detallesFacturaCliente(
+                        Long idFactura,
+                        Long usuarioId) {
+
+                FacturacionIncidente factura = buscarFacturaCliente(
+                                idFactura,
+                                usuarioId)
+                                .orElseThrow(() -> new IllegalArgumentException(
+                                                "La factura solicitada no está disponible."));
+
+                return obtenerDetallesFacturados(factura);
+        }
+
+        /*
+         * CONSULTAR DOCUMENTO COMPLETO DEL CLIENTE
+         *
+         * DESCRIPCION:
+         * RECUPERA LA FACTURA Y SUS DETALLES
+         * PARA LA GENERACION DEL DOCUMENTO PDF.
+         *
+         * CONSERVA EL CONSECUTIVO, LA VENTA,
+         * LA PROFORMA Y EL INCIDENTE ASOCIADO.
+         */
+
+        @Transactional(readOnly = true)
+        public DocumentoFactura documentoFacturaCliente(
+                        Long idFactura,
+                        Long usuarioId) {
+
+                FacturacionIncidente factura = buscarFacturaCliente(
+                                idFactura,
+                                usuarioId)
+                                .orElseThrow(() -> new IllegalArgumentException(
+                                                "La factura solicitada no está disponible."));
+
+                List<DetalleVenta> detalles = obtenerDetallesFacturados(factura);
+
+                return new DocumentoFactura(
+                                factura,
+                                detalles);
+        }
+
+        /*
+         * MODELO INTERNO DEL DOCUMENTO DE FACTURACION
+         */
+
+        public record DocumentoFactura(
+                        FacturacionIncidente factura,
+                        List<DetalleVenta> detalles) {
+        }
+
+        /*
+         * CONSULTAR DETALLES DE FACTURA ADMINISTRATIVA
+         *
+         * DESCRIPCION:
+         * COMPRUEBA QUE LA FACTURA CORRESPONDA
+         * AL INCIDENTE INDICADO.
+         *
+         * DEBE INVOCARSE DESDE UN MODULO
+         * ADMINISTRATIVO PREVIAMENTE AUTORIZADO.
+         */
+
+        @Transactional(readOnly = true)
+        public List<DetalleVenta> detallesFacturaIncidente(
+                        Long idIncidente,
+                        Long idFactura) {
+
+                validarIdentificador(
+                                idIncidente,
+                                "incidente");
+
+                validarIdentificador(
+                                idFactura,
+                                "factura");
+
+                List<FacturacionIncidente> facturas = repository.findBilling(idIncidente);
+
+                if (facturas == null) {
+
+                        throw new IllegalStateException(
+                                        "No se pudo consultar la facturación del incidente.");
+                }
+
+                List<FacturacionIncidente> coincidencias = new ArrayList<>();
+
+                for (FacturacionIncidente factura : facturas) {
+
+                        if (factura == null
+                                        || !Objects.equals(
+                                                        factura.getIdIncidente(),
+                                                        idIncidente)) {
+
+                                throw new IllegalStateException(
+                                                "Se recibió información de un incidente diferente.");
+                        }
+
+                        if (Objects.equals(
+                                        factura.getIdFactura(),
+                                        idFactura)) {
+
+                                coincidencias.add(factura);
+                        }
+                }
+
+                if (coincidencias.isEmpty()) {
+
+                        throw new IllegalArgumentException(
+                                        "La factura no corresponde al incidente.");
+                }
+
+                if (coincidencias.size() != 1) {
+
+                        throw new IllegalStateException(
+                                        "Se encontraron registros duplicados para la factura.");
+                }
+
+                return obtenerDetallesFacturados(
+                                coincidencias.getFirst());
+        }
+
+        /*
+         * CONSULTAR DETALLES ORIGINALES DE VENTA
+         *
+         * DESCRIPCION:
+         * UTILIZA EL PROCEDIMIENTO ALMACENADO
+         * FIDE_OBTENER_DETALLES_VENTA_SP
+         * A TRAVES DEL REPOSITORIO.
+         */
+
+        private List<DetalleVenta> consultarDetallesVenta(
+                        Long idVenta) {
+
+                validarIdentificador(
+                                idVenta,
+                                "venta");
+
+                List<DetalleVenta> detalles = repository.findSaleDetails(idVenta);
+
+                if (detalles == null) {
+
+                        throw new IllegalStateException(
+                                        "No se pudo consultar los detalles de la venta.");
+                }
+
+                Set<Long> identificadores = new HashSet<>();
+
+                for (DetalleVenta detalle : detalles) {
+
+                        if (detalle == null) {
+
+                                throw new IllegalStateException(
+                                                "Oracle devolvió un detalle de venta no válido.");
+                        }
+
+                        // VALIDAR IDENTIFICADOR DEL DETALLE
+
+                        validarIdentificador(
+                                        detalle.getIdDetalleVenta(),
+                                        "detalle de venta");
+
+                        // VALIDAR DETALLES DUPLICADOS
+
+                        if (!identificadores.add(
+                                        detalle.getIdDetalleVenta())) {
+
+                                throw new IllegalStateException(
+                                                "Se encontraron detalles de venta duplicados.");
+                        }
+
+                        // VALIDAR PERTENENCIA A LA VENTA
+
+                        if (!Objects.equals(
+                                        idVenta,
+                                        detalle.getIdVenta())) {
+
+                                throw new IllegalStateException(
+                                                "El detalle no corresponde a la venta solicitada.");
+                        }
+
+                        // VALIDAR TIPO DE CONCEPTO
+
+                        if (!detalle.isTipoValido()) {
+
+                                throw new IllegalStateException(
+                                                "El detalle debe corresponder a un servicio o repuesto.");
+                        }
+
+                        // VALIDAR IDENTIFICADOR DEL SERVICIO
+
+                        if (detalle.isServicio()) {
+
+                                validarIdentificador(
+                                                detalle.getIdServicioIncidente(),
+                                                "servicio");
+                        }
+
+                        // VALIDAR IDENTIFICADOR DEL REPUESTO
+
+                        if (detalle.isRepuesto()) {
+
+                                validarIdentificador(
+                                                detalle.getIdRepuesto(),
+                                                "repuesto");
+                        }
+
+                        // VALIDAR DESCRIPCION
+
+                        if (sinTexto(
+                                        detalle.getDescripcion())) {
+
+                                throw new IllegalStateException(
+                                                "El detalle de venta no contiene una descripción.");
+                        }
+
+                        // VALIDAR CANTIDAD Y PRECIO UNITARIO
+
+                        if (!detalle.isImporteValido()) {
+
+                                throw new IllegalStateException(
+                                                "El detalle de venta contiene importes inválidos.");
+                        }
+
+                        // VALIDAR ESTADO
+
+                        validarIdentificador(
+                                        detalle.getIdEstado(),
+                                        "estado del detalle");
+                }
+
+                return List.copyOf(detalles);
+        }
+
+        /*
+         * OBTENER DETALLES FACTURADOS
+         *
+         * DESCRIPCION:
+         * RECUPERA LOS DETALLES DE LA VENTA
+         * ASOCIADA A LA FACTURA.
+         *
+         * UTILIZA LOS DETALLES ACTIVOS Y
+         * COMPRUEBA QUE SU SUMA COINCIDA
+         * CON EL SUBTOTAL ORIGINAL.
+         *
+         * NO CONSULTA LOS PRECIOS ACTUALES
+         * DE LOS CATALOGOS.
+         */
+
+        private List<DetalleVenta> obtenerDetallesFacturados(
+                        FacturacionIncidente factura) {
+
+                if (factura == null) {
+
+                        throw new IllegalArgumentException(
+                                        "La información de la factura no es válida.");
+                }
+
+                validarIdentificador(
+                                factura.getIdFactura(),
+                                "factura");
+
+                validarIdentificador(
+                                factura.getIdVenta(),
+                                "venta");
+
+                validarIdentificador(
+                                factura.getIdIncidente(),
+                                "incidente");
+
+                // VALIDAR IMPORTES DE LA FACTURA
+
+                validarImportesFactura(factura);
+
+                // CONSULTAR DETALLES ORIGINALES
+
+                List<DetalleVenta> detalles = consultarDetallesVenta(
+                                factura.getIdVenta());
+
+                // RECUPERAR DETALLES ACTIVOS
+
+                List<DetalleVenta> detallesActivos = detalles.stream()
+                                .filter(DetalleVenta::isActivo)
+                                .toList();
+
+                // VALIDAR EXISTENCIA DEL DESGLOSE
+
+                if (detallesActivos.isEmpty()) {
+
+                        throw new IllegalStateException(
+                                        "La factura no contiene detalles de venta activos.");
+                }
+
+                // CALCULAR SUBTOTAL DE LOS CONCEPTOS
+
+                BigDecimal subtotalDetalles = detallesActivos.stream()
+                                .map(DetalleVenta::getSubtotal)
+                                .reduce(
+                                                BigDecimal.ZERO,
+                                                BigDecimal::add);
+
+                // COMPARAR CON EL SUBTOTAL REGISTRADO
+
+                if (subtotalDetalles.compareTo(
+                                factura.getSubtotal()) != 0) {
+
+                        throw new IllegalStateException(
+                                        "El subtotal de los detalles no coincide con la factura.");
+                }
+
+                return List.copyOf(detallesActivos);
+        }
+
+        /*
+         * VALIDAR IMPORTES DE FACTURACION
+         *
+         * DESCRIPCION:
+         * COMPRUEBA LA CONSISTENCIA ENTRE
+         * SUBTOTAL, DEDUCCIONES, IMPUESTOS
+         * Y TOTAL REGISTRADO EN ORACLE.
+         */
+
+        private void validarImportesFactura(
+                        FacturacionIncidente factura) {
+
+                BigDecimal subtotal = factura.getSubtotal();
+
+                BigDecimal deducciones = factura.getDeducciones();
+
+                BigDecimal impuestos = factura.getImpuestos();
+
+                BigDecimal total = factura.getTotalFactura();
+
+                // VALIDAR IMPORTES OBLIGATORIOS
+
+                if (subtotal == null
+                                || deducciones == null
+                                || impuestos == null
+                                || total == null) {
+
+                        throw new IllegalStateException(
+                                        "La factura contiene importes incompletos.");
+                }
+
+                // VALIDAR IMPORTES NEGATIVOS
+
+                if (subtotal.signum() < 0
+                                || deducciones.signum() < 0
+                                || impuestos.signum() < 0
+                                || total.signum() < 0) {
+
+                        throw new IllegalStateException(
+                                        "La factura contiene importes negativos.");
+                }
+
+                // CALCULAR TOTAL
+
+                BigDecimal totalCalculado = subtotal
+                                .subtract(deducciones)
+                                .add(impuestos);
+
+                // COMPARAR TOTAL CON ORACLE
+
+                if (totalCalculado.compareTo(total) != 0) {
+
+                        throw new IllegalStateException(
+                                        "El total de la factura no coincide con sus importes.");
+                }
+        }
+
+        /*
+         * VALIDAR IDENTIFICADORES
+         */
+
+        private void validarIdentificador(
+                        Long identificador,
+                        String entidad) {
+
+                if (identificador == null
+                                || identificador <= 0) {
+
+                        throw new IllegalArgumentException(
+                                        "El identificador de "
+                                                        + entidad
+                                                        + " no es válido.");
+                }
+        }
+
+        /*
          * CONSULTAR VEHICULOS DISPONIBLES
          */
 
@@ -754,7 +1274,8 @@ public class IncidenteService {
          */
 
         @Transactional(readOnly = true)
-        public List<OpcionIncidente> vehiculos(Long incidentId) {
+        public List<OpcionIncidente> vehiculos(
+                        Long incidentId) {
 
                 return repository.findVehicles(incidentId);
         }
@@ -804,9 +1325,11 @@ public class IncidenteService {
          */
 
         @Transactional(readOnly = true)
-        public List<OpcionIncidente> cantones(Long provinciaId) {
+        public List<OpcionIncidente> cantones(
+                        Long provinciaId) {
 
-                return repository.findCantonsByProvince(provinciaId);
+                return repository.findCantonsByProvince(
+                                provinciaId);
         }
 
         /*
@@ -824,9 +1347,11 @@ public class IncidenteService {
          */
 
         @Transactional(readOnly = true)
-        public List<OpcionIncidente> distritos(Long cantonId) {
+        public List<OpcionIncidente> distritos(
+                        Long cantonId) {
 
-                return repository.findDistrictsByCanton(cantonId);
+                return repository.findDistrictsByCanton(
+                                cantonId);
         }
 
         /*

@@ -1,5 +1,7 @@
 package com.rescatevial.controller;
 
+import java.io.IOException;
+import java.sql.SQLException;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -14,7 +16,12 @@ import org.slf4j.LoggerFactory;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -36,6 +43,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.rescatevial.domain.DatoContacto;
+import com.rescatevial.domain.DetalleVenta;
 import com.rescatevial.domain.FacturacionIncidente;
 import com.rescatevial.domain.Incidente;
 import com.rescatevial.domain.Proforma;
@@ -46,6 +54,9 @@ import com.rescatevial.domain.VehiculoIncidenteForm;
 import com.rescatevial.service.DatoContactoService;
 import com.rescatevial.service.EvidenciaService;
 import com.rescatevial.service.FacturacionIncidenteService;
+import com.rescatevial.service.FacturaPdfService;
+import com.rescatevial.service.FacturaPdfService.DatosFacturaPdf;
+import com.rescatevial.service.FacturaPdfService.LineaFacturaPdf;
 import com.rescatevial.service.IncidenteService;
 import com.rescatevial.service.PortalClienteService;
 import com.rescatevial.service.ProformaService;
@@ -66,6 +77,11 @@ import jakarta.validation.Valid;
  * INFORMACION FINANCIERA Y DATOS
  * PERSONALES DEL CLIENTE AUTENTICADO.
  *
+ * INTEGRACION:
+ * VISUALIZACION DE FACTURAS EN PDF.
+ * CONSULTA DE DETALLES REALES DE VENTA.
+ * VALIDACION DE PROPIEDAD DE DOCUMENTOS.
+ *
  * OPTIMIZACION:
  * REUTILIZACION DE CONSULTAS,
  * CONTROL DE REGISTROS DUPLICADOS
@@ -80,24 +96,20 @@ public class ClienteInicioController {
                         ClienteInicioController.class);
 
         private final PortalClienteService portal;
-
         private final UsuarioService usuarios;
-
         private final DatoContactoService datos;
-
         private final VehiculoService vehiculos;
-
         private final IncidenteService incidentes;
-
         private final EvidenciaService evidencias;
-
         private final ProformaService proformas;
-
         private final FacturacionIncidenteService facturacion;
+        private final FacturaPdfService facturaPdfService;
+
+        // ==================================================
+        // CONSTRUCTOR PRINCIPAL
+        // ==================================================
 
         /*
-         * CONSTRUCTOR PRINCIPAL
-         *
          * INYECCION DE LOS SERVICIOS
          * DEL PORTAL DEL CLIENTE.
          */
@@ -111,7 +123,8 @@ public class ClienteInicioController {
                         IncidenteService incidentes,
                         EvidenciaService evidencias,
                         ProformaService proformas,
-                        FacturacionIncidenteService facturacion) {
+                        FacturacionIncidenteService facturacion,
+                        FacturaPdfService facturaPdfService) {
 
                 this.portal = portal;
                 this.usuarios = usuarios;
@@ -121,16 +134,43 @@ public class ClienteInicioController {
                 this.evidencias = evidencias;
                 this.proformas = proformas;
                 this.facturacion = facturacion;
+                this.facturaPdfService = facturaPdfService;
+        }
+
+        // ==================================================
+        // CONSTRUCTOR DE COMPATIBILIDAD
+        // ==================================================
+
+        /*
+         * CONSERVA LAS PRUEBAS EXISTENTES
+         * QUE UTILIZAN OCHO SERVICIOS.
+         */
+
+        public ClienteInicioController(
+                        PortalClienteService portal,
+                        UsuarioService usuarios,
+                        DatoContactoService datos,
+                        VehiculoService vehiculos,
+                        IncidenteService incidentes,
+                        EvidenciaService evidencias,
+                        ProformaService proformas,
+                        FacturacionIncidenteService facturacion) {
+
+                this(
+                                portal,
+                                usuarios,
+                                datos,
+                                vehiculos,
+                                incidentes,
+                                evidencias,
+                                proformas,
+                                facturacion,
+                                null);
         }
 
         /*
-         * CONSTRUCTOR DE COMPATIBILIDAD
-         *
          * CONSERVA LAS PRUEBAS EXISTENTES
          * QUE UTILIZAN SEIS SERVICIOS.
-         *
-         * SPRING BOOT UTILIZA EL
-         * CONSTRUCTOR PRINCIPAL.
          */
 
         public ClienteInicioController(
@@ -149,6 +189,7 @@ public class ClienteInicioController {
                                 incidentes,
                                 evidencias,
                                 null,
+                                null,
                                 null);
         }
 
@@ -162,7 +203,6 @@ public class ClienteInicioController {
                         Model model) {
 
                 long inicioTotal = System.nanoTime();
-
                 long inicioConsulta = System.nanoTime();
 
                 /*
@@ -177,9 +217,7 @@ public class ClienteInicioController {
                                 "CLIENTE AUTENTICADO",
                                 inicioConsulta);
 
-                model.addAttribute(
-                                "cliente",
-                                cliente);
+                model.addAttribute("cliente", cliente);
 
                 model.addAttribute(
                                 "nombreVisible",
@@ -195,8 +233,7 @@ public class ClienteInicioController {
 
                 inicioConsulta = System.nanoTime();
 
-                var listaVehiculos = vehiculos.listarPorCliente(
-                                idUsuario);
+                var listaVehiculos = vehiculos.listarPorCliente(idUsuario);
 
                 model.addAttribute(
                                 "vehiculos",
@@ -208,15 +245,11 @@ public class ClienteInicioController {
 
                 /*
                  * CONSULTAR INCIDENTES PROPIOS
-                 *
-                 * EL SERVICIO FINANCIERO VERIFICA
-                 * LA PERTENENCIA DE LOS INCIDENTES EN ORACLE.
                  */
 
                 inicioConsulta = System.nanoTime();
 
-                List<Incidente> listaIncidentes = incidentes.listarPorCliente(
-                                idUsuario);
+                List<Incidente> listaIncidentes = incidentes.listarPorCliente(idUsuario);
 
                 model.addAttribute(
                                 "incidentes",
@@ -294,11 +327,6 @@ public class ClienteInicioController {
                                 "ESTADO ACTIVO",
                                 inicioConsulta);
 
-                /*
-                 * REGISTRAR TIEMPO TOTAL
-                 * DE PREPARACION DEL PORTAL.
-                 */
-
                 LOGGER.info(
                                 "PORTAL CLIENTE PREPARADO | "
                                                 + "CLIENTE: {} | TIEMPO TOTAL: {} MS",
@@ -313,14 +341,10 @@ public class ClienteInicioController {
         // ==================================================
 
         /*
-         * CONSULTAR PROFORMAS Y FACTURAS
-         *
          * EL IDENTIFICADOR DEL CLIENTE
          * PROVIENE DE LA SESION AUTENTICADA.
          *
          * NO SE RECIBE DESDE EL NAVEGADOR.
-         *
-         * SE UTILIZA LA CONSULTA AGRUPADA POR CLIENTE.
          */
 
         private void cargarInformacionFinanciera(
@@ -340,9 +364,7 @@ public class ClienteInicioController {
                 List<FacturacionIncidente> facturasPagadas = new ArrayList<>();
 
                 BigDecimal totalFacturado = BigDecimal.ZERO;
-
                 BigDecimal totalPagado = BigDecimal.ZERO;
-
                 BigDecimal saldoPendiente = BigDecimal.ZERO;
 
                 boolean informacionFinancieraDisponible = false;
@@ -352,8 +374,7 @@ public class ClienteInicioController {
                  * DE LOS SERVICIOS FINANCIEROS.
                  */
 
-                if (proformas != null
-                                && facturacion != null) {
+                if (proformas != null && facturacion != null) {
 
                         try {
 
@@ -369,8 +390,7 @@ public class ClienteInicioController {
                                 long inicioProformas = System.nanoTime();
 
                                 listaProformas.addAll(
-                                                proformas.listarPorUsuario(
-                                                                idUsuario));
+                                                proformas.listarPorUsuario(idUsuario));
 
                                 registrarTiempo(
                                                 "PROFORMAS DEL CLIENTE",
@@ -384,29 +404,34 @@ public class ClienteInicioController {
 
                                         if (proforma.isPendiente()) {
 
-                                                proformasPendientes.add(
-                                                                proforma);
+                                                proformasPendientes.add(proforma);
                                         }
 
                                         if (proforma.isFacturada()) {
 
-                                                proformasFacturadas.add(
-                                                                proforma);
+                                                proformasFacturadas.add(proforma);
                                         }
                                 }
 
-                                // CONSULTAR FACTURAS AGRUPADAS DEL CLIENTE
+                                /*
+                                 * CONSULTAR FACTURAS AGRUPADAS
+                                 * DEL CLIENTE.
+                                 */
+
                                 long inicioFacturas = System.nanoTime();
 
                                 Set<Long> idsFacturasRegistradas = new HashSet<>();
 
-                                List<FacturacionIncidente> facturasCliente = facturacion
-                                                .listarFacturasPorCliente(idUsuario);
+                                List<FacturacionIncidente> facturasCliente = facturacion.listarFacturasPorCliente(
+                                                idUsuario);
 
                                 for (FacturacionIncidente factura : facturasCliente) {
+
                                         if (factura != null
                                                         && factura.getIdFactura() != null
-                                                        && idsFacturasRegistradas.add(factura.getIdFactura())) {
+                                                        && idsFacturasRegistradas.add(
+                                                                        factura.getIdFactura())) {
+
                                                 listaFacturas.add(factura);
                                         }
                                 }
@@ -433,14 +458,12 @@ public class ClienteInicioController {
 
                                         if (factura.isPendiente()) {
 
-                                                facturasPendientes.add(
-                                                                factura);
+                                                facturasPendientes.add(factura);
                                         }
 
                                         if (factura.isPagada()) {
 
-                                                facturasPagadas.add(
-                                                                factura);
+                                                facturasPagadas.add(factura);
                                         }
 
                                         totalFacturado = totalFacturado.add(
@@ -480,21 +503,14 @@ public class ClienteInicioController {
                                  */
 
                                 listaProformas.clear();
-
                                 listaFacturas.clear();
-
                                 proformasPendientes.clear();
-
                                 proformasFacturadas.clear();
-
                                 facturasPendientes.clear();
-
                                 facturasPagadas.clear();
 
                                 totalFacturado = BigDecimal.ZERO;
-
                                 totalPagado = BigDecimal.ZERO;
-
                                 saldoPendiente = BigDecimal.ZERO;
 
                                 model.addAttribute(
@@ -615,22 +631,11 @@ public class ClienteInicioController {
         // MEDICION DE TIEMPOS DE CARGA
         // ==================================================
 
-        /*
-         * CONVERTIR EL TIEMPO TRANSCURRIDO
-         * DE NANOSEGUNDOS A MILISEGUNDOS.
-         */
-
-        private long tiempoTranscurrido(
-                        long inicio) {
+        private long tiempoTranscurrido(long inicio) {
 
                 return (System.nanoTime() - inicio)
                                 / 1_000_000L;
         }
-
-        /*
-         * REGISTRAR TIEMPO DE CONSULTA
-         * EN LA CONSOLA DE SPRING BOOT.
-         */
 
         private void registrarTiempo(
                         String operacion,
@@ -661,8 +666,7 @@ public class ClienteInicioController {
 
         private void validarServiciosFinancieros() {
 
-                if (proformas == null
-                                || facturacion == null) {
+                if (proformas == null || facturacion == null) {
 
                         throw new IllegalStateException(
                                         "Los servicios financieros "
@@ -671,12 +675,24 @@ public class ClienteInicioController {
         }
 
         // ==================================================
+        // VALIDAR SERVICIO PDF
+        // ==================================================
+
+        private void validarServicioPdf() {
+
+                if (facturaPdfService == null) {
+
+                        throw new IllegalStateException(
+                                        "El servicio PDF no se encuentra disponible.");
+                }
+        }
+
+        // ==================================================
         // NAVEGACION FINANCIERA
         // ==================================================
 
         @GetMapping("/proformas")
-        public String misProformas(
-                        Authentication auth) {
+        public String misProformas(Authentication auth) {
 
                 portal.actual(auth);
 
@@ -684,8 +700,7 @@ public class ClienteInicioController {
         }
 
         @GetMapping("/facturas")
-        public String misFacturas(
-                        Authentication auth) {
+        public String misFacturas(Authentication auth) {
 
                 portal.actual(auth);
 
@@ -693,8 +708,7 @@ public class ClienteInicioController {
         }
 
         @GetMapping("/pagos")
-        public String misPagos(
-                        Authentication auth) {
+        public String misPagos(Authentication auth) {
 
                 portal.actual(auth);
 
@@ -720,9 +734,7 @@ public class ClienteInicioController {
 
                 validarServiciosFinancieros();
 
-                validarIdentificador(
-                                id,
-                                "proforma");
+                validarIdentificador(id, "proforma");
 
                 /*
                  * CONSULTAR Y VALIDAR PROPIETARIO
@@ -814,9 +826,7 @@ public class ClienteInicioController {
 
                 validarServiciosFinancieros();
 
-                validarIdentificador(
-                                id,
-                                "proforma");
+                validarIdentificador(id, "proforma");
 
                 /*
                  * NORMALIZAR DECISION
@@ -862,8 +872,6 @@ public class ClienteInicioController {
 
                 /*
                  * REGISTRAR AUTORIZACION
-                 *
-                 * EL SERVICIO REALIZA LA OPERACION
                  * DENTRO DE UNA TRANSACCION.
                  */
 
@@ -919,10 +927,21 @@ public class ClienteInicioController {
         }
 
         // ==================================================
-        // CONSULTAR DETALLE DE FACTURA
+        // CONSULTAR FACTURA Y PAGINA DE PAGO
         // ==================================================
 
-        @GetMapping("/facturas/{id}")
+        /*
+         * ESTA PAGINA PERMITE CONSULTAR
+         * EL ESTADO FINANCIERO DE LA FACTURA.
+         *
+         * LA VISUALIZACION DEL DOCUMENTO PDF
+         * SE REALIZA EN UNA RUTA INDEPENDIENTE.
+         */
+
+        @GetMapping({
+                        "/facturas/{id}",
+                        "/facturas/{id}/pagar"
+        })
         public String detalleFactura(
                         @PathVariable Long id,
                         Authentication auth,
@@ -985,7 +1004,43 @@ public class ClienteInicioController {
                                 factura.isPuedePagar());
 
                 /*
-                 * CONSULTAR PROFORMA ASOCIADA
+                 * CONSULTAR DETALLES REALES
+                 * REGISTRADOS EN LA VENTA.
+                 */
+
+                List<DetalleVenta> detallesVenta = facturacion.listarDetallesFacturaCliente(
+                                id,
+                                cliente.getId());
+
+                model.addAttribute(
+                                "detallesVenta",
+                                detallesVenta);
+
+                model.addAttribute(
+                                "cantidadDetallesVenta",
+                                detallesVenta.size());
+
+                /*
+                 * DISPONIBILIDAD DEL DOCUMENTO PDF
+                 */
+
+                model.addAttribute(
+                                "pdfDisponible",
+                                facturaPdfService != null
+                                                && !detallesVenta.isEmpty());
+
+                model.addAttribute(
+                                "urlFacturaPdf",
+                                "/cliente/facturas/"
+                                                + factura.getIdFactura()
+                                                + "/pdf");
+
+                /*
+                 * CONSULTAR PROFORMA ASOCIADA.
+                 *
+                 * SE CONSERVA EL ATRIBUTO DETALLES
+                 * PARA MANTENER COMPATIBILIDAD
+                 * CON LA PLANTILLA HTML EXISTENTE.
                  */
 
                 if (factura.getIdProforma() != null
@@ -1019,6 +1074,308 @@ public class ClienteInicioController {
         }
 
         // ==================================================
+        // VISUALIZAR FACTURA DEL CLIENTE EN PDF
+        // ==================================================
+
+        /*
+         * PERMITE VISUALIZAR LA FACTURA ORIGINAL
+         * DIRECTAMENTE EN EL NAVEGADOR.
+         *
+         * NO UTILIZA UNA PAGINA THYMELEAF.
+         * NO MUESTRA MENU LATERAL.
+         * NO MUESTRA BOTONES DE PAGO.
+         * NO GENERA UNA NUEVA FACTURA.
+         * NO MODIFICA EL CONSECUTIVO.
+         *
+         * UTILIZA LOS DETALLES REALES
+         * DE LA VENTA REGISTRADA EN ORACLE.
+         */
+
+        @GetMapping(value = "/facturas/{id}/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+        @ResponseBody
+        public ResponseEntity<byte[]> visualizarFacturaPdf(
+                        @PathVariable Long id,
+                        Authentication auth) {
+
+                try {
+
+                        /*
+                         * OBTENER CLIENTE AUTENTICADO
+                         */
+
+                        Usuario cliente = portal.actual(auth);
+
+                        validarServiciosFinancieros();
+
+                        validarServicioPdf();
+
+                        validarIdentificador(
+                                        id,
+                                        "factura");
+
+                        /*
+                         * VALIDAR PROPIEDAD DE FACTURA
+                         */
+
+                        buscarFacturaCliente(
+                                        id,
+                                        cliente.getId());
+
+                        /*
+                         * CONSULTAR DOCUMENTO ORIGINAL
+                         */
+
+                        IncidenteService.DocumentoFactura documento = facturacion.obtenerDocumentoFacturaCliente(
+                                        id,
+                                        cliente.getId());
+
+                        FacturacionIncidente factura = documento.factura();
+
+                        /*
+                         * CONSULTAR INCIDENTE ASOCIADO
+                         */
+
+                        Incidente incidente = obtenerIncidenteConEtiquetas(
+                                        auth,
+                                        cliente.getId(),
+                                        factura.getIdIncidente());
+
+                        /*
+                         * CONSTRUIR NOMBRE DEL CLIENTE
+                         */
+
+                        String nombreCompleto = nombreCompletoFactura(
+                                        auth,
+                                        cliente);
+
+                        /*
+                         * CONSTRUIR DETALLES DE FACTURA
+                         */
+
+                        List<LineaFacturaPdf> lineas = construirLineasFacturaPdf(
+                                        documento.detalles());
+
+                        /*
+                         * CONSTRUIR INFORMACION COMPLEMENTARIA
+                         *
+                         * LOS DATOS NO VERIFICADOS
+                         * SE ENVIAN COMO NULL.
+                         *
+                         * NO SE UTILIZAN DATOS FISCALES
+                         * O DE CONTACTO INVENTADOS.
+                         */
+
+                        DatosFacturaPdf datosPdf = new DatosFacturaPdf(
+                                        nombreCompleto,
+                                        null,
+                                        null,
+                                        null,
+                                        null,
+                                        incidente.getPlacaVehiculo(),
+                                        incidente.getVehiculoEtiqueta(),
+                                        factura.getIdIncidente(),
+                                        factura.getIdProforma(),
+                                        null,
+                                        null,
+                                        null,
+                                        factura.getTotalPagado());
+
+                        /*
+                         * GENERAR DOCUMENTO PDF
+                         */
+
+                        byte[] pdf = facturaPdfService.generarPdf(
+                                        factura.getIdFactura(),
+                                        datosPdf,
+                                        lineas);
+
+                        /*
+                         * VALIDAR DOCUMENTO GENERADO
+                         */
+
+                        if (pdf == null || pdf.length == 0) {
+
+                                throw new IllegalStateException(
+                                                "No fue posible generar el documento PDF.");
+                        }
+
+                        /*
+                         * CONSTRUIR RESPUESTA HTTP
+                         *
+                         * INLINE PERMITE VISUALIZAR
+                         * EL DOCUMENTO EN EL NAVEGADOR
+                         * SIN FORZAR SU DESCARGA.
+                         */
+
+                        HttpHeaders headers = new HttpHeaders();
+
+                        headers.setContentType(
+                                        MediaType.APPLICATION_PDF);
+
+                        headers.setContentDisposition(
+                                        ContentDisposition.inline()
+                                                        .filename(
+                                                                        "Factura-"
+                                                                                        + factura.getIdFactura()
+                                                                                        + ".pdf")
+                                                        .build());
+
+                        /*
+                         * EVITAR ALMACENAMIENTO EN CACHE
+                         * DE DOCUMENTOS PRIVADOS.
+                         */
+
+                        headers.setCacheControl(
+                                        CacheControl.noStore());
+
+                        headers.setContentLength(
+                                        pdf.length);
+
+                        headers.set(
+                                        "X-Content-Type-Options",
+                                        "nosniff");
+
+                        LOGGER.info(
+                                        "FACTURA PDF VISUALIZADA | "
+                                                        + "FACTURA: {} | CLIENTE: {}",
+                                        factura.getIdFactura(),
+                                        cliente.getId());
+
+                        return ResponseEntity.ok()
+                                        .headers(headers)
+                                        .body(pdf);
+
+                } catch (AccessDeniedException ex) {
+
+                        LOGGER.warn(
+                                        "ACCESO DENEGADO A FACTURA PDF | "
+                                                        + "FACTURA: {}",
+                                        id);
+
+                        return ResponseEntity
+                                        .status(HttpStatus.FORBIDDEN)
+                                        .cacheControl(CacheControl.noStore())
+                                        .build();
+
+                } catch (IllegalArgumentException ex) {
+
+                        LOGGER.warn(
+                                        "SOLICITUD PDF INVALIDA | FACTURA: {}",
+                                        id);
+
+                        return ResponseEntity
+                                        .badRequest()
+                                        .cacheControl(CacheControl.noStore())
+                                        .build();
+
+                } catch (SQLException
+                                | IOException
+                                | IllegalStateException
+                                | DataAccessException ex) {
+
+                        LOGGER.error(
+                                        "ERROR AL GENERAR FACTURA PDF | "
+                                                        + "FACTURA: {}",
+                                        id,
+                                        ex);
+
+                        return ResponseEntity
+                                        .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                                        .cacheControl(CacheControl.noStore())
+                                        .build();
+                }
+        }
+
+        // ==================================================
+        // CONSTRUIR LINEAS DEL DOCUMENTO PDF
+        // ==================================================
+
+        /*
+         * UTILIZA LOS SERVICIOS Y REPUESTOS
+         * REGISTRADOS EN EL DETALLE DE VENTA.
+         *
+         * NO UTILIZA PRECIOS ACTUALES
+         * DEL CATALOGO DE PRODUCTOS.
+         */
+
+        private List<LineaFacturaPdf> construirLineasFacturaPdf(
+                        List<DetalleVenta> detalles) {
+
+                if (detalles == null || detalles.isEmpty()) {
+
+                        throw new IllegalStateException(
+                                        "La factura no contiene detalles registrados.");
+                }
+
+                List<LineaFacturaPdf> lineas = new ArrayList<>();
+
+                for (DetalleVenta detalle : detalles) {
+
+                        if (detalle == null) {
+
+                                throw new IllegalStateException(
+                                                "Existe un detalle de factura inválido.");
+                        }
+
+                        if (!detalle.isActivo()) {
+
+                                continue;
+                        }
+
+                        if (!detalle.isTipoValido()
+                                        || !detalle.isImporteValido()) {
+
+                                throw new IllegalStateException(
+                                                "Existe un concepto de facturación inválido.");
+                        }
+
+                        if (detalle.getDescripcion() == null
+                                        || detalle.getDescripcion().isBlank()) {
+
+                                throw new IllegalStateException(
+                                                "Existe un concepto sin descripción.");
+                        }
+
+                        String codigo;
+
+                        /*
+                         * IDENTIFICAR SERVICIO O REPUESTO
+                         */
+
+                        if (detalle.isServicio()) {
+
+                                codigo = "SER-"
+                                                + detalle.getIdServicioIncidente();
+
+                        } else if (detalle.isRepuesto()) {
+
+                                codigo = "REP-"
+                                                + detalle.getIdRepuesto();
+
+                        } else {
+
+                                throw new IllegalStateException(
+                                                "No fue posible identificar el concepto.");
+                        }
+
+                        lineas.add(
+                                        new LineaFacturaPdf(
+                                                        codigo,
+                                                        detalle.getDescripcion(),
+                                                        detalle.getCantidad(),
+                                                        detalle.getPrecioUnitario()));
+                }
+
+                if (lineas.isEmpty()) {
+
+                        throw new IllegalStateException(
+                                        "La factura no contiene detalles activos.");
+                }
+
+                return List.copyOf(lineas);
+        }
+
+        // ==================================================
         // BUSCAR FACTURA DEL CLIENTE
         // ==================================================
 
@@ -1026,8 +1383,6 @@ public class ClienteInicioController {
          * VERIFICA QUE LA FACTURA
          * PERTENEZCA A UNO DE LOS
          * INCIDENTES DEL USUARIO.
-         *
-         * UTILIZA LA CONSULTA AGRUPADA POR CLIENTE.
          */
 
         private FacturacionIncidente buscarFacturaCliente(
@@ -1042,15 +1397,13 @@ public class ClienteInicioController {
                                 idUsuario,
                                 "usuario");
 
-                for (FacturacionIncidente factura : facturacion.listarFacturasPorCliente(idUsuario)) {
-                        if (factura != null && idFactura.equals(factura.getIdFactura())) {
-                                return factura;
-                        }
-                }
-
-                throw new AccessDeniedException(
-                                "No tiene permiso para "
-                                                + "consultar esta factura.");
+                return facturacion.buscarFacturaCliente(
+                                idFactura,
+                                idUsuario)
+                                .orElseThrow(
+                                                () -> new AccessDeniedException(
+                                                                "No tiene permiso para "
+                                                                                + "consultar esta factura."));
         }
 
         // ==================================================
@@ -1058,59 +1411,168 @@ public class ClienteInicioController {
         // ==================================================
 
         /*
-         * COMPLETAR LAS ETIQUETAS DEL TIPO Y ESTADO
-         * PARA PROFORMAS Y FACTURAS, SIN OMITIR
-         * LA VALIDACION DE PROPIEDAD DEL INCIDENTE.
+         * COMPLETA LAS ETIQUETAS DEL INCIDENTE
+         * Y LA INFORMACION DEL VEHICULO.
+         *
+         * CONSERVA LA VALIDACION
+         * DE PROPIEDAD DEL INCIDENTE.
          */
+
         private Incidente obtenerIncidenteConEtiquetas(
                         Authentication auth,
                         Long idUsuario,
                         Long idIncidente) {
 
-                validarIdentificador(idUsuario, "usuario");
-                validarIdentificador(idIncidente, "incidente");
+                validarIdentificador(
+                                idUsuario,
+                                "usuario");
 
-                Incidente incidente = portal.incidentePropio(auth, idIncidente);
+                validarIdentificador(
+                                idIncidente,
+                                "incidente");
+
+                Incidente incidente = portal.incidentePropio(
+                                auth,
+                                idIncidente);
 
                 boolean faltaTipo = incidente.getTipoEtiqueta() == null
                                 || incidente.getTipoEtiqueta().isBlank();
+
                 boolean faltaEstado = incidente.getEstadoEtiqueta() == null
                                 || incidente.getEstadoEtiqueta().isBlank();
 
-                if (!faltaTipo && !faltaEstado) {
+                boolean faltaPlaca = incidente.getPlacaVehiculo() == null
+                                || incidente.getPlacaVehiculo().isBlank();
+
+                boolean faltaVehiculo = incidente.getVehiculoEtiqueta() == null
+                                || incidente.getVehiculoEtiqueta().isBlank();
+
+                /*
+                 * EVITAR CONSULTAS INNECESARIAS
+                 */
+
+                if (!faltaTipo
+                                && !faltaEstado
+                                && !faltaPlaca
+                                && !faltaVehiculo) {
+
                         return incidente;
                 }
 
-                List<Incidente> listaIncidentes = incidentes.listarPorCliente(idUsuario);
+                /*
+                 * CONSULTAR INCIDENTES DEL CLIENTE
+                 */
+
+                List<Incidente> listaIncidentes = incidentes.listarPorCliente(
+                                idUsuario);
 
                 if (listaIncidentes != null) {
+
                         for (Incidente registro : listaIncidentes) {
+
                                 if (registro == null
                                                 || !idIncidente.equals(registro.getId())
                                                 || !idUsuario.equals(registro.getIdUsuario())) {
+
                                         continue;
                                 }
 
-                                if (faltaTipo && registro.getTipoEtiqueta() != null
+                                /*
+                                 * COMPLETAR TIPO DE INCIDENTE
+                                 */
+
+                                if (faltaTipo
+                                                && registro.getTipoEtiqueta() != null
                                                 && !registro.getTipoEtiqueta().isBlank()) {
-                                        incidente.setTipoEtiqueta(registro.getTipoEtiqueta());
+
+                                        incidente.setTipoEtiqueta(
+                                                        registro.getTipoEtiqueta());
                                 }
 
-                                if (faltaEstado && registro.getEstadoEtiqueta() != null
+                                /*
+                                 * COMPLETAR ESTADO DEL INCIDENTE
+                                 */
+
+                                if (faltaEstado
+                                                && registro.getEstadoEtiqueta() != null
                                                 && !registro.getEstadoEtiqueta().isBlank()) {
-                                        incidente.setEstadoEtiqueta(registro.getEstadoEtiqueta());
+
+                                        incidente.setEstadoEtiqueta(
+                                                        registro.getEstadoEtiqueta());
                                 }
+
+                                /*
+                                 * COMPLETAR PLACA DEL VEHICULO
+                                 */
+
+                                if (faltaPlaca
+                                                && registro.getPlacaVehiculo() != null
+                                                && !registro.getPlacaVehiculo().isBlank()) {
+
+                                        incidente.setPlacaVehiculo(
+                                                        registro.getPlacaVehiculo());
+                                }
+
+                                /*
+                                 * COMPLETAR DESCRIPCION DEL VEHICULO
+                                 */
+
+                                if (faltaVehiculo
+                                                && registro.getVehiculoEtiqueta() != null
+                                                && !registro.getVehiculoEtiqueta().isBlank()) {
+
+                                        incidente.setVehiculoEtiqueta(
+                                                        registro.getVehiculoEtiqueta());
+                                }
+
                                 break;
                         }
                 }
 
                 LOGGER.info(
-                                "DETALLE INCIDENTE | ID: {} | TIPO: {} | ESTADO: {}",
+                                "DETALLE INCIDENTE | ID: {} | "
+                                                + "TIPO: {} | ESTADO: {}",
                                 idIncidente,
                                 incidente.getTipoEtiqueta(),
                                 incidente.getEstadoEtiqueta());
 
                 return incidente;
+        }
+
+        // ==================================================
+        // OBTENER NOMBRE COMPLETO PARA FACTURA
+        // ==================================================
+
+        private String nombreCompletoFactura(
+                        Authentication auth,
+                        Usuario cliente) {
+
+                List<String> nombres = new ArrayList<>();
+
+                if (cliente.getNombre() != null
+                                && !cliente.getNombre().isBlank()) {
+
+                        nombres.add(
+                                        cliente.getNombre().trim());
+                }
+
+                if (cliente.getPrimerApellido() != null
+                                && !cliente.getPrimerApellido().isBlank()) {
+
+                        nombres.add(
+                                        cliente.getPrimerApellido().trim());
+                }
+
+                if (cliente.getSegundoApellido() != null
+                                && !cliente.getSegundoApellido().isBlank()) {
+
+                        nombres.add(
+                                        cliente.getSegundoApellido().trim());
+                }
+
+                return nombres.isEmpty()
+                                ? nombreVisible(auth, cliente)
+                                : String.join(" ", nombres);
         }
 
         // ==================================================
@@ -1176,18 +1638,15 @@ public class ClienteInicioController {
 
                 model.addAttribute(
                                 "correos",
-                                datos.correos(
-                                                cliente.getId()));
+                                datos.correos(cliente.getId()));
 
                 model.addAttribute(
                                 "telefonos",
-                                datos.telefonos(
-                                                cliente.getId()));
+                                datos.telefonos(cliente.getId()));
 
                 model.addAttribute(
                                 "direcciones",
-                                datos.direcciones(
-                                                cliente.getId()));
+                                datos.direcciones(cliente.getId()));
 
                 model.addAttribute(
                                 "provincias",
@@ -1272,8 +1731,7 @@ public class ClienteInicioController {
 
                 return vehiculos.marcas()
                                 .stream()
-                                .filter(marca -> activo.equals(
-                                                marca.getEstadoId()))
+                                .filter(marca -> activo.equals(marca.getEstadoId()))
                                 .toList();
         }
 
@@ -1297,8 +1755,7 @@ public class ClienteInicioController {
 
                 return vehiculos.modelos()
                                 .stream()
-                                .filter(modelo -> idMarca.equals(
-                                                modelo.getPadreId())
+                                .filter(modelo -> idMarca.equals(modelo.getPadreId())
                                                 && activo.equals(
                                                                 modelo.getEstadoId()))
                                 .toList();
@@ -1324,8 +1781,7 @@ public class ClienteInicioController {
 
                 return vehiculos.anios()
                                 .stream()
-                                .filter(anio -> idModelo.equals(
-                                                anio.getPadreId())
+                                .filter(anio -> idModelo.equals(anio.getPadreId())
                                                 && activo.equals(
                                                                 anio.getEstadoId()))
                                 .toList();
@@ -1393,8 +1849,7 @@ public class ClienteInicioController {
         // PREPARAR FORMULARIO DEL VEHICULO
         // ==================================================
 
-        private String formularioVehiculo(
-                        Model model) {
+        private String formularioVehiculo(Model model) {
 
                 model.addAttribute(
                                 "portalCliente",
@@ -1454,6 +1909,7 @@ public class ClienteInicioController {
                                 .stream()
                                 .filter(item -> id.equals(item.getId()))
                                 .map(item -> item.getEstadoEtiqueta())
+                                .filter(etiqueta -> etiqueta != null)
                                 .findFirst()
                                 .orElse("Sin estado");
 
@@ -1669,45 +2125,25 @@ public class ClienteInicioController {
 
         @PostMapping("/incidentes")
         public String reportar(
-
                         Authentication auth,
-
                         @RequestParam(defaultValue = "PROPIO") String modoVehiculo,
-
                         @RequestParam(required = false) Long idVehiculo,
-
                         @RequestParam(defaultValue = "") String placa,
-
                         @RequestParam(defaultValue = "") String codigoChasis,
-
                         @RequestParam(required = false) Long idMarca,
-
                         @RequestParam(required = false) Long idModelo,
-
                         @RequestParam(required = false) Long idAnio,
-
                         @RequestParam Long idTipoIncidente,
-
                         @RequestParam Long idProvincia,
-
                         @RequestParam Long idCanton,
-
                         @RequestParam Long idDistrito,
-
                         @RequestParam String detalles,
-
                         @RequestParam(defaultValue = "") String otrasSenas,
-
                         @RequestParam(defaultValue = "") String nombreContacto,
-
                         @RequestParam(defaultValue = "") String primerApellidoContacto,
-
                         @RequestParam(defaultValue = "") String segundoApellidoContacto,
-
                         @RequestParam String telefono,
-
                         @RequestParam(defaultValue = "") String correo,
-
                         RedirectAttributes redirect) {
 
                 /*
@@ -1740,8 +2176,7 @@ public class ClienteInicioController {
                  * VALIDAR DESCRIPCION LIBRE
                  */
 
-                if (detalles == null
-                                || detalles.isBlank()) {
+                if (detalles == null || detalles.isBlank()) {
 
                         throw new IllegalArgumentException(
                                         "Describa lo sucedido.");
@@ -1822,8 +2257,7 @@ public class ClienteInicioController {
                                 Vehiculo vehiculo = existente.get();
 
                                 if (!vehiculos.estadoActivo()
-                                                .equals(
-                                                                vehiculo.getIdEstado())) {
+                                                .equals(vehiculo.getIdEstado())) {
 
                                         throw new IllegalArgumentException(
                                                         "No fue posible utilizar este vehículo. "
@@ -1965,8 +2399,7 @@ public class ClienteInicioController {
         private String normalizarPlaca(
                         String placa) {
 
-                if (placa == null
-                                || placa.isBlank()) {
+                if (placa == null || placa.isBlank()) {
 
                         throw new IllegalArgumentException(
                                         "Debe ingresar la placa del vehículo.");
@@ -2006,8 +2439,7 @@ public class ClienteInicioController {
         private String limpiarTexto(
                         String texto) {
 
-                if (texto == null
-                                || texto.isBlank()) {
+                if (texto == null || texto.isBlank()) {
 
                         return null;
                 }

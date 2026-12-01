@@ -4,12 +4,14 @@ import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.rescatevial.domain.DetalleProforma;
 import com.rescatevial.domain.DetalleReparacion;
+import com.rescatevial.domain.DetalleVenta;
 import com.rescatevial.domain.FacturacionIncidente;
 import com.rescatevial.domain.Incidente;
 import com.rescatevial.domain.Proforma;
@@ -24,6 +26,13 @@ import com.rescatevial.domain.ServicioIncidente;
  * INCIDENTES, SERVICIOS, REPARACIONES,
  * REPUESTOS, PROFORMAS Y FACTURAS
  * MEDIANTE PROCEDIMIENTOS ALMACENADOS DE ORACLE.
+ *
+ * PERMITE RECUPERAR LOS DOCUMENTOS DE FACTURACION
+ * Y SUS DETALLES ORIGINALES PARA LA GENERACION
+ * Y VISUALIZACION DE DOCUMENTOS PDF.
+ *
+ * CONSERVA EL CONSECUTIVO ORIGINAL DE LA FACTURA
+ * GENERADO POR LA BASE DE DATOS ORACLE.
  */
 
 @Service
@@ -42,7 +51,8 @@ public class FacturacionIncidenteService {
 
         private static final Long CONCEPTO_MANO_OBRA_TALLER = 6L;
 
-        private static final BigDecimal LIMITE_IMPORTE = new BigDecimal("999999.9999");
+        private static final BigDecimal LIMITE_IMPORTE =
+                        new BigDecimal("999999.9999");
 
         // INYECCION DE DEPENDENCIAS
 
@@ -137,8 +147,9 @@ public class FacturacionIncidenteService {
 
                 // CONSULTAR FACTURACION AGRUPADA
 
-                List<FacturacionIncidente> facturacion = incidenteService.facturacionPorCliente(
-                                idUsuario);
+                List<FacturacionIncidente> facturacion =
+                                incidenteService.facturacionPorCliente(
+                                                idUsuario);
 
                 // VALIDAR RESULTADO DE LA CONSULTA
 
@@ -153,10 +164,463 @@ public class FacturacionIncidenteService {
 
                 return facturacion.stream()
 
-                                .filter(registro -> registro.getIdFactura() != null)
+                                .filter(registro ->
+                                                registro.getIdFactura() != null)
 
                                 .toList();
         }
+
+        // ------------------------------------------ DOCUMENTOS DE FACTURACION
+
+        /*
+         * BUSCAR FACTURA DEL CLIENTE
+         *
+         * DESCRIPCION:
+         * RECUPERA UNA FACTURA MEDIANTE SU
+         * CONSECUTIVO ORIGINAL.
+         *
+         * VERIFICA QUE LA FACTURA PERTENEZCA
+         * AL CLIENTE AUTENTICADO.
+         *
+         * NO GENERA NUEVAS FACTURAS NI MODIFICA
+         * LA INFORMACION REGISTRADA EN ORACLE.
+         */
+
+        @Transactional(readOnly = true)
+        public Optional<FacturacionIncidente> buscarFacturaCliente(
+                        Long idFactura,
+                        Long idUsuario) {
+
+                // VALIDAR IDENTIFICADOR DE LA FACTURA
+
+                validarIdentificador(
+                                idFactura,
+                                "factura");
+
+                // VALIDAR IDENTIFICADOR DEL CLIENTE
+
+                validarIdentificador(
+                                idUsuario,
+                                "cliente");
+
+                // CONSULTAR FACTURA AUTORIZADA
+
+                return incidenteService.buscarFacturaCliente(
+                                idFactura,
+                                idUsuario);
+        }
+
+        /*
+         * CONSULTAR LOS DETALLES DE FACTURA DEL CLIENTE
+         *
+         * DESCRIPCION:
+         * RECUPERA LOS SERVICIOS Y REPUESTOS
+         * REGISTRADOS EN FIDE_DETALLE_VENTAS_TB.
+         *
+         * UTILIZA LOS PRECIOS Y CANTIDADES
+         * ORIGINALES DE LA VENTA.
+         *
+         * NO UTILIZA LOS PRECIOS ACTUALES
+         * DE LOS CATALOGOS NI DE LA PROFORMA.
+         */
+
+        @Transactional(readOnly = true)
+        public List<DetalleVenta> listarDetallesFacturaCliente(
+                        Long idFactura,
+                        Long idUsuario) {
+
+                // VALIDAR IDENTIFICADOR DE LA FACTURA
+
+                validarIdentificador(
+                                idFactura,
+                                "factura");
+
+                // VALIDAR IDENTIFICADOR DEL CLIENTE
+
+                validarIdentificador(
+                                idUsuario,
+                                "cliente");
+
+                // CONSULTAR DETALLES AUTORIZADOS
+
+                return incidenteService.detallesFacturaCliente(
+                                idFactura,
+                                idUsuario);
+        }
+
+        /*
+         * CONSULTAR DOCUMENTO COMPLETO DE FACTURA
+         *
+         * DESCRIPCION:
+         * RECUPERA LA INFORMACION FINANCIERA
+         * Y LOS DETALLES ORIGINALES DE LA VENTA.
+         *
+         * LA VALIDACION DE PERTENENCIA Y DE LOS
+         * IMPORTES SE REALIZA EN INCIDENTESERVICE.
+         *
+         * ESTE DOCUMENTO SERA UTILIZADO PARA
+         * GENERAR EL PDF DE LA FACTURA.
+         */
+
+        @Transactional(readOnly = true)
+        public IncidenteService.DocumentoFactura obtenerDocumentoFacturaCliente(
+                        Long idFactura,
+                        Long idUsuario) {
+
+                // VALIDAR IDENTIFICADOR DE LA FACTURA
+
+                validarIdentificador(
+                                idFactura,
+                                "factura");
+
+                // VALIDAR IDENTIFICADOR DEL CLIENTE
+
+                validarIdentificador(
+                                idUsuario,
+                                "cliente");
+
+                // CONSULTAR DOCUMENTO COMPLETO
+
+                IncidenteService.DocumentoFactura documento =
+                                incidenteService.documentoFacturaCliente(
+                                                idFactura,
+                                                idUsuario);
+
+                // VALIDAR DOCUMENTO
+
+                if (documento == null
+                                || documento.factura() == null) {
+
+                        throw new IllegalStateException(
+                                        "No se pudo recuperar "
+                                                        + "el documento de facturacion.");
+                }
+
+                // VALIDAR CONSECUTIVO ORIGINAL
+
+                if (!idFactura.equals(
+                                documento.factura().getIdFactura())) {
+
+                        throw new IllegalStateException(
+                                        "El consecutivo de la factura "
+                                                        + "no corresponde al solicitado.");
+                }
+
+                // VALIDAR DETALLES DEL DOCUMENTO
+
+                if (documento.detalles() == null
+                                || documento.detalles().isEmpty()) {
+
+                        throw new IllegalStateException(
+                                        "La factura no contiene "
+                                                        + "detalles de venta disponibles.");
+                }
+
+                // RETORNAR DOCUMENTO VALIDADO
+
+                return documento;
+        }
+
+        /*
+         * CONSULTAR DETALLES DE FACTURA ADMINISTRATIVA
+         *
+         * DESCRIPCION:
+         * RECUPERA LOS CONCEPTOS FACTURADOS
+         * DE UN INCIDENTE ESPECIFICO.
+         *
+         * DEBE INVOCARSE DESDE UN MODULO
+         * ADMINISTRATIVO PREVIAMENTE AUTORIZADO.
+         */
+
+        @Transactional(readOnly = true)
+        public List<DetalleVenta> listarDetallesFacturaIncidente(
+                        Long idIncidente,
+                        Long idFactura) {
+
+                // VALIDAR IDENTIFICADOR DEL INCIDENTE
+
+                validarIdentificador(
+                                idIncidente,
+                                "incidente");
+
+                // VALIDAR IDENTIFICADOR DE LA FACTURA
+
+                validarIdentificador(
+                                idFactura,
+                                "factura");
+
+                // CONSULTAR DETALLES DE FACTURACION
+
+                return incidenteService.detallesFacturaIncidente(
+                                idIncidente,
+                                idFactura);
+        }
+
+        /*
+         * CONSULTAR DETALLES HISTORICOS DE UNA VENTA
+         *
+         * DESCRIPCION:
+         * RECUPERA LOS DETALLES REGISTRADOS
+         * ORIGINALMENTE EN ORACLE.
+         *
+         * INCLUYE LOS ESTADOS DE LOS DETALLES.
+         *
+         * USO EXCLUSIVO DE MODULOS ADMINISTRATIVOS
+         * PREVIAMENTE AUTORIZADOS.
+         *
+         * PARA EL PORTAL DEL CLIENTE SE DEBE
+         * UTILIZAR LISTARDETALLESFACTURACLIENTE.
+         */
+
+        @Transactional(readOnly = true)
+        public List<DetalleVenta> listarDetallesVenta(
+                        Long idVenta) {
+
+                // VALIDAR IDENTIFICADOR DE LA VENTA
+
+                validarIdentificador(
+                                idVenta,
+                                "venta");
+
+                // CONSULTAR DETALLES ORIGINALES
+
+                return incidenteService.detallesVenta(
+                                idVenta);
+        }
+
+        // ------------------------------------------ DOCUMENTOS DE PROFORMA
+
+        /*
+         * CONSULTAR DOCUMENTO DE PROFORMA DEL CLIENTE
+         *
+         * DESCRIPCION:
+         * RECUPERA LA PROFORMA Y SUS CONCEPTOS
+         * PARA SU VISUALIZACION EN FORMATO PDF.
+         *
+         * VALIDA QUE LA PROFORMA PERTENEZCA
+         * AL CLIENTE AUTENTICADO.
+         *
+         * CONSERVA SU IDENTIFICADOR ORIGINAL
+         * Y SU NUMERO DE VERSION.
+         *
+         * NO AUTORIZA LA PROFORMA NI GENERA
+         * UNA FACTURA AUTOMATICAMENTE.
+         */
+
+        @Transactional(readOnly = true)
+        public DocumentoProforma obtenerDocumentoProformaCliente(
+                        Long idProforma,
+                        Long idUsuario) {
+
+                // VALIDAR IDENTIFICADOR DE LA PROFORMA
+
+                validarIdentificador(
+                                idProforma,
+                                "proforma");
+
+                // VALIDAR IDENTIFICADOR DEL CLIENTE
+
+                validarIdentificador(
+                                idUsuario,
+                                "cliente");
+
+                // CONSULTAR PROFORMA AUTORIZADA PARA EL CLIENTE
+
+                Proforma proforma =
+                                proformaService.buscarProformaCliente(
+                                                idProforma,
+                                                idUsuario);
+
+                // VALIDAR INFORMACION DE LA PROFORMA
+
+                if (proforma == null) {
+
+                        throw new IllegalArgumentException(
+                                        "La proforma solicitada "
+                                                        + "no esta disponible.");
+                }
+
+                // VALIDAR IDENTIFICADOR ORIGINAL
+
+                if (!idProforma.equals(
+                                proforma.getIdProforma())) {
+
+                        throw new IllegalStateException(
+                                        "La proforma recuperada "
+                                                        + "no corresponde a la solicitada.");
+                }
+
+                // VALIDAR INCIDENTE ASOCIADO
+
+                validarIdentificador(
+                                proforma.getIdIncidente(),
+                                "incidente");
+
+                // VALIDAR NUMERO DE VERSION
+
+                validarIdentificador(
+                                proforma.getNumeroVersion(),
+                                "version de proforma");
+
+                // VALIDAR TOTAL ESTIMADO
+
+                validarImporte(
+                                proforma.getTotalEstimado(),
+                                "total de la proforma");
+
+                // CONSULTAR DETALLES DE LA PROFORMA
+
+                List<DetalleProforma> detalles =
+                                proforma.getDetalles();
+
+                if (detalles == null
+                                || detalles.isEmpty()) {
+
+                        throw new IllegalStateException(
+                                        "La proforma no contiene "
+                                                        + "detalles disponibles.");
+                }
+
+                // ALMACENAR LOS DETALLES ACTIVOS
+
+                List<DetalleProforma> detallesActivos =
+                                new ArrayList<>();
+
+                BigDecimal totalDetalles =
+                                BigDecimal.ZERO;
+
+                // RECORRER LOS DETALLES
+
+                for (DetalleProforma detalle : detalles) {
+
+                        // VALIDAR EXISTENCIA DEL DETALLE
+
+                        if (detalle == null) {
+
+                                throw new IllegalStateException(
+                                                "La proforma contiene "
+                                                                + "un detalle no valido.");
+                        }
+
+                        // VALIDAR PERTENENCIA A LA PROFORMA
+
+                        if (!idProforma.equals(
+                                        detalle.getIdProforma())) {
+
+                                throw new IllegalStateException(
+                                                "El detalle no corresponde "
+                                                                + "a la proforma solicitada.");
+                        }
+
+                        // OMITIR LOS DETALLES INACTIVOS
+
+                        if (!detalle.isActivo()) {
+
+                                continue;
+                        }
+
+                        // VALIDAR TIPO DE CONCEPTO
+
+                        if (!detalle.isTipoValido()) {
+
+                                throw new IllegalStateException(
+                                                "El detalle debe corresponder "
+                                                                + "a un servicio o repuesto.");
+                        }
+
+                        // VALIDAR DESCRIPCION
+
+                        if (detalle.getDescripcion() == null
+                                        || detalle.getDescripcion().isBlank()) {
+
+                                throw new IllegalStateException(
+                                                "El detalle no contiene "
+                                                                + "una descripcion valida.");
+                        }
+
+                        // VALIDAR CANTIDAD Y PRECIO
+
+                        if (!detalle.isImporteValido()) {
+
+                                throw new IllegalStateException(
+                                                "La proforma contiene "
+                                                                + "importes no validos.");
+                        }
+
+                        // VALIDAR SUBTOTAL
+
+                        validarImporte(
+                                        detalle.getSubtotal(),
+                                        "subtotal de la proforma");
+
+                        // ACUMULAR TOTAL
+
+                        totalDetalles =
+                                        totalDetalles.add(
+                                                        detalle.getSubtotal());
+
+                        // AGREGAR DETALLE ACTIVO
+
+                        detallesActivos.add(detalle);
+                }
+
+                // VALIDAR EXISTENCIA DE CONCEPTOS ACTIVOS
+
+                if (detallesActivos.isEmpty()) {
+
+                        throw new IllegalStateException(
+                                        "La proforma no contiene "
+                                                        + "conceptos activos.");
+                }
+
+                // VALIDAR TOTAL DE LOS DETALLES
+
+                validarImporte(
+                                totalDetalles,
+                                "total de los detalles");
+
+                // VALIDAR QUE EL TOTAL SEA POSITIVO
+
+                if (totalDetalles.signum() <= 0) {
+
+                        throw new IllegalStateException(
+                                        "El total de la proforma "
+                                                        + "debe ser mayor que cero.");
+                }
+
+                // COMPARAR CON EL TOTAL REGISTRADO EN ORACLE
+
+                if (totalDetalles.compareTo(
+                                proforma.getTotalEstimado()) != 0) {
+
+                        throw new IllegalStateException(
+                                        "El total de los detalles "
+                                                        + "no coincide con la proforma.");
+                }
+
+                // RETORNAR DOCUMENTO VALIDADO
+
+                return new DocumentoProforma(
+                                proforma,
+                                List.copyOf(detallesActivos),
+                                totalDetalles);
+        }
+
+        /*
+         * MODELO INTERNO DEL DOCUMENTO DE PROFORMA
+         *
+         * DESCRIPCION:
+         * CONTIENE LA PROFORMA, SUS CONCEPTOS
+         * ACTIVOS Y EL TOTAL VALIDADO.
+         */
+
+        public record DocumentoProforma(
+                        Proforma proforma,
+                        List<DetalleProforma> detalles,
+                        BigDecimal total) {
+        }
+
+        // ------------------------------------------ CONSULTAS DE SERVICIOS
 
         // CONSULTAR EL TOTAL DE LOS SERVICIOS
 
@@ -219,7 +683,8 @@ public class FacturacionIncidenteService {
         public Proforma generarProformaServicios(
                         Long idIncidente) {
 
-                Incidente incidente = validarIncidente(idIncidente);
+                Incidente incidente =
+                                validarIncidente(idIncidente);
 
                 validarNuevaProforma(
                                 incidente,
@@ -237,7 +702,8 @@ public class FacturacionIncidenteService {
 
                 // OBTENER LOS SERVICIOS DEL INCIDENTE
 
-                List<DetalleProforma> detalles = obtenerDetallesServicios(idIncidente);
+                List<DetalleProforma> detalles =
+                                obtenerDetallesServicios(idIncidente);
 
                 // VALIDAR Y GENERAR LA PROFORMA
 
@@ -254,7 +720,8 @@ public class FacturacionIncidenteService {
 
                 // VALIDAR EL INCIDENTE
 
-                Incidente incidente = validarIncidente(idIncidente);
+                Incidente incidente =
+                                validarIncidente(idIncidente);
 
                 // VALIDAR QUE SE PUEDA GENERAR UNA PROFORMA
 
@@ -264,7 +731,8 @@ public class FacturacionIncidenteService {
 
                 // CONSULTAR LAS REPARACIONES
 
-                List<Reparacion> reparaciones = listarReparaciones(idIncidente);
+                List<Reparacion> reparaciones =
+                                listarReparaciones(idIncidente);
 
                 // VERIFICAR LOS INCIDENTES TRASLADADOS AL TALLER
 
@@ -287,7 +755,8 @@ public class FacturacionIncidenteService {
 
                 // OBTENER LOS SERVICIOS REGISTRADOS
 
-                List<DetalleProforma> detalles = obtenerDetallesServicios(idIncidente);
+                List<DetalleProforma> detalles =
+                                obtenerDetallesServicios(idIncidente);
 
                 // AGREGAR LOS REPUESTOS UTILIZADOS
 
@@ -313,7 +782,8 @@ public class FacturacionIncidenteService {
                         Long idIncidente,
                         List<Reparacion> reparaciones) {
 
-                BigDecimal totalManoObra = BigDecimal.ZERO;
+                BigDecimal totalManoObra =
+                                BigDecimal.ZERO;
 
                 // RECORRER LAS REPARACIONES DEL INCIDENTE
 
@@ -334,11 +804,13 @@ public class FacturacionIncidenteService {
 
                         // OBTENER LAS HORAS TRABAJADAS
 
-                        BigDecimal horas = reparacion.getHorasTrabajadas();
+                        BigDecimal horas =
+                                        reparacion.getHorasTrabajadas();
 
                         // OBTENER LA TARIFA APLICADA
 
-                        BigDecimal tarifa = reparacion.getTarifaHora();
+                        BigDecimal tarifa =
+                                        reparacion.getTarifaHora();
 
                         // VALIDAR LAS HORAS
 
@@ -357,7 +829,8 @@ public class FacturacionIncidenteService {
 
                         // CALCULAR EL COSTO DE MANO DE OBRA
 
-                        BigDecimal costoCalculado = horas.multiply(tarifa);
+                        BigDecimal costoCalculado =
+                                        horas.multiply(tarifa);
 
                         validarImporte(
                                         costoCalculado,
@@ -378,7 +851,8 @@ public class FacturacionIncidenteService {
 
                         // ACUMULAR EL COSTO DE MANO DE OBRA
 
-                        totalManoObra = totalManoObra.add(costoCalculado);
+                        totalManoObra =
+                                        totalManoObra.add(costoCalculado);
                 }
 
                 // VALIDAR EL TOTAL DE MANO DE OBRA
@@ -406,18 +880,20 @@ public class FacturacionIncidenteService {
 
                         // EVITAR COBRAR MANO DE OBRA NO JUSTIFICADA
 
-                        boolean existeManoObra = servicioIncidenteService
-                                        .listarActivosPorIncidente(
-                                                        idIncidente)
+                        boolean existeManoObra =
+                                        servicioIncidenteService
+                                                        .listarActivosPorIncidente(
+                                                                        idIncidente)
 
-                                        .stream()
+                                                        .stream()
 
-                                        .anyMatch(servicio -> CONCEPTO_MANO_OBRA_TALLER
-                                                        .equals(
-                                                                        servicio.getIdConcepto())
+                                                        .anyMatch(servicio ->
+                                                                        CONCEPTO_MANO_OBRA_TALLER
+                                                                                        .equals(
+                                                                                                        servicio.getIdConcepto())
 
-                                                        && servicio.getSubtotal()
-                                                                        .signum() > 0);
+                                                                                        && servicio.getSubtotal()
+                                                                                                        .signum() > 0);
 
                         if (existeManoObra) {
 
@@ -436,11 +912,13 @@ public class FacturacionIncidenteService {
         private List<DetalleProforma> obtenerDetallesServicios(
                         Long idIncidente) {
 
-                List<ServicioIncidente> servicios = servicioIncidenteService
-                                .listarActivosPorIncidente(
-                                                idIncidente);
+                List<ServicioIncidente> servicios =
+                                servicioIncidenteService
+                                                .listarActivosPorIncidente(
+                                                                idIncidente);
 
-                List<DetalleProforma> detalles = new ArrayList<>();
+                List<DetalleProforma> detalles =
+                                new ArrayList<>();
 
                 // RECORRER LOS SERVICIOS
 
@@ -473,7 +951,8 @@ public class FacturacionIncidenteService {
 
                         // CREAR EL DETALLE
 
-                        DetalleProforma detalle = new DetalleProforma();
+                        DetalleProforma detalle =
+                                        new DetalleProforma();
 
                         detalle.setIdConcepto(
                                         servicio.getIdConcepto());
@@ -507,10 +986,12 @@ public class FacturacionIncidenteService {
         private List<DetalleProforma> obtenerDetallesRepuestos(
                         Long idReparacion) throws SQLException {
 
-                List<DetalleReparacion> repuestos = listarRepuestosReparacion(
-                                idReparacion);
+                List<DetalleReparacion> repuestos =
+                                listarRepuestosReparacion(
+                                                idReparacion);
 
-                List<DetalleProforma> detalles = new ArrayList<>();
+                List<DetalleProforma> detalles =
+                                new ArrayList<>();
 
                 // RECORRER LOS REPUESTOS UTILIZADOS
 
@@ -524,8 +1005,9 @@ public class FacturacionIncidenteService {
 
                         // CONSULTAR LA INFORMACION DEL REPUESTO
 
-                        Repuesto repuesto = repuestoService.buscarPorId(
-                                        registro.getIdRepuesto());
+                        Repuesto repuesto =
+                                        repuestoService.buscarPorId(
+                                                        registro.getIdRepuesto());
 
                         // VERIFICAR QUE EL REPUESTO EXISTA
 
@@ -548,11 +1030,13 @@ public class FacturacionIncidenteService {
 
                         // OBTENER LA CANTIDAD UTILIZADA
 
-                        BigDecimal cantidad = registro.getCantidadRepuestos();
+                        BigDecimal cantidad =
+                                        registro.getCantidadRepuestos();
 
                         // OBTENER EL PRECIO APLICADO EN LA REPARACION
 
-                        BigDecimal precio = registro.getPrecioUnitarioAplicado();
+                        BigDecimal precio =
+                                        registro.getPrecioUnitarioAplicado();
 
                         // VALIDAR LA CANTIDAD
 
@@ -578,7 +1062,8 @@ public class FacturacionIncidenteService {
 
                         // CREAR EL DETALLE DE LA PROFORMA
 
-                        DetalleProforma detalle = new DetalleProforma();
+                        DetalleProforma detalle =
+                                        new DetalleProforma();
 
                         detalle.setIdConcepto(null);
 
@@ -709,8 +1194,9 @@ public class FacturacionIncidenteService {
 
                 return incidenteService.buscar(idIncidente)
 
-                                .orElseThrow(() -> new IllegalArgumentException(
-                                                "El incidente indicado no existe."));
+                                .orElseThrow(() ->
+                                                new IllegalArgumentException(
+                                                                "El incidente indicado no existe."));
         }
 
         // VALIDAR IDENTIFICADORES

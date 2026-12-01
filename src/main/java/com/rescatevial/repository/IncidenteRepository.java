@@ -30,6 +30,7 @@ import org.springframework.jdbc.core.simple.SimpleJdbcCall;
 import org.springframework.stereotype.Repository;
 
 import com.rescatevial.domain.ContactoIncidente;
+import com.rescatevial.domain.DetalleVenta;
 import com.rescatevial.domain.FacturacionIncidente;
 import com.rescatevial.domain.HistorialServicioIncidente;
 import com.rescatevial.domain.Incidente;
@@ -1781,6 +1782,9 @@ public class IncidenteRepository {
 
                                         billing.setIdVenta(saleId);
 
+                                        billing.setIdProforma(
+                                                        number(row.get("ID_PROFORMA")));
+
                                         billing.setFechaVenta(
                                                         toLocalDate(row.get("FECHA_VENTA")));
 
@@ -1864,6 +1868,46 @@ public class IncidenteRepository {
 
                                         return billing;
 
+                                }).toList();
+        }
+
+        /*
+         * CONSULTAR DETALLES DE LA VENTA
+         * EL SERVICIO DEBE VALIDAR LA AUTORIZACION DE LA VENTA.
+         */
+        public List<DetalleVenta> findSaleDetails(Long saleId) {
+
+                if (saleId == null || saleId <= 0) {
+                        throw new IllegalArgumentException(
+                                        "El identificador de la venta no es válido.");
+                }
+
+                return packageRows(
+                                "FIDE_OBTENER_DETALLES_VENTA_SP",
+                                new SqlParameter("P_ID_VENTA", Types.NUMERIC),
+                                new MapSqlParameterSource("P_ID_VENTA", saleId))
+                                .stream()
+                                .map(row -> {
+                                        DetalleVenta detalle = new DetalleVenta();
+                                        detalle.setIdDetalleVenta(number(row.get("ID_DETALLE_VENTA")));
+                                        detalle.setIdVenta(number(row.get("ID_VENTA")));
+                                        detalle.setIdServicioIncidente(number(row.get("ID_SERVICIO_INCIDENTE")));
+                                        detalle.setIdRepuesto(number(row.get("ID_REPUESTO")));
+                                        detalle.setDescripcion(text(row.get("DESCRIPCION")));
+                                        detalle.setCantidad(decimal(row.get("CANTIDAD")));
+                                        detalle.setPrecioUnitario(decimal(row.get("PRECIO_UNITARIO")));
+                                        detalle.setIdEstado(number(row.get("ID_ESTADO")));
+
+                                        if (!saleId.equals(detalle.getIdVenta())
+                                                        || detalle.getIdDetalleVenta() == null
+                                                        || detalle.getIdDetalleVenta() <= 0
+                                                        || detalle.getIdEstado() == null
+                                                        || !detalle.isTipoValido()
+                                                        || !detalle.isImporteValido()) {
+                                                throw new IllegalStateException(
+                                                                "Oracle devolvió un detalle de venta inválido.");
+                                        }
+                                        return detalle;
                                 }).toList();
         }
 
@@ -2416,6 +2460,10 @@ public class IncidenteRepository {
 
                 i.setIdVehiculo(
                                 rs.getLong("ID_VEHICULO"));
+
+                i.setPlacaVehiculo(rs.getString("PLACA"));
+
+                i.setVehiculoEtiqueta(rs.getString("PLACA"));
 
                 i.setFechaReporte(
                                 rs.getDate("FECHA_REPORTE") == null
