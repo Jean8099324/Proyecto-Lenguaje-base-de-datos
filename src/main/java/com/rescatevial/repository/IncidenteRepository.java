@@ -513,7 +513,7 @@ public class IncidenteRepository {
                                                 incidentId,
                                                 incident.getId()))
 
-                                .map(Incidente::getPlacaVehiculo)
+                                .map(incidente -> incidente.getPlacaVehiculo())
 
                                 .filter(Objects::nonNull)
 
@@ -580,7 +580,7 @@ public class IncidenteRepository {
                                 "FIDE_OBTENER_ANIOS_SP",
                                 "ID_ANIO",
                                 "ANIO",
-                                "ID_MODELO",
+                                null, // EL AÑO YA NO PERTENECE A UN MODELO
                                 "ID_ESTADO");
         }
 
@@ -1613,7 +1613,7 @@ public class IncidenteRepository {
 
                 history.sort(
                                 Comparator.comparing(
-                                                HistorialServicioIncidente::getFechaInicio,
+                                                historial -> historial.getFechaInicio(),
                                                 Comparator.nullsLast(
                                                                 Comparator.naturalOrder())));
 
@@ -1759,7 +1759,7 @@ public class IncidenteRepository {
                                                         payments.merge(
                                                                         idFactura,
                                                                         monto,
-                                                                        BigDecimal::add);
+                                                                        (acumulado, valor) -> acumulado.add(valor));
                                                 }
                                         });
                 }

@@ -269,7 +269,7 @@ public class UsuarioService {
                         + "\" están reservados para las cuentas de GitHub.");
             return;
         }
-        String anterior = usuarioRepository.findById(usuario.getId()).map(Usuario::getUsername).orElse("");
+        String anterior = usuarioRepository.findById(usuario.getId()).map(registrado -> registrado.getUsername()).orElse("");
         if (anterior.equalsIgnoreCase(nuevo)) return;
         if (esUsuarioGithub(anterior))
             throw new IllegalArgumentException("No se puede cambiar el usuario de una cuenta de GitHub.");

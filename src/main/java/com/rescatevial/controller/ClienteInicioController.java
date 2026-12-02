@@ -3,6 +3,7 @@ package com.rescatevial.controller;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -101,6 +102,9 @@ public class ClienteInicioController {
         private final VehiculoService vehiculos;
         private final IncidenteService incidentes;
         private final EvidenciaService evidencias;
+        /* TASA DE IVA DE COSTA RICA (IGUAL QUE EN ORACLE) */
+        private static final BigDecimal TASA_IVA = new BigDecimal("0.13");
+
         private final ProformaService proformas;
         private final FacturacionIncidenteService facturacion;
         private final FacturaPdfService facturaPdfService;
@@ -793,10 +797,34 @@ public class ClienteInicioController {
                                 proforma.isPendiente()
                                                 && !detalles.isEmpty());
 
+                BigDecimal totalProforma = importeSeguro(
+                                proforma.getTotalEstimado());
+
+                /*
+                 * IVA ESTIMADO: MISMO CALCULO QUE
+                 * FIDE_GENERAR_FACTURA_PROFORMA_SP
+                 * (IVA A 4 DECIMALES, TOTAL FINAL A 2)
+                 */
+
+                BigDecimal ivaCalculado = totalProforma
+                                .multiply(TASA_IVA)
+                                .setScale(4, RoundingMode.HALF_UP);
+
+                BigDecimal totalConIva = totalProforma
+                                .add(ivaCalculado)
+                                .setScale(2, RoundingMode.HALF_UP);
+
                 model.addAttribute(
                                 "totalProforma",
-                                importeSeguro(
-                                                proforma.getTotalEstimado()));
+                                totalProforma);
+
+                model.addAttribute(
+                                "ivaProforma",
+                                totalConIva.subtract(totalProforma));
+
+                model.addAttribute(
+                                "totalConIva",
+                                totalConIva);
 
                 return "cliente/proforma";
         }
@@ -1301,78 +1329,8 @@ public class ClienteInicioController {
         private List<LineaFacturaPdf> construirLineasFacturaPdf(
                         List<DetalleVenta> detalles) {
 
-                if (detalles == null || detalles.isEmpty()) {
-
-                        throw new IllegalStateException(
-                                        "La factura no contiene detalles registrados.");
-                }
-
-                List<LineaFacturaPdf> lineas = new ArrayList<>();
-
-                for (DetalleVenta detalle : detalles) {
-
-                        if (detalle == null) {
-
-                                throw new IllegalStateException(
-                                                "Existe un detalle de factura inválido.");
-                        }
-
-                        if (!detalle.isActivo()) {
-
-                                continue;
-                        }
-
-                        if (!detalle.isTipoValido()
-                                        || !detalle.isImporteValido()) {
-
-                                throw new IllegalStateException(
-                                                "Existe un concepto de facturación inválido.");
-                        }
-
-                        if (detalle.getDescripcion() == null
-                                        || detalle.getDescripcion().isBlank()) {
-
-                                throw new IllegalStateException(
-                                                "Existe un concepto sin descripción.");
-                        }
-
-                        String codigo;
-
-                        /*
-                         * IDENTIFICAR SERVICIO O REPUESTO
-                         */
-
-                        if (detalle.isServicio()) {
-
-                                codigo = "SER-"
-                                                + detalle.getIdServicioIncidente();
-
-                        } else if (detalle.isRepuesto()) {
-
-                                codigo = "REP-"
-                                                + detalle.getIdRepuesto();
-
-                        } else {
-
-                                throw new IllegalStateException(
-                                                "No fue posible identificar el concepto.");
-                        }
-
-                        lineas.add(
-                                        new LineaFacturaPdf(
-                                                        codigo,
-                                                        detalle.getDescripcion(),
-                                                        detalle.getCantidad(),
-                                                        detalle.getPrecioUnitario()));
-                }
-
-                if (lineas.isEmpty()) {
-
-                        throw new IllegalStateException(
-                                        "La factura no contiene detalles activos.");
-                }
-
-                return List.copyOf(lineas);
+                return FacturaPdfService.lineasDesdeDetallesVenta(
+                                detalles);
         }
 
         // ==================================================
@@ -1779,11 +1737,11 @@ public class ClienteInicioController {
 
                 Long activo = vehiculos.estadoActivo();
 
+                // EL AÑO ES UN CATALOGO INDEPENDIENTE: SE DEVUELVEN TODOS LOS AÑOS ACTIVOS
                 return vehiculos.anios()
                                 .stream()
-                                .filter(anio -> idModelo.equals(anio.getPadreId())
-                                                && activo.equals(
-                                                                anio.getEstadoId()))
+                                .filter(anio -> activo.equals(
+                                                anio.getEstadoId()))
                                 .toList();
         }
 

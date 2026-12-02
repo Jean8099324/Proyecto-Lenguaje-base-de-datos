@@ -6,26 +6,17 @@
 
 document.addEventListener("DOMContentLoaded", function () {
 
-    // BUSCAR REPUESTOS EN LA TABLA
+    // BUSCAR REPUESTOS EN ORACLE: LA BUSQUEDA SE ENVIA AL SERVIDOR
+    // AL PRESIONAR ENTER, Y AL BORRAR EL TEXTO SE VUELVE AL LISTADO COMPLETO
     const buscar = document.getElementById("buscarRepuesto");
-    const tabla = document.getElementById("tablaRepuestos");
 
-    if (buscar && tabla) {
+    if (buscar && buscar.form) {
 
-        buscar.addEventListener("input", function () {
+        buscar.addEventListener("search", function () {
 
-            const texto = buscar.value.toLowerCase().trim();
-
-            const filas = tabla.querySelectorAll("tbody tr");
-
-            filas.forEach(function (fila) {
-
-                const contenido = fila.textContent.toLowerCase();
-
-                fila.style.display = contenido.includes(texto)
-                    ? ""
-                    : "none";
-            });
+            if (buscar.value.trim() === "") {
+                buscar.form.submit();
+            }
         });
     }
 

@@ -119,6 +119,17 @@ public class Factura {
         this.idEstado = idEstado;
     }
 
+    // NOMBRE DEL ESTADO (VIENE DE FIDE_ESTADOS_TB EN FIDE_OBTENER_FACTURAS_SP)
+    private String nombreEstado;
+
+    public String getNombreEstado() {
+        return nombreEstado;
+    }
+
+    public void setNombreEstado(String nombreEstado) {
+        this.nombreEstado = nombreEstado;
+    }
+
     public String getCreadoPor() {
         return creadoPor;
     }

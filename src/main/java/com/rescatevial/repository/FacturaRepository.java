@@ -82,7 +82,32 @@ public class FacturaRepository {
                 factura.setIdEstado(
                                 rs.getLong("ID_ESTADO"));
 
+                // NOMBRE DEL ESTADO: SOLO SI EL PROCEDIMIENTO LO DEVUELVE
+                if (tieneColumna(rs, "NOMBRE_ESTADO")) {
+
+                        factura.setNombreEstado(
+                                        rs.getString("NOMBRE_ESTADO"));
+                }
+
                 return factura;
+        }
+
+        /*
+         * VERIFICAR SI EL CURSOR TRAE UNA COLUMNA
+         */
+        private boolean tieneColumna(ResultSet rs, String columna)
+                        throws SQLException {
+
+                var metadatos = rs.getMetaData();
+
+                for (int i = 1; i <= metadatos.getColumnCount(); i++) {
+
+                        if (columna.equalsIgnoreCase(metadatos.getColumnLabel(i))) {
+                                return true;
+                        }
+                }
+
+                return false;
         }
 
         /*
@@ -306,12 +331,12 @@ public class FacturaRepository {
          * ESTADO:
          * 84 - FACTURA ANULADA.
          */
-        public void eliminar(Long idFactura)
+        public void anular(Long idFactura)
                         throws SQLException {
 
                 String sql = "{call "
                                 + OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL
-                                + ".FIDE_ELIMINAR_FACTURAS_SP(?)}";
+                                + ".FIDE_ANULAR_FACTURAS_SP(?)}";
 
                 try (
                                 Connection conexion = dataSource.getConnection();

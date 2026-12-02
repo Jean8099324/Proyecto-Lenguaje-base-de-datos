@@ -741,11 +741,7 @@ public class VehiculoService {
 
                                                 modelo.getPadreId())
 
-                                || !Objects.equals(
-
-                                                v.getIdModelo(),
-
-                                                anio.getPadreId())
+                                // EL AÑO ES UN CATALOGO INDEPENDIENTE: YA NO SE VALIDA CONTRA EL MODELO
 
                                 || !Objects.equals(
 
@@ -1070,7 +1066,7 @@ public class VehiculoService {
 
                         var idsAnteriores = anteriores.stream()
 
-                                        .map(Vehiculo::getId)
+                                        .map(vehiculo -> vehiculo.getId())
 
                                         .collect(Collectors.toSet());
 

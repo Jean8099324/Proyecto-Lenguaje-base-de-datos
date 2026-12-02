@@ -1110,11 +1110,11 @@ public class FacturacionIncidenteService {
 
                 BigDecimal total = detalles.stream()
 
-                                .map(DetalleProforma::getSubtotal)
+                                .map(detalleProforma -> detalleProforma.getSubtotal())
 
                                 .reduce(
                                                 BigDecimal.ZERO,
-                                                BigDecimal::add);
+                                                (acumulado, valor) -> acumulado.add(valor));
 
                 // VALIDAR EL IMPORTE
 

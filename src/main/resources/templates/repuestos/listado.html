@@ -38,15 +38,19 @@
                 <section class="dashboard-card repuestos-card">
                     <div class="card-header-custom repuestos-card-header">
                         <div><h3>Listado de repuestos</h3>
-                        </div><label class="search-box"><i class="bi bi-search" aria-hidden="true"></i><input type="search"
-                                id="buscarRepuesto" placeholder="Buscar repuesto..."
-                                aria-label="Buscar repuesto"></label>
+                        </div>
+                        <form th:action="@{/repuestos/listado}" method="get" class="repuestos-busqueda">
+                            <label class="search-box"><i class="bi bi-search" aria-hidden="true"></i><input type="search"
+                                    id="buscarRepuesto" name="buscar" th:value="${buscar}"
+                                    placeholder="Buscar por nombre (ej. corolla)..."
+                                    aria-label="Buscar repuesto"></label>
+                        </form>
                     </div>
                     <div class="table-responsive">
                         <table class="repuestos-table" id="tablaRepuestos">
                             <thead>
                                 <tr>
-                                    <th>ID</th>
+                                    <th>CÓDIGO</th>
                                     <th>NOMBRE</th>
                                     <th>DESCRIPCIÓN</th>
                                     <th>PRECIO UNITARIO</th>
@@ -56,7 +60,7 @@
                             </thead>
                             <tbody>
                                 <tr th:each="repuesto : ${repuestos}">
-                                    <td th:text="${repuesto.idRepuesto}">1</td>
+                                    <td class="text-nowrap" th:text="'REP-' + ${#numbers.formatInteger(repuesto.idRepuesto, 6)}">REP-000001</td>
                                     <td><strong th:text="${repuesto.nombreRepuesto}">Repuesto</strong></td>
                                     <td th:text="${repuesto.descripcionRepuesto}">Descripción</td>
                                     <td
@@ -81,11 +85,19 @@
                                     </td>
                                 </tr>
                                 <tr th:if="${repuestos == null or #lists.isEmpty(repuestos)}">
-                                    <td colspan="6" class="repuestos-empty"><i class="bi bi-inbox"></i> No hay repuestos
-                                        registrados.</td>
+                                    <td colspan="6" class="repuestos-empty"><i class="bi bi-inbox"></i>
+                                        <span th:text="${#strings.isEmpty(buscar) ? 'No hay repuestos registrados.' : 'No hay repuestos que coincidan con la búsqueda.'}">No hay repuestos registrados.</span></td>
                                 </tr>
                             </tbody>
                         </table>
+                    </div>
+                    <div class="table-footer">
+                        <span>Mostrando <strong th:text="${inicioRegistro}">0</strong>–<strong th:text="${finRegistro}">0</strong> de <strong th:text="${totalRepuestos}">0</strong> repuestos</span>
+                        <div class="pagination-custom" aria-label="Paginación de repuestos">
+                            <a class="pagination-custom-link" th:classappend="${paginaActual <= 1} ? ' disabled'" th:href="@{/repuestos/listado(pagina=${paginaActual > 1 ? paginaActual - 1 : 1}, buscar=${#strings.isEmpty(buscar) ? null : buscar})}" aria-label="Página anterior">Anterior</a>
+                            <span>Página <strong th:text="${paginaActual}">1</strong> de <strong th:text="${totalPaginas}">1</strong></span>
+                            <a class="pagination-custom-link" th:classappend="${paginaActual >= totalPaginas} ? ' disabled'" th:href="@{/repuestos/listado(pagina=${paginaActual < totalPaginas ? paginaActual + 1 : totalPaginas}, buscar=${#strings.isEmpty(buscar) ? null : buscar})}" aria-label="Página siguiente">Siguiente</a>
+                        </div>
                     </div>
                 </section>
             </main>
@@ -93,7 +105,7 @@
     </div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
     <script th:src="@{/js/dashboard.js}"></script>
-    <script th:src="@{/js/repuestos.js}"></script>
+    <script th:src="@{/js/repuestos.js?v=2}"></script>
 <script src="/js/sidebar.js"></script></body>
 
 </html>

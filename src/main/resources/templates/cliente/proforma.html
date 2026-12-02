@@ -731,7 +731,8 @@
                                         <p>
 
                                             El monto corresponde a los conceptos
-                                            registrados en esta cotización.
+                                            registrados en esta cotización, más el
+                                            IVA del 13 % que se aplicará en la factura.
 
                                         </p>
 
@@ -755,11 +756,11 @@
 
                                     <div>
 
-                                        <span>TOTAL COTIZADO</span>
+                                        <span>TOTAL ESTIMADO CON IVA</span>
 
-                                        <strong th:text="${totalProforma != null
+                                        <strong th:text="${totalConIva != null
                                             ? '₡ ' + #numbers.formatDecimal(
-                                                totalProforma,
+                                                totalConIva,
                                                 1,
                                                 'POINT',
                                                 2,
@@ -770,9 +771,12 @@
 
                                         </strong>
 
-                                        <small>
+                                        <small th:if="${totalProforma != null and ivaProforma != null}">
 
-                                            Importe total de la proforma
+                                            Subtotal
+                                            <b th:text="'₡ ' + ${#numbers.formatDecimal(totalProforma, 1, 'POINT', 2, 'COMMA')}">₡ 0,00</b>
+                                            · IVA 13 %
+                                            <b th:text="'₡ ' + ${#numbers.formatDecimal(ivaProforma, 1, 'POINT', 2, 'COMMA')}">₡ 0,00</b>
 
                                         </small>
 

@@ -2,7 +2,6 @@ package com.rescatevial.simulacion;
 
 import com.rescatevial.domain.Incidente;
 import com.rescatevial.domain.Repuesto;
-import com.rescatevial.domain.Taller;
 import com.rescatevial.domain.Unidad;
 import com.rescatevial.domain.Usuario;
 import com.rescatevial.service.IncidenteService;

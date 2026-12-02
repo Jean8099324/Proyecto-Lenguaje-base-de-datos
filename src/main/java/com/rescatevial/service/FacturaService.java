@@ -78,7 +78,7 @@ public class FacturaService {
         }
 
         // ANULAR FACTURA
-        public void eliminar(Long idFactura)
+        public void anular(Long idFactura)
                         throws SQLException {
 
                 if (idFactura == null || idFactura <= 0) {
@@ -87,7 +87,7 @@ public class FacturaService {
                                         "Debe indicar un ID de factura valido.");
                 }
 
-                facturaRepository.eliminar(idFactura);
+                facturaRepository.anular(idFactura);
         }
 
         /*

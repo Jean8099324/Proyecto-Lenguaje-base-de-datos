@@ -1502,6 +1502,19 @@
 
                                     </dl>
 
+                                    <!-- VER FACTURA: ABRE EL PDF EN EL VISOR (VENTANA APARTE) -->
+
+                                    <a class="btn-secondary-custom btn-detail" th:if="${item.idFactura != null}"
+                                        th:href="@{/facturas/pdf(idFactura=${item.idFactura})}"
+                                        target="_blank" rel="noopener"
+                                        th:attr="data-visor-factura=${item.idFactura}">
+
+                                        <i class="bi bi-eye"></i>
+
+                                        <span>Ver factura</span>
+
+                                    </a>
+
                                     <!-- FACTURA PAGADA -->
 
                                     <div class="alert alert-success" th:if="${item.pagada}">
@@ -1854,6 +1867,8 @@
         <!-- JAVASCRIPT DEL MENU LATERAL -->
 
         <script src="/js/sidebar.js"></script>
+
+        <script th:if="${seccionActiva == 'facturacion'}" th:src="@{/js/visor-factura.js}"></script>
 
     </div>
 

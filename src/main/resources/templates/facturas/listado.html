@@ -39,7 +39,7 @@
 
                     <div>
 
-                        <h2>Gestión de facturas</h2>
+                        <h2 th:text="${tituloListado}">Gestión de facturas</h2>
 
                         <p>
                             Consulta, registra y administra las facturas
@@ -141,7 +141,16 @@
                                     </td>
 
                                     <td>
-                                        <span class="status-label" th:text="${factura.idEstado}">
+                                        <!-- ESTADO: NOMBRE DESDE ORACLE, COLOR SEGUN EL ESTADO -->
+                                        <span class="status-label" th:classappend="${factura.idEstado == 82
+                                                  ? ' status-reported'
+                                                  : (factura.idEstado == 83
+                                                  ? ' status-completed'
+                                                  : (factura.idEstado == 84
+                                                  ? ' status-rejected'
+                                                  : ''))}" th:text="${factura.nombreEstado != null
+                                                  ? factura.nombreEstado
+                                                  : factura.idEstado}">
                                         </span>
                                     </td>
 
@@ -149,36 +158,35 @@
 
                                         <div class="action-buttons">
 
+                                            <!-- VER FACTURA: ABRE EL PDF EN EL VISOR (VENTANA APARTE) -->
+                                            <a th:href="@{/facturas/pdf(idFactura=${factura.idFactura})}"
+                                                class="btn-secondary-custom btn-detail" target="_blank" rel="noopener"
+                                                th:attr="data-visor-factura=${factura.idFactura}"
+                                                title="Ver factura en PDF"><i class="bi bi-eye"></i><span>Ver factura</span></a>
+
                                             <!-- EDITAR -->
                                             <a th:href="@{/facturas/modificar(idFactura=${factura.idFactura})}"
                                                 class="btn-secondary-custom" title="Modificar factura"><i class="bi bi-pencil-square"></i><span>Editar</span></a>
 
-                                            <!-- DESCARGAR PDF -->
-                                            <a th:href="@{/facturas/pdf(idFactura=${factura.idFactura})}"
-                                                class="action-btn pdf" title="Descargar factura PDF"
-                                                aria-label="Descargar factura PDF">
-
-                                                <i class="bi bi-file-earmark-pdf"></i>
-
-                                            </a>
-
-                                            <!-- ELIMINAR -->
-                                            <form th:action="@{/facturas/eliminar}" method="post"
-                                                class="form-eliminar-factura">
+                                            <!-- ANULAR: SOLO FACTURAS PENDIENTES (82) -->
+                                            <form th:if="${factura.idEstado == 82}"
+                                                th:action="@{/facturas/anular}" method="post"
+                                                class="form-anular-factura">
 
                                                 <input type="hidden" name="idFactura" th:value="${factura.idFactura}">
 
                                                 <input type="hidden" th:if="${_csrf != null}"
                                                     th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 
-                                                <button type="submit" class="action-btn delete"
-                                                    title="Eliminar factura">
-
-                                                    <i class="bi bi-archive"></i>
-
-                                                </button>
+                                                <button type="submit" class="btn-secondary-custom"
+                                                    title="Anular factura"><i class="bi bi-x-circle"></i><span>Anular</span></button>
 
                                             </form>
+
+                                            <!-- ESPACIO RESERVADO: MANTIENE ALINEADOS LOS BOTONES CUANDO NO SE PUEDE ANULAR -->
+                                            <span th:unless="${factura.idEstado == 82}"
+                                                class="btn-secondary-custom" style="visibility: hidden;"
+                                                aria-hidden="true"><i class="bi bi-x-circle"></i><span>Anular</span></span>
 
                                         </div>
 
@@ -223,6 +231,8 @@
 
     <script th:src="@{/js/dashboard.js}"></script>
     <script th:src="@{/js/facturas.js}"></script>
+
+    <script th:src="@{/js/visor-factura.js}"></script>
 
 <script src="/js/sidebar.js"></script></body>
 

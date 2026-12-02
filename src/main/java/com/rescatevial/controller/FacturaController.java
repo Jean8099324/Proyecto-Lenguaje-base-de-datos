@@ -3,7 +3,12 @@ package com.rescatevial.controller;
 
 import java.io.IOException;
 import java.sql.SQLException;
+import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
+import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -18,9 +23,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.rescatevial.domain.DetalleVenta;
 import com.rescatevial.domain.Factura;
 import com.rescatevial.service.FacturaPdfService;
+import com.rescatevial.service.FacturaPdfService.LineaFacturaPdf;
 import com.rescatevial.service.FacturaService;
+import com.rescatevial.service.FacturacionIncidenteService;
 
 /*
  * PANTALLA 24: FACTURACION
@@ -37,24 +45,38 @@ import com.rescatevial.service.FacturaService;
 @RequestMapping("/facturas")
 public class FacturaController {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(FacturaController.class);
+
     private final FacturaService facturaService;
     private final FacturaPdfService facturaPdfService;
+    private final FacturacionIncidenteService facturacionService;
 
     public FacturaController(
             FacturaService facturaService,
-            FacturaPdfService facturaPdfService) {
+            FacturaPdfService facturaPdfService,
+            FacturacionIncidenteService facturacionService) {
 
         this.facturaService = facturaService;
         this.facturaPdfService = facturaPdfService;
+        this.facturacionService = facturacionService;
     }
 
     // MOSTRAR LISTADO DE FACTURAS
     @GetMapping("/listado")
-    public String listado(Model model) throws SQLException {
+    public String listado(@RequestParam(required = false) Long estado, Model model) throws SQLException {
 
-        model.addAttribute(
-                "facturas",
-                facturaService.listar());
+        List<Factura> facturas = facturaService.listar();
+        if (estado != null) {
+            facturas = facturas.stream()
+                    .filter(factura -> estado.equals(factura.getIdEstado()))
+                    .toList();
+        }
+        String titulo = estado == null ? "Todas las facturas"
+                : estado == 82 ? "Facturas pendientes"
+                : estado == 83 ? "Facturas pagadas"
+                : estado == 84 ? "Facturas anuladas" : "Facturas por estado";
+        model.addAttribute("tituloListado", titulo);
+        model.addAttribute("facturas", facturas);
 
         return "facturas/listado";
     }
@@ -137,26 +159,31 @@ public class FacturaController {
         return "redirect:/facturas/listado";
     }
 
-    // ELIMINAR FACTURA
-    @PostMapping("/eliminar")
-    public String eliminar(
+    // ANULAR FACTURA (ESTADO 84). ORACLE VALIDA QUE ESTE PENDIENTE Y SIN PAGOS
+    @PostMapping("/anular")
+    public String anular(
             @RequestParam("idFactura") Long idFactura,
             RedirectAttributes redirectAttributes) {
 
         try {
 
-            facturaService.eliminar(idFactura);
+            facturaService.anular(idFactura);
 
             redirectAttributes.addFlashAttribute(
                     "mensaje",
-                    "Operacion de eliminacion realizada correctamente.");
+                    "Factura anulada correctamente.");
 
-        } catch (SQLException | IllegalArgumentException e) {
+        } catch (SQLException e) {
 
             redirectAttributes.addFlashAttribute(
                     "error",
-                    "No se pudo eliminar la factura: "
-                            + e.getMessage());
+                    mensajeOracle(e));
+
+        } catch (IllegalArgumentException e) {
+
+            redirectAttributes.addFlashAttribute(
+                    "error",
+                    e.getMessage());
         }
 
         return "redirect:/facturas/listado";
@@ -177,36 +204,44 @@ public class FacturaController {
 
         try {
 
-            // MOSTRAR ID SOLICITADO EN LA TERMINAL
-            System.out.println(
-                    "INICIANDO DESCARGA PDF DE FACTURA: "
-                            + idFactura);
+            Factura factura = facturaService.buscarPorId(idFactura);
 
-            // GENERAR PDF CON LOS DATOS DE ORACLE
-            byte[] pdf = facturaPdfService.generarPdf(idFactura);
+            if (factura == null) {
+                throw new IllegalArgumentException(
+                        "No se encontró la factura solicitada.");
+            }
 
-            // MOSTRAR CONFIRMACION DE GENERACION
-            System.out.println(
-                    "PDF GENERADO CORRECTAMENTE: "
-                            + idFactura);
+            // LINEAS REALES DE LA VENTA (LAS MISMAS QUE VE EL CLIENTE)
+            List<LineaFacturaPdf> lineas = lineasDeLaVenta(factura);
 
-            // CONFIGURAR NOMBRE DEL ARCHIVO
-            String nombreArchivo = "Factura_" + idFactura + ".pdf";
+            byte[] pdf = facturaPdfService.generarPdf(
+                    idFactura,
+                    null,
+                    lineas);
 
-            // CONFIGURAR CABECERAS HTTP
+            /*
+             * INLINE: EL NAVEGADOR LO MUESTRA EN SU VISOR
+             * (VENTANA APARTE) EN LUGAR DE DESCARGARLO.
+             * EL VISOR PERMITE DESCARGAR O IMPRIMIR.
+             */
             HttpHeaders headers = new HttpHeaders();
 
             headers.setContentType(
                     MediaType.APPLICATION_PDF);
 
             headers.setContentDisposition(
-                    ContentDisposition.attachment()
-                            .filename(nombreArchivo)
+                    ContentDisposition.inline()
+                            .filename("Factura-" + idFactura + ".pdf")
                             .build());
+
+            headers.setCacheControl(CacheControl.noStore());
+
+            headers.set("X-Content-Type-Options", "nosniff");
 
             headers.setContentLength(pdf.length);
 
-            // DEVOLVER ARCHIVO PARA DESCARGA
+            LOGGER.info("FACTURA PDF VISUALIZADA (ADMIN) | FACTURA: {}", idFactura);
+
             return new ResponseEntity<>(
                     pdf,
                     headers,
@@ -214,37 +249,73 @@ public class FacturaController {
 
         } catch (IllegalArgumentException e) {
 
-            /*
-             * ERROR DE VALIDACION O FACTURA
-             * NO ENCONTRADA.
-             */
-
-            System.err.println(
-                    "ERROR AL BUSCAR O GENERAR FACTURA PDF: "
-                            + e.getMessage());
-
-            e.printStackTrace();
+            // FACTURA INEXISTENTE O IDENTIFICADOR INVALIDO
+            LOGGER.warn("FACTURA PDF NO ENCONTRADA | FACTURA: {} | {}", idFactura, e.getMessage());
 
             return ResponseEntity
                     .status(HttpStatus.NOT_FOUND)
+                    .cacheControl(CacheControl.noStore())
                     .build();
 
-        } catch (SQLException | IOException e) {
+        } catch (SQLException | IOException | IllegalStateException | DataAccessException e) {
 
-            /*
-             * ERROR DE CONSULTA A ORACLE
-             * O GENERACION DEL DOCUMENTO PDF.
-             */
-
-            System.err.println(
-                    "ERROR DE ORACLE O PDFBOX: "
-                            + e.getMessage());
-
-            e.printStackTrace();
+            // ERROR DE ORACLE, DE DATOS INCONSISTENTES O DE PDFBOX
+            LOGGER.error("ERROR AL GENERAR FACTURA PDF (ADMIN) | FACTURA: {}", idFactura, e);
 
             return ResponseEntity
                     .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .cacheControl(CacheControl.noStore())
                     .build();
         }
+    }
+
+    /*
+     * LINEAS DEL DETALLE DE VENTA DE LA FACTURA.
+     * UNA FACTURA SIN DETALLE REGISTRADO (P. EJ. CREADA A MANO)
+     * SE MUESTRA SIN LINEAS, COMO ANTES.
+     */
+    private List<LineaFacturaPdf> lineasDeLaVenta(Factura factura) {
+
+        if (factura.getIdVenta() == null || factura.getIdVenta() <= 0) {
+            return List.of();
+        }
+
+        List<DetalleVenta> detalles = facturacionService.listarDetallesVenta(
+                factura.getIdVenta());
+
+        boolean tieneActivos = detalles != null
+                && detalles.stream().anyMatch(d -> d != null && d.isActivo());
+
+        return tieneActivos
+                ? FacturaPdfService.lineasDesdeDetallesVenta(detalles)
+                : List.of();
+    }
+
+    /*
+     * MENSAJE DE ORACLE PARA EL USUARIO
+     *
+     * DESCRIPCION:
+     * TOMA LA PRIMERA LINEA DEL ERROR, QUITA EL CODIGO "ORA-200XX: "
+     * Y LO DEJA EN FORMATO ORACION.
+     * EJEMPLO: "ORA-20041: LA FACTURA NO SE PUEDE ANULAR..." ->
+     * "La factura no se puede anular..."
+     */
+    private static String mensajeOracle(SQLException e) {
+
+        String texto = e.getMessage() == null ? "" : e.getMessage().trim();
+
+        int salto = texto.indexOf('\n');
+        if (salto >= 0) {
+            texto = texto.substring(0, salto).trim();
+        }
+
+        texto = texto.replaceFirst("^ORA-\\d+:\\s*", "");
+
+        if (texto.isEmpty()) {
+            return "No se pudo anular la factura.";
+        }
+
+        return texto.substring(0, 1).toUpperCase()
+                + texto.substring(1).toLowerCase();
     }
 }

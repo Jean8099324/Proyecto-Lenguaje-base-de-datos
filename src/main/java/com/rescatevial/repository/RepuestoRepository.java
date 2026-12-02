@@ -74,6 +74,46 @@ public class RepuestoRepository {
         return repuestos;
     }
 
+    // RESULTADO DE UNA PAGINA DE REPUESTOS Y EL TOTAL QUE CUMPLE LA BUSQUEDA
+    public record PaginaRepuestos(List<Repuesto> repuestos, long total) {
+    }
+
+    // LISTAR REPUESTOS POR PAGINA, CON BUSQUEDA OPCIONAL POR ID O NOMBRE
+    public PaginaRepuestos listarPaginado(int numeroPagina, int tamanioPagina,
+            String busqueda) throws SQLException {
+
+        List<Repuesto> repuestos = new ArrayList<>();
+
+        String sql = "{call " + OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL
+                + ".FIDE_OBTENER_REPUESTOS_PAGINADOS_SP(?, ?, ?, ?, ?)}";
+
+        try (Connection conexion = dataSource.getConnection();
+                CallableStatement cs = conexion.prepareCall(sql)) {
+
+            cs.setInt(1, numeroPagina);
+            cs.setInt(2, tamanioPagina);
+            if (busqueda == null || busqueda.isBlank()) {
+                cs.setNull(3, Types.VARCHAR);
+            } else {
+                cs.setString(3, busqueda.trim());
+            }
+            cs.registerOutParameter(4, Types.NUMERIC);
+            cs.registerOutParameter(5, Types.REF_CURSOR);
+            cs.execute();
+
+            long total = cs.getLong(4);
+
+            try (ResultSet rs = (ResultSet) cs.getObject(5)) {
+
+                while (rs.next()) {
+                    repuestos.add(mapearRepuesto(rs));
+                }
+            }
+
+            return new PaginaRepuestos(repuestos, total);
+        }
+    }
+
     // CONSULTAR UN REPUESTO POR ID
     public Repuesto buscarPorId(Long idRepuesto) throws SQLException {
 

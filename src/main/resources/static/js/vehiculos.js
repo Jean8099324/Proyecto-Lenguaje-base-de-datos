@@ -115,9 +115,18 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!valido) select.value = "";
         select.disabled = !idPadre;
     }
+    // EL AÑO ES UN CATALOGO INDEPENDIENTE: SE MUESTRAN TODOS, SOLO SE HABILITA AL ELEGIR MODELO
+    function habilitarAnios(idModelo) {
+        [...anio.options].forEach(opcion => {
+            opcion.hidden = false;
+            opcion.disabled = false;
+        });
+        if (!idModelo) anio.value = "";
+        anio.disabled = !idModelo;
+    }
     function actualizar() {
         filtrar(modelo, marca.value);
-        filtrar(anio, modelo.value);
+        habilitarAnios(modelo.value);
     }
     marca.addEventListener("change", () => {
         modelo.value = "";

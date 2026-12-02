@@ -33,11 +33,32 @@ public class RepuestoController {
 
     // MOSTRAR LISTADO DE REPUESTOS
     @GetMapping("/listado")
-    public String listado(Model model) throws SQLException {
+    public String listado(
+            @RequestParam(defaultValue = "1") int pagina,
+            @RequestParam(required = false) String buscar,
+            Model model) throws SQLException {
 
-        model.addAttribute(
-                "repuestos",
-                repuestoService.listar());
+        int tamanioPagina = 20;
+        String busqueda = buscar == null ? "" : buscar.trim();
+
+        var resultado = repuestoService.listarPaginado(
+                Math.max(1, pagina), tamanioPagina, busqueda);
+        long total = resultado.total();
+        int totalPaginas = (int) Math.max(1, (total + tamanioPagina - 1) / tamanioPagina);
+        int paginaActual = Math.min(Math.max(1, pagina), totalPaginas);
+
+        // SI LA PAGINA PEDIDA NO EXISTE, SE CARGA LA ULTIMA
+        if (paginaActual != Math.max(1, pagina)) {
+            resultado = repuestoService.listarPaginado(paginaActual, tamanioPagina, busqueda);
+        }
+
+        model.addAttribute("repuestos", resultado.repuestos());
+        model.addAttribute("buscar", busqueda);
+        model.addAttribute("totalRepuestos", total);
+        model.addAttribute("paginaActual", paginaActual);
+        model.addAttribute("totalPaginas", totalPaginas);
+        model.addAttribute("inicioRegistro", total == 0 ? 0 : (long) (paginaActual - 1) * tamanioPagina + 1);
+        model.addAttribute("finRegistro", Math.min((long) paginaActual * tamanioPagina, total));
 
         return "repuestos/listado";
     }

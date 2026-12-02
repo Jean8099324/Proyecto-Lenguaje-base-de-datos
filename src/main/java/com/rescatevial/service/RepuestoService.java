@@ -32,6 +32,12 @@ public class RepuestoService {
         return repuestoRepository.listar();
     }
 
+    // OBTENER UNA PAGINA DE REPUESTOS, CON BUSQUEDA OPCIONAL
+    public RepuestoRepository.PaginaRepuestos listarPaginado(int numeroPagina,
+            int tamanioPagina, String busqueda) throws SQLException {
+        return repuestoRepository.listarPaginado(numeroPagina, tamanioPagina, busqueda);
+    }
+
     // OBTENER UN REPUESTO POR SU ID
     public Repuesto buscarPorId(Long idRepuesto) throws SQLException {
         return repuestoRepository.buscarPorId(idRepuesto);

@@ -4242,9 +4242,9 @@ body.incident-modal-open {
 }
 
 .required-label::after,
-.form-group-custom label:not(.required-label):has(+ input[required])::after,
-.form-group-custom label:not(.required-label):has(+ select[required])::after,
-.form-group-custom label:not(.required-label):has(+ textarea[required])::after {
+.form-group-custom label:not(.required-label):not(:has(.required-mark)):has(+ input[required])::after,
+.form-group-custom label:not(.required-label):not(:has(.required-mark)):has(+ select[required])::after,
+.form-group-custom label:not(.required-label):not(:has(.required-mark)):has(+ textarea[required])::after {
     content: " *";
     color: #c62828;
     font-weight: 800;
@@ -4639,6 +4639,16 @@ body.incident-modal-open {
 .repuestos-card-header {
     gap: 18px;
     flex-wrap: wrap;
+}
+
+/* BUSCADOR DE REPUESTOS: MAS ANCHO PARA QUE SE LEA EL EJEMPLO */
+.repuestos-busqueda {
+    width: min(340px, 100%);
+    margin: 0;
+}
+
+.repuestos-busqueda .search-box {
+    width: 100%;
 }
 
 .repuestos-empty {
@@ -10722,6 +10732,17 @@ body.cliente-inicio.incident-modal-open {
 }
 
 
+.cliente-proforma .rv-documento-total small b {
+
+    font-weight: 600;
+
+    white-space: nowrap;
+
+    color: #ffffff;
+
+}
+
+
 /* ==========================================================
    AVISOS Y MENSAJES
    ========================================================== */
@@ -12746,3 +12767,10 @@ body.cliente-inicio.incident-modal-open {
         margin-left: 0;
     }
 }
+/* Submenu de facturacion */
+.facturacion-menu > summary { cursor: pointer; list-style: none; }
+.facturacion-menu > summary::-webkit-details-marker { display: none; }
+.facturacion-menu .submenu-chevron { margin-left: auto; font-size: 12px; transition: transform .2s; }
+.facturacion-menu[open] .submenu-chevron { transform: rotate(180deg); }
+.facturacion-submenu { margin-left: 30px; }
+.facturacion-submenu .nav-link { min-height: 36px; }
