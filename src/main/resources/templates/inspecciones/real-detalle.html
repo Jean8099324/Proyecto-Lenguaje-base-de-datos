@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Inspeccion real', true)}"></head>
+<body>
+<div class="app-layout">
+  <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+  <div class="main-content">
+    <header class="topbar">
+      <div class="topbar-left"><button type="button" class="menu-button" id="menuButton" aria-label="Abrir menu"><i class="bi bi-list"></i></button></div>
+      <div th:replace="~{fragments/perfil-topbar :: perfil}"></div>
+    </header>
+    <main class="page-content">
+      <section class="page-heading"><div><h2>Inspeccion / incidente <span th:text="${incidente.id}">1</span></h2>
+        <p th:text="${incidente.estadoEtiqueta}">Estado real</p></div>
+        <a class="btn-secondary-custom" href="/inspecciones">Volver</a>
+      </section>
+      <div th:if="${mensajeExito}" class="alert alert-success" th:text="${mensajeExito}"></div>
+      <div th:if="${mensajeError}" class="alert alert-danger" th:text="${mensajeError}"></div>
+      <section class="content-card card-section">
+        <div class="content-card-header"><h3>Datos del incidente</h3></div>
+        <p><strong>Vehiculo:</strong> <span th:text="${incidente.placaVehiculo}"></span></p>
+        <p><strong>Prioridad:</strong> <span th:text="${incidente.prioridadEtiqueta}"></span></p>
+        <p><strong>Detalle:</strong> <span th:text="${incidente.detalles}"></span></p>
+      </section>
+      <section class="content-card card-section">
+        <div class="content-card-header"><h3>Cambiar etapa</h3></div>
+        <p class="card-form-note">Solo use esta opcion para etapas autorizadas. La asignacion de la unidad debe realizarse desde Despacho.</p>
+        <form th:action="@{/inspecciones/{id}/estado(id=${incidente.id})}" method="post">
+          <label>Nuevo estado:
+            <select name="estado" required>
+              <option value="5">Unidad tecnica en camino (5)</option>
+              <option value="6">Inspeccion en proceso (6)</option>
+              <option value="13">Inspeccion finalizada (13)</option>
+              <option value="15">Grua en camino (15)</option>
+              <option value="16">Grua cargando vehiculo (16)</option>
+              <option value="17">Vehiculo trasladado (17)</option>
+              <option value="19">Cliente trasladando vehiculo (19)</option>
+            </select>
+          </label>
+          <button type="submit" class="btn-primary-custom">Cambiar estado en Oracle</button>
+        </form>
+      </section>
+      <section class="content-card card-section">
+        <div class="content-card-header"><h3>Servicios y kilometraje</h3></div>
+        <div class="table-responsive"><table>
+          <thead><tr><th>Servicio</th><th>Concepto</th><th>Cantidad</th><th>Total</th><th>Autorizado</th><th>Estado</th></tr></thead>
+          <tbody><tr th:each="s : ${servicios}">
+            <td th:text="${s['ID_SERVICIO_INCIDENTE']}"></td>
+            <td th:text="${s['NOMBRE_CONCEPTO']}"></td>
+            <td th:text="${s['CANTIDAD']}"></td>
+            <td th:text="${s['TOTAL']}"></td>
+            <td th:text="${s['FECHA_AUTORIZACION'] != null ? 'Si' : 'Pendiente'}"></td>
+            <td th:text="${s['ID_ESTADO']}"></td>
+          </tr><tr th:if="${#lists.isEmpty(servicios)}"><td colspan="6">Sin servicios.</td></tr></tbody>
+        </table></div>
+        <h4>Decidir kilometraje adicional</h4>
+        <form th:action="@{/inspecciones/{id}/kilometraje(id=${incidente.id})}" method="post">
+          <label>Servicio: <select name="servicio" required><option th:each="s : ${servicios}" th:if="${s['ID_ESTADO'] == 1 and (s['ID_CONCEPTO'] == 7 or s['ID_CONCEPTO'] == 8) and s['FECHA_AUTORIZACION'] == null}"
+              th:value="${s['ID_SERVICIO_INCIDENTE']}" th:text="${s['NOMBRE_CONCEPTO'] + ' #' + s['ID_SERVICIO_INCIDENTE']}">Servicio</option></select></label>
+          <label>Decision: <select name="decision" required><option value="APROBADO">Aprobar</option><option value="AJUSTADO">Ajustar</option><option value="EXONERADO">Exonerar</option></select></label>
+          <label>Cantidad ajustada: <input name="cantidad" type="number" min="0.01" step="0.01"></label>
+          <label>Motivo (obligatorio al ajustar o exonerar): <input name="observaciones" maxlength="500"></label>
+          <button type="submit" class="btn-primary-custom">Guardar decision</button>
+        </form>
+      </section>
+      <section class="content-card card-section">
+        <div class="content-card-header"><h3>Repuestos</h3></div>
+        <form th:action="@{/inspecciones/{id}/inventario(id=${incidente.id})}" method="post">
+          <label>Repuesto: <select name="repuesto" required><option th:each="r : ${inventario}" th:value="${r['ID_REPUESTO']}"
+            th:text="${r['NOMBRE_REPUESTO'] + ' (disponibles: ' + r['CANTIDAD_DISPONIBLE'] + ')'}">Repuesto</option></select></label>
+          <label>Cantidad: <input name="cantidad" type="number" min="1" step="1" required></label>
+          <label>Observaciones: <input name="observaciones" maxlength="500"></label>
+          <button type="submit" class="btn-primary-custom">Registrar salida</button>
+        </form>
+      </section>
+      <section class="content-card card-section">
+        <div class="content-card-header"><h3>Preparar anticipo</h3></div>
+        <p class="card-form-note">Crea proforma pendiente; no autoriza, factura ni cobra automaticamente.</p>
+        <form th:action="@{/inspecciones/{id}/anticipo(id=${incidente.id})}" method="post">
+          <label>Tipo de unidad: <select name="tipoUnidad" required><option value="1">Grua plataforma</option><option value="2">Grua arrastre</option><option value="3">Unidad tecnica</option></select></label>
+          <button type="submit" class="btn-primary-custom">Preparar proforma</button>
+        </form>
+      </section>
+      <section class="content-card card-section">
+        <div class="content-card-header"><h3>Cancelacion</h3></div>
+        <p class="card-form-note">No transfiere dinero. Si procede, deja pendiente la revision del reembolso.</p>
+        <form th:action="@{/inspecciones/{id}/cancelar(id=${incidente.id})}" method="post" onsubmit="return confirm('¿Confirmar la cancelacion del incidente?');">
+          <label>Motivo: <input name="motivo" maxlength="400" required></label>
+          <button type="submit" class="btn-secondary-custom">Cancelar incidente</button>
+        </form>
+      </section>
+    </main>
+  </div>
+</div>
+<script src="/js/sidebar.js"></script>
+</body>
+</html>
