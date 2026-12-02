@@ -145,7 +145,7 @@ public class IncidenteService {
                                                 .collect(Collectors.toMap(
                                                                 o -> normalizar(
                                                                                 o.getEtiqueta()),
-                                                                OpcionIncidente::getId,
+                                                                opcionIncidente -> opcionIncidente.getId(),
                                                                 (first, ignored) -> first))
                                 : Map.of();
 
@@ -156,7 +156,7 @@ public class IncidenteService {
                                                 .collect(Collectors.toMap(
                                                                 o -> normalizar(
                                                                                 o.getEtiqueta()),
-                                                                OpcionIncidente::getId,
+                                                                opcionIncidente -> opcionIncidente.getId(),
                                                                 (first, ignored) -> first))
                                 : Map.of();
 
@@ -1098,7 +1098,7 @@ public class IncidenteService {
                 // RECUPERAR DETALLES ACTIVOS
 
                 List<DetalleVenta> detallesActivos = detalles.stream()
-                                .filter(DetalleVenta::isActivo)
+                                .filter(detalleVenta -> detalleVenta.isActivo())
                                 .toList();
 
                 // VALIDAR EXISTENCIA DEL DESGLOSE
@@ -1112,10 +1112,10 @@ public class IncidenteService {
                 // CALCULAR SUBTOTAL DE LOS CONCEPTOS
 
                 BigDecimal subtotalDetalles = detallesActivos.stream()
-                                .map(DetalleVenta::getSubtotal)
+                                .map(detalleVenta -> detalleVenta.getSubtotal())
                                 .reduce(
                                                 BigDecimal.ZERO,
-                                                BigDecimal::add);
+                                                (acumulado, valor) -> acumulado.add(valor));
 
                 // COMPARAR CON EL SUBTOTAL REGISTRADO
 
@@ -1467,8 +1467,8 @@ public class IncidenteService {
                                 .filter(option -> option.getId() != null
                                                 && option.getEtiqueta() != null)
                                 .collect(Collectors.toMap(
-                                                OpcionIncidente::getId,
-                                                OpcionIncidente::getEtiqueta,
+                                                opcionIncidente -> opcionIncidente.getId(),
+                                                opcionIncidente -> opcionIncidente.getEtiqueta(),
                                                 (first, ignored) -> first));
         }
 

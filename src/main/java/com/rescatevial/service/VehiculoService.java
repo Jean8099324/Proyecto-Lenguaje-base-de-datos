@@ -1066,7 +1066,7 @@ public class VehiculoService {
 
                         var idsAnteriores = anteriores.stream()
 
-                                        .map(Vehiculo::getId)
+                                        .map(vehiculo -> vehiculo.getId())
 
                                         .collect(Collectors.toSet());
 

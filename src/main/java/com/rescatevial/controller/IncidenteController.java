@@ -741,7 +741,7 @@ public class IncidenteController {
                                 .map(servicio -> servicio.getSubtotal())
                                 .reduce(
                                                 BigDecimal.ZERO,
-                                                BigDecimal::add);
+                                                (acumulado, valor) -> acumulado.add(valor));
 
                 model.addAttribute(
                                 "totalServicios",

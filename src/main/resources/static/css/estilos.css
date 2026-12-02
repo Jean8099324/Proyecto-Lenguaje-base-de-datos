@@ -4242,9 +4242,9 @@ body.incident-modal-open {
 }
 
 .required-label::after,
-.form-group-custom label:not(.required-label):has(+ input[required])::after,
-.form-group-custom label:not(.required-label):has(+ select[required])::after,
-.form-group-custom label:not(.required-label):has(+ textarea[required])::after {
+.form-group-custom label:not(.required-label):not(:has(.required-mark)):has(+ input[required])::after,
+.form-group-custom label:not(.required-label):not(:has(.required-mark)):has(+ select[required])::after,
+.form-group-custom label:not(.required-label):not(:has(.required-mark)):has(+ textarea[required])::after {
     content: " *";
     color: #c62828;
     font-weight: 800;
@@ -10728,6 +10728,17 @@ body.cliente-inicio.incident-modal-open {
     font-size: 10px;
 
     color: #aebdcc;
+
+}
+
+
+.cliente-proforma .rv-documento-total small b {
+
+    font-weight: 600;
+
+    white-space: nowrap;
+
+    color: #ffffff;
 
 }
 

@@ -30,7 +30,8 @@ class UsuarioGithubTest {
     void cuentaDeGithubSinContrasenaPuedeCrearUna() {
         Usuario sinClave = usuario(9L, "github-123", null);
         Usuario conClave = usuario(9L, "github-123", "hash");
-        when(repo.findByUsername("github-123")).thenReturn(Optional.of(sinClave), Optional.of(conClave));
+        when(repo.findByUsername("github-123")).thenReturn(Optional.of(sinClave))
+                .thenReturn(Optional.of(conClave));
         when(encoder.encode("clave-segura-1")).thenReturn("hash");
         when(encoder.matches("clave-segura-1", "hash")).thenReturn(true);
 

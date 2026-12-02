@@ -87,7 +87,7 @@ public class ServicioIncidenteRepository {
 
                 .stream()
 
-                .filter(ConceptoServicio::isDisponible)
+                .filter(conceptoServicio -> conceptoServicio.isDisponible())
 
                 .toList();
     }
@@ -157,7 +157,7 @@ public class ServicioIncidenteRepository {
 
                 .stream()
 
-                .filter(ServicioIncidente::isActivo)
+                .filter(servicioIncidente -> servicioIncidente.isActivo())
 
                 .toList();
     }
@@ -191,11 +191,11 @@ public class ServicioIncidenteRepository {
 
                 .stream()
 
-                .map(ServicioIncidente::getSubtotal)
+                .map(servicioIncidente -> servicioIncidente.getSubtotal())
 
                 .reduce(
                         BigDecimal.ZERO,
-                        BigDecimal::add);
+                        (acumulado, valor) -> acumulado.add(valor));
     }
 
     // ------------------------------------------ REGISTRO DE SERVICIOS

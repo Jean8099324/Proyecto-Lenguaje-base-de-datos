@@ -3,6 +3,7 @@ package com.rescatevial.controller;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -101,6 +102,9 @@ public class ClienteInicioController {
         private final VehiculoService vehiculos;
         private final IncidenteService incidentes;
         private final EvidenciaService evidencias;
+        /* TASA DE IVA DE COSTA RICA (IGUAL QUE EN ORACLE) */
+        private static final BigDecimal TASA_IVA = new BigDecimal("0.13");
+
         private final ProformaService proformas;
         private final FacturacionIncidenteService facturacion;
         private final FacturaPdfService facturaPdfService;
@@ -793,10 +797,34 @@ public class ClienteInicioController {
                                 proforma.isPendiente()
                                                 && !detalles.isEmpty());
 
+                BigDecimal totalProforma = importeSeguro(
+                                proforma.getTotalEstimado());
+
+                /*
+                 * IVA ESTIMADO: MISMO CALCULO QUE
+                 * FIDE_GENERAR_FACTURA_PROFORMA_SP
+                 * (IVA A 4 DECIMALES, TOTAL FINAL A 2)
+                 */
+
+                BigDecimal ivaCalculado = totalProforma
+                                .multiply(TASA_IVA)
+                                .setScale(4, RoundingMode.HALF_UP);
+
+                BigDecimal totalConIva = totalProforma
+                                .add(ivaCalculado)
+                                .setScale(2, RoundingMode.HALF_UP);
+
                 model.addAttribute(
                                 "totalProforma",
-                                importeSeguro(
-                                                proforma.getTotalEstimado()));
+                                totalProforma);
+
+                model.addAttribute(
+                                "ivaProforma",
+                                totalConIva.subtract(totalProforma));
+
+                model.addAttribute(
+                                "totalConIva",
+                                totalConIva);
 
                 return "cliente/proforma";
         }

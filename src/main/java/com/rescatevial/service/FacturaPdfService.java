@@ -62,43 +62,35 @@ public class FacturaPdfService {
         private static final Logger log = LoggerFactory.getLogger(FacturaPdfService.class);
 
         /*
-         * PALETA DE COLORES CORPORATIVOS
+         * PALETA EN ESCALA DE GRISES
+         * (INSPIRADA EN FACTURAS ELECTRONICAS SOBRIAS)
          */
 
-        private static final Color PRIMARY = new Color(11, 31, 51);
+        private static final Color TITULO = new Color(68, 68, 68);
 
-        private static final Color PRIMARY_LIGHT = new Color(21, 58, 91);
+        private static final Color TEXT = new Color(51, 51, 51);
 
-        private static final Color ACCENT = new Color(230, 57, 70);
+        private static final Color MUTED = new Color(117, 117, 117);
 
-        private static final Color BACKGROUND = new Color(244, 247, 250);
+        private static final Color PANEL = new Color(243, 243, 243);
 
-        private static final Color TEXT = new Color(23, 32, 42);
+        private static final Color CABECERA = new Color(229, 229, 229);
 
-        private static final Color MUTED = new Color(108, 120, 133);
+        private static final Color TOTAL_FONDO = new Color(218, 218, 218);
 
-        private static final Color BORDER = new Color(227, 232, 237);
+        private static final Color BORDER = new Color(222, 222, 222);
 
         private static final Color SUCCESS = new Color(25, 135, 84);
 
-        private static final Color WARNING = new Color(151, 107, 0);
-
-        private static final Color WHITE = Color.WHITE;
-        private static final Color TITULO = new Color(45, 45, 45);
-        private static final Color PANEL = new Color(245, 245, 245);
-        private static final Color CABECERA = new Color(225, 225, 225);
-        private static final Color TOTAL_FONDO = new Color(215, 215, 215);
-        private static final float ALTO_FILA_TOTAL = 22;
-
         /*
-         * CONFIGURACION DEL DOCUMENTO A4
+         * DIMENSIONES DEL DOCUMENTO
          */
 
         private static final float ANCHO = PDRectangle.A4.getWidth();
 
         private static final float ALTO = PDRectangle.A4.getHeight();
 
-        private static final float MARGEN = 24;
+        private static final float MARGEN = 30;
 
         private static final float DERECHA = ANCHO - MARGEN;
 
@@ -111,24 +103,41 @@ public class FacturaPdfService {
         private static final float INTERLINEADO = 10;
 
         /*
-         * POSICIONES DE LAS COLUMNAS
+         * COLUMNAS DEL DETALLE
+         * (LAS COLUMNAS NUMERICAS SE ALINEAN A LA DERECHA)
          */
 
-        private static final float COLUMNA_CODIGO = MARGEN + 4;
+        private static final float COLUMNA_CODIGO = MARGEN + 8;
+
         private static final float COLUMNA_DESCRIPCION = MARGEN + 62;
-        private static final float COLUMNA_CANTIDAD = DERECHA - 225;
-        private static final float COLUMNA_UNIDAD = DERECHA - 212;
-        private static final float COLUMNA_PRECIO = DERECHA - 132;
-        private static final float COLUMNA_DESCUENTO = DERECHA - 74;
-        private static final float COLUMNA_TOTAL = DERECHA - 4;
-        private static final float ANCHO_DESCRIPCION = COLUMNA_CANTIDAD - COLUMNA_DESCRIPCION - 32;
-        private static final float ANCHO_PAGOS = (ANCHO_UTIL - 12) / 2;
+
+        private static final float COLUMNA_CANTIDAD = DERECHA - 268;
+
+        private static final float COLUMNA_UNIDAD = DERECHA - 262;
+
+        private static final float COLUMNA_PRECIO = DERECHA - 192;
+
+        private static final float COLUMNA_DESCUENTO = DERECHA - 152;
+
+        private static final float COLUMNA_IVA_PORCENTAJE = DERECHA - 116;
+
+        private static final float COLUMNA_IVA = DERECHA - 64;
+
+        private static final float COLUMNA_TOTAL = DERECHA - 8;
+
+        private static final float ANCHO_DESCRIPCION = COLUMNA_CANTIDAD - 28 - COLUMNA_DESCRIPCION;
+
+        /*
+         * RESUMEN: PANEL DE PAGOS Y CUADRO DE TOTALES
+         */
+
+        private static final float ANCHO_PAGOS = ANCHO_UTIL * 0.48f;
+
+        private static final float ALTO_FILA_TOTAL = 17;
 
         /*
          * ESTADOS DE FACTURACION
          */
-
-        private static final Long FACTURA_PENDIENTE = 82L;
 
         private static final Long FACTURA_PAGADA = 83L;
 
@@ -295,8 +304,9 @@ public class FacturaPdfService {
 
                         } else if (detalle.isRepuesto()) {
 
-                                codigo = "REP-"
-                                                + detalle.getIdRepuesto();
+                                codigo = String.format(
+                                                "REP-%06d",
+                                                detalle.getIdRepuesto());
 
                         } else {
 
@@ -617,7 +627,8 @@ public class FacturaPdfService {
                                                         detalle,
                                                         fragmento,
                                                         y,
-                                                        posicionDescripcion == 0);
+                                                        posicionDescripcion == 0,
+                                                        tasaIva(factura));
 
                                         posicionDescripcion += cantidadLineas;
 
@@ -784,27 +795,24 @@ public class FacturaPdfService {
                                 "CRC",
                                 TEXT);
 
-                if (datos != null
-                                && tieneTexto(datos.condicionVenta())) {
+                /*
+                 * CONDICION DE VENTA (POR DEFECTO, CONTADO)
+                 */
 
-                        yDato = escribirDatoDerecha(
-                                        contenido,
-                                        normal,
-                                        negrita,
-                                        yDato,
-                                        "Condición:",
-                                        datos.condicionVenta().trim(),
-                                        TEXT);
-                }
+                String condicionVenta = datos != null
+                                && datos.condicionVenta() != null
+                                && !datos.condicionVenta().isBlank()
+                                                ? datos.condicionVenta().trim()
+                                                : "Contado";
 
                 yDato = escribirDatoDerecha(
                                 contenido,
                                 normal,
                                 negrita,
                                 yDato,
-                                "Estado:",
-                                nombreEstado(factura.getIdEstado()),
-                                colorEstado(factura.getIdEstado()));
+                                "Condición:",
+                                condicionVenta,
+                                TEXT);
 
                 float y = Math.min(
                                 superior - 48,
@@ -939,7 +947,7 @@ public class FacturaPdfService {
                                 negrita,
                                 y,
                                 "Receptor",
-                                tieneTexto(nombreCliente)
+                                nombreCliente != null && !nombreCliente.isBlank()
                                                 ? nombreCliente.trim()
                                                 : "Cliente no disponible",
                                 receptor);
@@ -1263,6 +1271,24 @@ public class FacturaPdfService {
                                 contenido,
                                 negrita,
                                 7.5f,
+                                COLUMNA_IVA_PORCENTAJE,
+                                textoY,
+                                "IVA %",
+                                TEXT);
+
+                escribirDerecha(
+                                contenido,
+                                negrita,
+                                7.5f,
+                                COLUMNA_IVA,
+                                textoY,
+                                "IVA",
+                                TEXT);
+
+                escribirDerecha(
+                                contenido,
+                                negrita,
+                                7.5f,
                                 COLUMNA_TOTAL,
                                 textoY,
                                 "Total",
@@ -1287,7 +1313,9 @@ public class FacturaPdfService {
 
                         float y,
 
-                        boolean mostrarImportes
+                        boolean mostrarImportes,
+
+                        BigDecimal tasaIva
 
         ) throws IOException {
 
@@ -1348,13 +1376,44 @@ public class FacturaPdfService {
                                         formatoNumero(BigDecimal.ZERO),
                                         TEXT);
 
+                        /*
+                         * IVA DE LA LINEA: SUBTOTAL POR LA TASA
+                         * DE LA FACTURA (IMPUESTOS / SUBTOTAL).
+                         */
+
+                        BigDecimal ivaLinea = detalle.subtotal()
+                                        .multiply(tasaIva)
+                                        .setScale(2, java.math.RoundingMode.HALF_UP);
+
+                        escribirDerecha(
+                                        contenido,
+                                        normal,
+                                        TAMANO_TEXTO,
+                                        COLUMNA_IVA_PORCENTAJE,
+                                        textoY,
+                                        formatoCantidad(
+                                                        tasaIva.movePointRight(2)
+                                                                        .setScale(2, java.math.RoundingMode.HALF_UP))
+                                                        + "%",
+                                        TEXT);
+
+                        escribirDerecha(
+                                        contenido,
+                                        normal,
+                                        TAMANO_TEXTO,
+                                        COLUMNA_IVA,
+                                        textoY,
+                                        formatoNumero(ivaLinea),
+                                        TEXT);
+
                         escribirDerecha(
                                         contenido,
                                         normal,
                                         TAMANO_TEXTO,
                                         COLUMNA_TOTAL,
                                         textoY,
-                                        formatoNumero(detalle.subtotal()),
+                                        formatoNumero(
+                                                        detalle.subtotal().add(ivaLinea)),
                                         TEXT);
                 }
 
@@ -1380,6 +1439,30 @@ public class FacturaPdfService {
                                 0.5f);
 
                 return y - altura;
+        }
+
+        /*
+         * TASA DE IVA DE LA FACTURA
+         *
+         * ORACLE GUARDA EL IVA TOTAL (TOTAL_IMPUESTOS),
+         * NO POR LINEA. LA TASA SE OBTIENE COMO
+         * IMPUESTOS / SUBTOTAL (EJ. 13% = 0.13).
+         */
+
+        private BigDecimal tasaIva(Factura factura) {
+
+                if (factura.getSubtotal() == null
+                                || factura.getSubtotal().signum() == 0
+                                || factura.getTotalImpuestos() == null) {
+
+                        return BigDecimal.ZERO;
+                }
+
+                return factura.getTotalImpuestos()
+                                .divide(
+                                                factura.getSubtotal(),
+                                                4,
+                                                java.math.RoundingMode.HALF_UP);
         }
 
         /*
@@ -2006,7 +2089,6 @@ public class FacturaPdfService {
                 }
         }
 
-
         /*
          * CARGAR LOGO CORPORATIVO
          */
@@ -2037,88 +2119,6 @@ public class FacturaPdfService {
                                         entrada.readAllBytes(),
                                         "logo-factura");
                 }
-        }
-
-        /*
-         * ESCRIBIR TEXTO COMPACTO
-         */
-
-        private float escribirLineaCompacta(
-
-                        PDPageContentStream contenido,
-
-                        PDType1Font fuente,
-
-                        float y,
-
-                        String texto
-
-        ) throws IOException {
-
-                List<String> lineas = dividirTexto(
-                                fuente,
-                                8,
-                                texto,
-                                ANCHO_UTIL - 8);
-
-                for (String linea : lineas) {
-
-                        escribirTexto(
-                                        contenido,
-                                        fuente,
-                                        8,
-                                        MARGEN + 4,
-                                        y - 8,
-                                        linea,
-                                        TEXT);
-
-                        y -= 11;
-                }
-
-                return y;
-        }
-
-        /*
-         * ESCRIBIR BLOQUE ALINEADO A LA DERECHA
-         */
-
-        private float escribirBloqueDerecha(
-
-                        PDPageContentStream contenido,
-
-                        PDType1Font fuente,
-
-                        float tamano,
-
-                        float y,
-
-                        String texto,
-
-                        float ancho
-
-        ) throws IOException {
-
-                List<String> lineas = dividirTexto(
-                                fuente,
-                                tamano,
-                                texto,
-                                ancho);
-
-                for (String linea : lineas) {
-
-                        escribirDerecha(
-                                        contenido,
-                                        fuente,
-                                        tamano,
-                                        DERECHA,
-                                        y,
-                                        linea,
-                                        TEXT);
-
-                        y -= tamano + 2;
-                }
-
-                return y;
         }
 
         /*
@@ -2532,10 +2532,10 @@ public class FacturaPdfService {
                 if (!detalles.isEmpty()) {
 
                         BigDecimal subtotalDetalles = detalles.stream()
-                                        .map(LineaFacturaPdf::subtotal)
+                                        .map(linea -> linea.subtotal())
                                         .reduce(
                                                         BigDecimal.ZERO,
-                                                        BigDecimal::add);
+                                                        (acumulado, valor) -> acumulado.add(valor));
 
                         if (subtotalDetalles.compareTo(
                                         factura.getSubtotal()) != 0) {
@@ -2613,55 +2613,6 @@ public class FacturaPdfService {
         }
 
         /*
-         * OBTENER ESTADO DE FACTURACION
-         */
-
-        private String nombreEstado(Long idEstado) {
-
-                if (FACTURA_PENDIENTE.equals(idEstado)) {
-
-                        return "PENDIENTE DE PAGO";
-                }
-
-                if (FACTURA_PAGADA.equals(idEstado)) {
-
-                        return "FACTURA PAGADA";
-                }
-
-                if (FACTURA_ANULADA.equals(idEstado)) {
-
-                        return "FACTURA ANULADA";
-                }
-
-                return "ESTADO: "
-                                + valorIdentificador(idEstado);
-        }
-
-        /*
-         * OBTENER COLOR DEL ESTADO
-         */
-
-        private Color colorEstado(Long idEstado) {
-
-                if (FACTURA_PAGADA.equals(idEstado)) {
-
-                        return SUCCESS;
-                }
-
-                if (FACTURA_ANULADA.equals(idEstado)) {
-
-                        return ACCENT;
-                }
-
-                if (FACTURA_PENDIENTE.equals(idEstado)) {
-
-                        return WARNING;
-                }
-
-                return MUTED;
-        }
-
-        /*
          * VALIDAR TEXTO
          */
 
@@ -2680,17 +2631,6 @@ public class FacturaPdfService {
                 return tieneTexto(valor)
                                 ? valor.trim()
                                 : "No disponible";
-        }
-
-        /*
-         * OBTENER IDENTIFICADOR SEGURO
-         */
-
-        private String valorIdentificador(Long valor) {
-
-                return valor == null
-                                ? "No disponible"
-                                : valor.toString();
         }
 
         /*

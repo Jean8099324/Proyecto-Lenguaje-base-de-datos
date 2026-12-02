@@ -296,11 +296,11 @@ public class ProformaService {
                 // CALCULAR TOTAL ACTUAL
                 BigDecimal totalActual = proforma.getDetalles()
                                 .stream()
-                                .filter(DetalleProforma::isActivo)
-                                .map(DetalleProforma::getSubtotal)
+                                .filter(detalleProforma -> detalleProforma.isActivo())
+                                .map(detalleProforma -> detalleProforma.getSubtotal())
                                 .reduce(
                                                 BigDecimal.ZERO,
-                                                BigDecimal::add);
+                                                (acumulado, valor) -> acumulado.add(valor));
 
                 // CALCULAR NUEVO TOTAL
                 BigDecimal nuevoTotal = totalActual.add(detalle.getSubtotal());
@@ -601,7 +601,7 @@ public class ProformaService {
                 // OBTENER DETALLES ACTIVOS
                 List<DetalleProforma> detallesActivos = proforma.getDetalles()
                                 .stream()
-                                .filter(DetalleProforma::isActivo)
+                                .filter(detalleProforma -> detalleProforma.isActivo())
                                 .toList();
 
                 // VALIDAR DETALLES ACTIVOS
@@ -723,11 +723,11 @@ public class ProformaService {
                         List<DetalleProforma> detalles) {
 
                 return detalles.stream()
-                                .filter(DetalleProforma::isActivo)
-                                .map(DetalleProforma::getSubtotal)
+                                .filter(detalleProforma -> detalleProforma.isActivo())
+                                .map(detalleProforma -> detalleProforma.getSubtotal())
                                 .reduce(
                                                 BigDecimal.ZERO,
-                                                BigDecimal::add);
+                                                (acumulado, valor) -> acumulado.add(valor));
         }
 
         /*

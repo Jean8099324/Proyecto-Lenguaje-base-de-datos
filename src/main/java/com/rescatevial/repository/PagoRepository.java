@@ -405,7 +405,7 @@ public class PagoRepository {
 
                 return listarPorFactura(idFactura)
                                 .stream()
-                                .filter(Pago::isActivo)
+                                .filter(pago -> pago.isActivo())
                                 .toList();
         }
 
@@ -421,10 +421,10 @@ public class PagoRepository {
 
                 return listarActivosPorFactura(idFactura)
                                 .stream()
-                                .map(Pago::getMontoAportado)
+                                .map(pago -> pago.getMontoAportado())
                                 .reduce(
                                                 BigDecimal.ZERO,
-                                                BigDecimal::add);
+                                                (acumulado, valor) -> acumulado.add(valor));
         }
 
         /*
@@ -608,7 +608,7 @@ public class PagoRepository {
 
                 return listarMetodosPago()
                                 .stream()
-                                .filter(MetodoPago::isDisponible)
+                                .filter(metodoPago -> metodoPago.isDisponible())
                                 .toList();
         }
 
