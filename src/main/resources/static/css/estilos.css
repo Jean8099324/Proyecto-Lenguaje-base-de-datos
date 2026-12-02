@@ -4641,6 +4641,16 @@ body.incident-modal-open {
     flex-wrap: wrap;
 }
 
+/* BUSCADOR DE REPUESTOS: MAS ANCHO PARA QUE SE LEA EL EJEMPLO */
+.repuestos-busqueda {
+    width: min(340px, 100%);
+    margin: 0;
+}
+
+.repuestos-busqueda .search-box {
+    width: 100%;
+}
+
 .repuestos-empty {
     text-align: center;
     padding: 32px !important;
@@ -12746,3 +12756,10 @@ body.cliente-inicio.incident-modal-open {
         margin-left: 0;
     }
 }
+/* Submenu de facturacion */
+.facturacion-menu > summary { cursor: pointer; list-style: none; }
+.facturacion-menu > summary::-webkit-details-marker { display: none; }
+.facturacion-menu .submenu-chevron { margin-left: auto; font-size: 12px; transition: transform .2s; }
+.facturacion-menu[open] .submenu-chevron { transform: rotate(180deg); }
+.facturacion-submenu { margin-left: 30px; }
+.facturacion-submenu .nav-link { min-height: 36px; }

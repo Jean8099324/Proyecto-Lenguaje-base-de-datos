@@ -1472,20 +1472,19 @@
 
                             </div>
 
-                            <div class="rv-documento-aviso rv-aviso-info">
+                            <div class="rv-documento-aviso rv-aviso-info" th:unless="${pdfDisponible}">
 
                                 <i class="bi bi-info-circle-fill"></i>
 
                                 <div>
 
-                                    <strong>Documentos digitales</strong>
+                                    <strong>Documento no disponible</strong>
 
                                     <p>
 
-                                        La descarga del PDF y el envío
-                                        por correo electrónico se
-                                        habilitarán cuando finalice
-                                        su integración con el sistema.
+                                        Esta factura todavía no tiene
+                                        el detalle de venta necesario
+                                        para generar su documento PDF.
 
                                     </p>
 
@@ -1494,6 +1493,18 @@
                             </div>
 
                             <div class="rv-documento-acciones">
+
+                                <!-- VER FACTURA: ABRE EL PDF EN EL VISOR (VENTANA APARTE) -->
+
+                                <a class="rv-documento-boton rv-boton-principal" th:if="${pdfDisponible}"
+                                    th:href="@{${urlFacturaPdf}}" target="_blank" rel="noopener"
+                                    th:attr="data-visor-factura=${factura.idFactura}">
+
+                                    <i class="bi bi-file-earmark-pdf"></i>
+
+                                    Ver factura
+
+                                </a>
 
                                 <a class="rv-documento-boton rv-boton-secundario"
                                     th:href="@{/cliente/inicio#mis-facturas}">
@@ -1587,6 +1598,8 @@
         </div>
 
     </div>
+
+    <script th:src="@{/js/visor-factura.js}"></script>
 
 </body>
 

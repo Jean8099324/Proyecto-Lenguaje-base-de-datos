@@ -1301,78 +1301,8 @@ public class ClienteInicioController {
         private List<LineaFacturaPdf> construirLineasFacturaPdf(
                         List<DetalleVenta> detalles) {
 
-                if (detalles == null || detalles.isEmpty()) {
-
-                        throw new IllegalStateException(
-                                        "La factura no contiene detalles registrados.");
-                }
-
-                List<LineaFacturaPdf> lineas = new ArrayList<>();
-
-                for (DetalleVenta detalle : detalles) {
-
-                        if (detalle == null) {
-
-                                throw new IllegalStateException(
-                                                "Existe un detalle de factura inválido.");
-                        }
-
-                        if (!detalle.isActivo()) {
-
-                                continue;
-                        }
-
-                        if (!detalle.isTipoValido()
-                                        || !detalle.isImporteValido()) {
-
-                                throw new IllegalStateException(
-                                                "Existe un concepto de facturación inválido.");
-                        }
-
-                        if (detalle.getDescripcion() == null
-                                        || detalle.getDescripcion().isBlank()) {
-
-                                throw new IllegalStateException(
-                                                "Existe un concepto sin descripción.");
-                        }
-
-                        String codigo;
-
-                        /*
-                         * IDENTIFICAR SERVICIO O REPUESTO
-                         */
-
-                        if (detalle.isServicio()) {
-
-                                codigo = "SER-"
-                                                + detalle.getIdServicioIncidente();
-
-                        } else if (detalle.isRepuesto()) {
-
-                                codigo = "REP-"
-                                                + detalle.getIdRepuesto();
-
-                        } else {
-
-                                throw new IllegalStateException(
-                                                "No fue posible identificar el concepto.");
-                        }
-
-                        lineas.add(
-                                        new LineaFacturaPdf(
-                                                        codigo,
-                                                        detalle.getDescripcion(),
-                                                        detalle.getCantidad(),
-                                                        detalle.getPrecioUnitario()));
-                }
-
-                if (lineas.isEmpty()) {
-
-                        throw new IllegalStateException(
-                                        "La factura no contiene detalles activos.");
-                }
-
-                return List.copyOf(lineas);
+                return FacturaPdfService.lineasDesdeDetallesVenta(
+                                detalles);
         }
 
         // ==================================================
@@ -1779,11 +1709,11 @@ public class ClienteInicioController {
 
                 Long activo = vehiculos.estadoActivo();
 
+                // EL AÑO ES UN CATALOGO INDEPENDIENTE: SE DEVUELVEN TODOS LOS AÑOS ACTIVOS
                 return vehiculos.anios()
                                 .stream()
-                                .filter(anio -> idModelo.equals(anio.getPadreId())
-                                                && activo.equals(
-                                                                anio.getEstadoId()))
+                                .filter(anio -> activo.equals(
+                                                anio.getEstadoId()))
                                 .toList();
         }
 

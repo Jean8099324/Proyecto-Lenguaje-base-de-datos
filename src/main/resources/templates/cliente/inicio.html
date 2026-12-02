@@ -710,6 +710,8 @@
                                 <tr>
 
                                     <th>NÚMERO</th>
+
+                                    <th>PLACA</th>
                                     <th>FECHA</th>
                                     <th>TIPO</th>
                                     <th>ESTADO</th>
@@ -724,6 +726,9 @@
                                 <tr th:each="i : ${incidentes}">
 
                                     <td th:text="${i.id}">
+                                    </td>
+
+                                    <td th:text="${i.placaVehiculo != null ? i.placaVehiculo : '—'}">
                                     </td>
 
                                     <td th:text="${i.fechaReporte}">
@@ -770,7 +775,7 @@
                                 <tr th:if="${incidentes == null
                                     or #lists.isEmpty(incidentes)}">
 
-                                    <td colspan="5">
+                                    <td colspan="6">
 
                                         Aún no has reportado incidentes.
 
@@ -1178,10 +1183,11 @@
 
                                         <div class="cliente-tabla-acciones">
 
-                                            <!-- VER FACTURA -->
+                                            <!-- VER FACTURA: ABRE EL PDF EN EL VISOR (VENTANA APARTE) -->
 
-                                            <a class="portal-secondary btn-detail" th:href="@{/cliente/facturas/{id}
-                                                   (id=${f.idFactura})}">
+                                            <a class="portal-secondary btn-detail" th:href="@{/cliente/facturas/{id}/pdf
+                                                   (id=${f.idFactura})}" target="_blank" rel="noopener"
+                                                th:attr="data-visor-factura=${f.idFactura}">
 
                                                 <i class="bi bi-eye"></i>
 
@@ -2026,6 +2032,8 @@
     <script th:src="@{/js/sidebar.js}"></script>
 
     <script th:src="@{/js/cliente-inicio.js}"></script>
+
+    <script th:src="@{/js/visor-factura.js}"></script>
 
 </body>
 

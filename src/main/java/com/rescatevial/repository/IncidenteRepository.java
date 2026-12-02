@@ -580,7 +580,7 @@ public class IncidenteRepository {
                                 "FIDE_OBTENER_ANIOS_SP",
                                 "ID_ANIO",
                                 "ANIO",
-                                "ID_MODELO",
+                                null, // EL AÑO YA NO PERTENECE A UN MODELO
                                 "ID_ESTADO");
         }
 

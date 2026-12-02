@@ -29,6 +29,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 
+import com.rescatevial.domain.DetalleVenta;
 import com.rescatevial.domain.Factura;
 
 /*
@@ -83,6 +84,11 @@ public class FacturaPdfService {
         private static final Color WARNING = new Color(151, 107, 0);
 
         private static final Color WHITE = Color.WHITE;
+        private static final Color TITULO = new Color(45, 45, 45);
+        private static final Color PANEL = new Color(245, 245, 245);
+        private static final Color CABECERA = new Color(225, 225, 225);
+        private static final Color TOTAL_FONDO = new Color(215, 215, 215);
+        private static final float ALTO_FILA_TOTAL = 22;
 
         /*
          * CONFIGURACION DEL DOCUMENTO A4
@@ -109,16 +115,14 @@ public class FacturaPdfService {
          */
 
         private static final float COLUMNA_CODIGO = MARGEN + 4;
-
-        private static final float COLUMNA_CANTIDAD = MARGEN + 103;
-
-        private static final float COLUMNA_DESCRIPCION = MARGEN + 115;
-
-        private static final float COLUMNA_PRECIO = DERECHA - 105;
-
-        private static final float COLUMNA_SUBTOTAL = DERECHA - 4;
-
-        private static final float ANCHO_DESCRIPCION = COLUMNA_PRECIO - COLUMNA_DESCRIPCION - 100;
+        private static final float COLUMNA_DESCRIPCION = MARGEN + 62;
+        private static final float COLUMNA_CANTIDAD = DERECHA - 225;
+        private static final float COLUMNA_UNIDAD = DERECHA - 212;
+        private static final float COLUMNA_PRECIO = DERECHA - 132;
+        private static final float COLUMNA_DESCUENTO = DERECHA - 74;
+        private static final float COLUMNA_TOTAL = DERECHA - 4;
+        private static final float ANCHO_DESCRIPCION = COLUMNA_CANTIDAD - COLUMNA_DESCRIPCION - 32;
+        private static final float ANCHO_PAGOS = (ANCHO_UTIL - 12) / 2;
 
         /*
          * ESTADOS DE FACTURACION
@@ -233,6 +237,88 @@ public class FacturaPdfService {
 
                         return cantidad.multiply(precioUnitario);
                 }
+        }
+
+        /*
+         * CONSTRUIR LINEAS DEL DOCUMENTO DESDE EL DETALLE DE VENTA
+         *
+         * UTILIZA LOS SERVICIOS Y REPUESTOS REGISTRADOS
+         * EN LA VENTA (NO LOS PRECIOS ACTUALES DEL CATALOGO).
+         * LO COMPARTEN EL PORTAL DEL CLIENTE Y LA ADMINISTRACION
+         * PARA QUE AMBOS VEAN EL MISMO DOCUMENTO.
+         */
+
+        public static List<LineaFacturaPdf> lineasDesdeDetallesVenta(
+                        List<DetalleVenta> detalles) {
+
+                if (detalles == null || detalles.isEmpty()) {
+
+                        throw new IllegalStateException(
+                                        "La factura no contiene detalles registrados.");
+                }
+
+                List<LineaFacturaPdf> lineas = new ArrayList<>();
+
+                for (DetalleVenta detalle : detalles) {
+
+                        if (detalle == null) {
+
+                                throw new IllegalStateException(
+                                                "Existe un detalle de factura inválido.");
+                        }
+
+                        if (!detalle.isActivo()) {
+
+                                continue;
+                        }
+
+                        if (!detalle.isTipoValido()
+                                        || !detalle.isImporteValido()) {
+
+                                throw new IllegalStateException(
+                                                "Existe un concepto de facturación inválido.");
+                        }
+
+                        if (detalle.getDescripcion() == null
+                                        || detalle.getDescripcion().isBlank()) {
+
+                                throw new IllegalStateException(
+                                                "Existe un concepto sin descripción.");
+                        }
+
+                        String codigo;
+
+                        if (detalle.isServicio()) {
+
+                                codigo = "SER-"
+                                                + detalle.getIdServicioIncidente();
+
+                        } else if (detalle.isRepuesto()) {
+
+                                codigo = "REP-"
+                                                + detalle.getIdRepuesto();
+
+                        } else {
+
+                                throw new IllegalStateException(
+                                                "No fue posible identificar el concepto.");
+                        }
+
+                        lineas.add(
+                                        new LineaFacturaPdf(
+                                                        codigo,
+                                                        detalle.getDescripcion(),
+                                                        detalle.getCantidad(),
+                                                        detalle.getPrecioUnitario()));
+                }
+
+                if (lineas.isEmpty()) {
+
+                        throw new IllegalStateException(
+                                        "La factura no contiene detalles activos.");
+                }
+
+                return List.copyOf(lineas);
         }
 
         /*
@@ -559,7 +645,9 @@ public class FacturaPdfService {
 
                                         float alturaResumen = calcularAlturaResumen(
                                                         normal,
-                                                        datos);
+                                                        factura,
+                                                        datos,
+                                                        detalles);
 
                                         if (y - alturaResumen >= LIMITE_INFERIOR) {
 
@@ -567,6 +655,7 @@ public class FacturaPdfService {
                                                                 contenido,
                                                                 factura,
                                                                 datos,
+                                                                detalles,
                                                                 normal,
                                                                 negrita,
                                                                 y - 12);
@@ -582,6 +671,11 @@ public class FacturaPdfService {
 
         /*
          * DIBUJAR ENCABEZADO PRINCIPAL
+         *
+         * ESTILO SOBRIO EN ESCALA DE GRISES:
+         * MARCA A LA IZQUIERDA, TITULO Y DATOS DEL
+         * COMPROBANTE A LA DERECHA, Y PANELES GRISES
+         * PARA EL EMISOR Y EL RECEPTOR.
          */
 
         private float dibujarEncabezado(
@@ -613,23 +707,23 @@ public class FacturaPdfService {
                         contenido.drawImage(
                                         logo,
                                         MARGEN,
-                                        superior - 42,
-                                        42,
-                                        42);
+                                        superior - 40,
+                                        40,
+                                        40);
                 }
 
                 float posicionMarca = logo == null
                                 ? MARGEN
-                                : MARGEN + 50;
+                                : MARGEN + 48;
 
                 escribirTexto(
                                 contenido,
                                 negrita,
-                                15,
+                                14,
                                 posicionMarca,
-                                superior - 15,
+                                superior - 16,
                                 "Rescate Vial CR",
-                                PRIMARY);
+                                TITULO);
 
                 escribirTexto(
                                 contenido,
@@ -641,98 +735,17 @@ public class FacturaPdfService {
                                 MUTED);
 
                 /*
-                 * INFORMACION DEL EMISOR
+                 * TITULO Y DATOS DEL COMPROBANTE
                  */
 
-                float yEmpresa = superior - 8;
-
-                yEmpresa = escribirBloqueDerecha(
+                escribirDerecha(
                                 contenido,
                                 negrita,
-                                9,
-                                yEmpresa,
-                                nombreEmpresa,
-                                265);
-
-                yEmpresa = escribirBloqueDerecha(
-                                contenido,
-                                normal,
-                                7.5f,
-                                yEmpresa,
-                                actividadEmpresa,
-                                265);
-
-                if (tieneTexto(identificacionEmpresa)) {
-
-                        yEmpresa = escribirBloqueDerecha(
-                                        contenido,
-                                        normal,
-                                        7.5f,
-                                        yEmpresa,
-                                        "Identificación: "
-                                                        + identificacionEmpresa,
-                                        265);
-                }
-
-                if (tieneTexto(direccionEmpresa)) {
-
-                        yEmpresa = escribirBloqueDerecha(
-                                        contenido,
-                                        normal,
-                                        7.5f,
-                                        yEmpresa,
-                                        direccionEmpresa,
-                                        265);
-                }
-
-                if (tieneTexto(correoEmpresa)) {
-
-                        yEmpresa = escribirBloqueDerecha(
-                                        contenido,
-                                        normal,
-                                        7.5f,
-                                        yEmpresa,
-                                        correoEmpresa,
-                                        265);
-                }
-
-                if (tieneTexto(telefonoEmpresa)) {
-
-                        yEmpresa = escribirBloqueDerecha(
-                                        contenido,
-                                        normal,
-                                        7.5f,
-                                        yEmpresa,
-                                        "Tel.: " + telefonoEmpresa,
-                                        265);
-                }
-
-                float y = Math.min(
-                                superior - 55,
-                                yEmpresa - 4);
-
-                /*
-                 * TITULO DEL DOCUMENTO
-                 */
-
-                y = dibujarBarra(
-                                contenido,
-                                negrita,
-                                y,
-                                "Factura",
-                                PRIMARY,
                                 20,
-                                11);
-
-                /*
-                 * DATOS DEL COMPROBANTE
-                 */
-
-                y = dibujarSubtitulo(
-                                contenido,
-                                negrita,
-                                y - 2,
-                                "Datos del comprobante");
+                                DERECHA,
+                                superior - 16,
+                                "FACTURA",
+                                TITULO);
 
                 String fecha = factura.getFechaFactura() == null
                                 ? "No registrada"
@@ -740,107 +753,196 @@ public class FacturaPdfService {
                                                 DateTimeFormatter.ofPattern(
                                                                 "dd/MM/yyyy"));
 
-                y = dibujarDosDatos(
+                float yDato = superior - 31;
+
+                yDato = escribirDatoDerecha(
                                 contenido,
                                 normal,
                                 negrita,
-                                y,
+                                yDato,
                                 "Consecutivo:",
                                 consecutivo,
-                                "Fecha de emisión:",
+                                TEXT);
+
+                yDato = escribirDatoDerecha(
+                                contenido,
+                                normal,
+                                negrita,
+                                yDato,
+                                "Fecha:",
                                 unirDatos(
                                                 fecha,
-                                                factura.getHoraFactura()));
+                                                factura.getHoraFactura()),
+                                TEXT);
 
-                y = dibujarDosDatos(
+                yDato = escribirDatoDerecha(
                                 contenido,
                                 normal,
                                 negrita,
-                                y,
-                                "Condición de venta:",
-                                datos == null
-                                                ? "No registrada"
-                                                : valorTexto(datos.condicionVenta()),
+                                yDato,
                                 "Moneda:",
-                                "CRC - Colones");
+                                "CRC",
+                                TEXT);
 
-                y = dibujarDosDatos(
+                if (datos != null
+                                && tieneTexto(datos.condicionVenta())) {
+
+                        yDato = escribirDatoDerecha(
+                                        contenido,
+                                        normal,
+                                        negrita,
+                                        yDato,
+                                        "Condición:",
+                                        datos.condicionVenta().trim(),
+                                        TEXT);
+                }
+
+                yDato = escribirDatoDerecha(
                                 contenido,
                                 normal,
                                 negrita,
-                                y,
+                                yDato,
                                 "Estado:",
                                 nombreEstado(factura.getIdEstado()),
-                                "Venta:",
-                                valorIdentificador(factura.getIdVenta()));
+                                colorEstado(factura.getIdEstado()));
+
+                float y = Math.min(
+                                superior - 48,
+                                yDato) - 4;
+
+                linea(
+                                contenido,
+                                MARGEN,
+                                y,
+                                DERECHA,
+                                y,
+                                BORDER,
+                                0.6f);
+
+                y -= 10;
 
                 /*
-                 * DATOS DEL RECEPTOR
+                 * PANEL DEL EMISOR
                  */
 
-                y = dibujarSubtitulo(
-                                contenido,
-                                negrita,
-                                y - 4,
-                                "Datos del receptor");
+                List<String> emisor = new ArrayList<>();
 
-                y = dibujarDosDatos(
+                if (tieneTexto(actividadEmpresa)) {
+
+                        emisor.add(actividadEmpresa.trim());
+                }
+
+                if (tieneTexto(identificacionEmpresa)) {
+
+                        emisor.add("Identificación: "
+                                        + identificacionEmpresa.trim());
+                }
+
+                String contactoEmpresa = unirConSeparador(
+                                tieneTexto(telefonoEmpresa)
+                                                ? "Tel: " + telefonoEmpresa.trim()
+                                                : null,
+                                correoEmpresa);
+
+                if (tieneTexto(contactoEmpresa)) {
+
+                        emisor.add(contactoEmpresa);
+                }
+
+                if (tieneTexto(direccionEmpresa)) {
+
+                        emisor.add(direccionEmpresa.trim());
+                }
+
+                y = dibujarPanel(
                                 contenido,
                                 normal,
                                 negrita,
                                 y,
-                                "Nombre:",
-                                datos == null
-                                                ? "No disponible"
-                                                : valorTexto(datos.nombreCliente()),
-                                "Identificación:",
-                                datos == null
-                                                ? "No disponible"
-                                                : valorTexto(
-                                                                datos.identificacionCliente()));
+                                "Emisor",
+                                nombreEmpresa,
+                                emisor);
+
+                y -= 8;
+
+                /*
+                 * PANEL DEL RECEPTOR
+                 *
+                 * LOS DATOS NO DISPONIBLES SE OMITEN
+                 * EN LUGAR DE MOSTRAR "NO DISPONIBLE".
+                 */
+
+                List<String> receptor = new ArrayList<>();
+
+                String nombreCliente = datos == null
+                                ? null
+                                : datos.nombreCliente();
 
                 if (datos != null) {
 
-                        y = dibujarDosDatos(
-                                        contenido,
-                                        normal,
-                                        negrita,
-                                        y,
-                                        "Correo:",
-                                        valorTexto(datos.correoCliente()),
-                                        "Teléfono:",
-                                        valorTexto(datos.telefonoCliente()));
+                        if (tieneTexto(datos.identificacionCliente())) {
+
+                                receptor.add("Identificación: "
+                                                + datos.identificacionCliente().trim());
+                        }
+
+                        String contactoCliente = unirConSeparador(
+                                        datos.correoCliente(),
+                                        tieneTexto(datos.telefonoCliente())
+                                                        ? "Tel: " + datos.telefonoCliente().trim()
+                                                        : null);
+
+                        if (tieneTexto(contactoCliente)) {
+
+                                receptor.add(contactoCliente);
+                        }
 
                         if (tieneTexto(datos.direccionCliente())) {
 
-                                y = escribirLineaCompacta(
-                                                contenido,
-                                                normal,
-                                                y,
-                                                "Dirección: "
-                                                                + datos.direccionCliente());
+                                receptor.add("Dirección: "
+                                                + datos.direccionCliente().trim());
                         }
 
-                        y = dibujarDosDatos(
-                                        contenido,
-                                        normal,
-                                        negrita,
-                                        y,
-                                        "Vehículo:",
-                                        valorTexto(datos.vehiculo()),
-                                        "Placa:",
-                                        valorTexto(datos.placa()));
+                        String vehiculo = unirConSeparador(
+                                        tieneTexto(datos.vehiculo())
+                                                        ? "Vehículo: " + datos.vehiculo().trim()
+                                                        : null,
+                                        tieneTexto(datos.placa())
+                                                        ? "Placa: " + datos.placa().trim()
+                                                        : null);
 
-                        y = dibujarDosDatos(
-                                        contenido,
-                                        normal,
-                                        negrita,
-                                        y,
-                                        "Incidente:",
-                                        valorIdentificador(datos.idIncidente()),
-                                        "Proforma:",
-                                        valorIdentificador(datos.idProforma()));
+                        if (tieneTexto(vehiculo)) {
+
+                                receptor.add(vehiculo);
+                        }
+
+                        String referencias = unirConSeparador(
+                                        datos.idIncidente() == null
+                                                        ? null
+                                                        : "Incidente: " + datos.idIncidente(),
+                                        datos.idProforma() == null
+                                                        ? null
+                                                        : "Proforma: " + datos.idProforma(),
+                                        factura.getIdVenta() == null
+                                                        ? null
+                                                        : "Venta: " + factura.getIdVenta());
+
+                        if (tieneTexto(referencias)) {
+
+                                receptor.add(referencias);
+                        }
                 }
+
+                y = dibujarPanel(
+                                contenido,
+                                normal,
+                                negrita,
+                                y,
+                                "Receptor",
+                                tieneTexto(nombreCliente)
+                                                ? nombreCliente.trim()
+                                                : "Cliente no disponible",
+                                receptor);
 
                 /*
                  * EVITAR QUE DATOS EXCEPCIONALMENTE LARGOS
@@ -853,7 +955,157 @@ public class FacturaPdfService {
                                         "Los datos del encabezado exceden el espacio disponible.");
                 }
 
-                return y - 6;
+                return y - 12;
+        }
+
+        /*
+         * ESCRIBIR UN DATO DEL COMPROBANTE ALINEADO A LA DERECHA
+         *
+         * LA ETIQUETA VA EN NEGRITA Y EL VALOR EN TEXTO NORMAL.
+         */
+
+        private float escribirDatoDerecha(
+
+                        PDPageContentStream contenido,
+
+                        PDType1Font normal,
+
+                        PDType1Font negrita,
+
+                        float y,
+
+                        String etiqueta,
+
+                        String valor,
+
+                        Color colorValor
+
+        ) throws IOException {
+
+                float anchoValor = medirTexto(
+                                normal,
+                                7.5f,
+                                valor);
+
+                escribirDerecha(
+                                contenido,
+                                normal,
+                                7.5f,
+                                DERECHA,
+                                y,
+                                valor,
+                                colorValor);
+
+                escribirDerecha(
+                                contenido,
+                                negrita,
+                                7.5f,
+                                DERECHA - anchoValor - 3,
+                                y,
+                                etiqueta,
+                                TEXT);
+
+                return y - 10;
+        }
+
+        /*
+         * DIBUJAR PANEL GRIS CON TITULO, NOMBRE Y RENGLONES
+         */
+
+        private float dibujarPanel(
+
+                        PDPageContentStream contenido,
+
+                        PDType1Font normal,
+
+                        PDType1Font negrita,
+
+                        float y,
+
+                        String titulo,
+
+                        String nombre,
+
+                        List<String> lineas
+
+        ) throws IOException {
+
+                float anchoTexto = ANCHO_UTIL - 24;
+
+                List<String> nombreLineas = dividirTexto(
+                                negrita,
+                                8.5f,
+                                nombre,
+                                anchoTexto);
+
+                List<String> renglones = new ArrayList<>();
+
+                for (String linea : lineas) {
+
+                        renglones.addAll(
+                                        dividirTexto(
+                                                        normal,
+                                                        7.5f,
+                                                        linea,
+                                                        anchoTexto));
+                }
+
+                float alto = 10
+                                + 12
+                                + nombreLineas.size() * 11
+                                + renglones.size() * 10
+                                + 4;
+
+                rectangulo(
+                                contenido,
+                                MARGEN,
+                                y - alto,
+                                ANCHO_UTIL,
+                                alto,
+                                PANEL);
+
+                float textoY = y - 17;
+
+                escribirTexto(
+                                contenido,
+                                negrita,
+                                8,
+                                MARGEN + 12,
+                                textoY,
+                                titulo,
+                                TITULO);
+
+                textoY -= 12;
+
+                for (String linea : nombreLineas) {
+
+                        escribirTexto(
+                                        contenido,
+                                        negrita,
+                                        8.5f,
+                                        MARGEN + 12,
+                                        textoY,
+                                        linea,
+                                        TEXT);
+
+                        textoY -= 11;
+                }
+
+                for (String linea : renglones) {
+
+                        escribirTexto(
+                                        contenido,
+                                        normal,
+                                        7.5f,
+                                        MARGEN + 12,
+                                        textoY,
+                                        linea,
+                                        TEXT);
+
+                        textoY -= 10;
+                }
+
+                return y - alto;
         }
 
         /*
@@ -881,37 +1133,37 @@ public class FacturaPdfService {
                         contenido.drawImage(
                                         logo,
                                         MARGEN,
-                                        y - 30,
-                                        30,
-                                        30);
+                                        y - 28,
+                                        28,
+                                        28);
                 }
 
                 escribirTexto(
                                 contenido,
                                 negrita,
-                                12,
+                                11,
                                 logo == null
                                                 ? MARGEN
-                                                : MARGEN + 38,
+                                                : MARGEN + 36,
                                 y - 12,
-                                nombreEmpresa,
-                                PRIMARY);
+                                "Rescate Vial CR",
+                                TITULO);
+
+                escribirDerecha(
+                                contenido,
+                                negrita,
+                                10,
+                                DERECHA,
+                                y - 12,
+                                "FACTURA N.º " + consecutivo,
+                                TITULO);
 
                 escribirDerecha(
                                 contenido,
                                 normal,
-                                9,
+                                7.5f,
                                 DERECHA,
-                                y - 12,
-                                "Factura N.º " + consecutivo,
-                                TEXT);
-
-                escribirDerecha(
-                                contenido,
-                                normal,
-                                8,
-                                DERECHA,
-                                y - 25,
+                                y - 24,
                                 "Continuación del comprobante",
                                 MUTED);
 
@@ -924,7 +1176,7 @@ public class FacturaPdfService {
                                 BORDER,
                                 0.6f);
 
-                return y - 44;
+                return y - 46;
         }
 
         /*
@@ -941,47 +1193,31 @@ public class FacturaPdfService {
 
         ) throws IOException {
 
-                y = dibujarBarra(
-                                contenido,
-                                negrita,
-                                y,
-                                "Detalle del comprobante",
-                                PRIMARY_LIGHT,
-                                17,
-                                9);
+                float alto = 18;
 
                 rectangulo(
                                 contenido,
                                 MARGEN,
-                                y - 16,
+                                y - alto,
                                 ANCHO_UTIL,
-                                16,
-                                BACKGROUND);
+                                alto,
+                                CABECERA);
 
-                float textoY = y - 11;
+                float textoY = y - 12;
 
                 escribirTexto(
                                 contenido,
                                 negrita,
-                                8,
+                                7.5f,
                                 COLUMNA_CODIGO,
                                 textoY,
                                 "Código",
                                 TEXT);
 
-                escribirDerecha(
-                                contenido,
-                                negrita,
-                                8,
-                                COLUMNA_CANTIDAD,
-                                textoY,
-                                "Cantidad",
-                                TEXT);
-
                 escribirTexto(
                                 contenido,
                                 negrita,
-                                8,
+                                7.5f,
                                 COLUMNA_DESCRIPCION,
                                 textoY,
                                 "Descripción",
@@ -990,31 +1226,49 @@ public class FacturaPdfService {
                 escribirDerecha(
                                 contenido,
                                 negrita,
-                                8,
-                                COLUMNA_PRECIO,
+                                7.5f,
+                                COLUMNA_CANTIDAD,
                                 textoY,
-                                "Precio unitario",
+                                "Cant",
+                                TEXT);
+
+                escribirTexto(
+                                contenido,
+                                negrita,
+                                7.5f,
+                                COLUMNA_UNIDAD,
+                                textoY,
+                                "UM",
                                 TEXT);
 
                 escribirDerecha(
                                 contenido,
                                 negrita,
-                                8,
-                                COLUMNA_SUBTOTAL,
+                                7.5f,
+                                COLUMNA_PRECIO,
                                 textoY,
-                                "Subtotal",
+                                "Precio",
                                 TEXT);
 
-                linea(
+                escribirDerecha(
                                 contenido,
-                                MARGEN,
-                                y - 16,
-                                DERECHA,
-                                y - 16,
-                                BORDER,
-                                0.5f);
+                                negrita,
+                                7.5f,
+                                COLUMNA_DESCUENTO,
+                                textoY,
+                                "Desc",
+                                TEXT);
 
-                return y - 16;
+                escribirDerecha(
+                                contenido,
+                                negrita,
+                                7.5f,
+                                COLUMNA_TOTAL,
+                                textoY,
+                                "Total",
+                                TEXT);
+
+                return y - alto;
         }
 
         /*
@@ -1038,9 +1292,9 @@ public class FacturaPdfService {
         ) throws IOException {
 
                 float altura = descripcion.size()
-                                * INTERLINEADO + 6;
+                                * INTERLINEADO + 8;
 
-                float textoY = y - 10;
+                float textoY = y - 12;
 
                 if (mostrarImportes) {
 
@@ -1054,22 +1308,31 @@ public class FacturaPdfService {
                                                         normal,
                                                         7.5f,
                                                         valorTexto(detalle.codigo()),
-                                                        52),
+                                                        COLUMNA_DESCRIPCION - COLUMNA_CODIGO - 6),
                                         TEXT);
 
                         escribirDerecha(
                                         contenido,
                                         normal,
-                                        8,
+                                        TAMANO_TEXTO,
                                         COLUMNA_CANTIDAD,
                                         textoY,
                                         formatoCantidad(detalle.cantidad()),
                                         TEXT);
 
+                        escribirTexto(
+                                        contenido,
+                                        normal,
+                                        TAMANO_TEXTO,
+                                        COLUMNA_UNIDAD,
+                                        textoY,
+                                        unidadMedida(detalle),
+                                        TEXT);
+
                         escribirDerecha(
                                         contenido,
                                         normal,
-                                        8,
+                                        TAMANO_TEXTO,
                                         COLUMNA_PRECIO,
                                         textoY,
                                         formatoNumero(
@@ -1079,8 +1342,17 @@ public class FacturaPdfService {
                         escribirDerecha(
                                         contenido,
                                         normal,
-                                        8,
-                                        COLUMNA_SUBTOTAL,
+                                        TAMANO_TEXTO,
+                                        COLUMNA_DESCUENTO,
+                                        textoY,
+                                        formatoNumero(BigDecimal.ZERO),
+                                        TEXT);
+
+                        escribirDerecha(
+                                        contenido,
+                                        normal,
+                                        TAMANO_TEXTO,
+                                        COLUMNA_TOTAL,
                                         textoY,
                                         formatoNumero(detalle.subtotal()),
                                         TEXT);
@@ -1105,9 +1377,199 @@ public class FacturaPdfService {
                                 DERECHA,
                                 y - altura,
                                 BORDER,
-                                0.4f);
+                                0.5f);
 
                 return y - altura;
+        }
+
+        /*
+         * UNIDAD DE MEDIDA DE CADA LINEA
+         *
+         * SP = SERVICIO PROFESIONAL (GRUA, MANO DE OBRA)
+         * UNID = UNIDAD (REPUESTOS)
+         */
+
+        private String unidadMedida(LineaFacturaPdf detalle) {
+
+                return esRepuesto(detalle)
+                                ? "Unid"
+                                : "Sp";
+        }
+
+        /*
+         * IDENTIFICAR SI LA LINEA ES UN REPUESTO (MERCANCIA)
+         */
+
+        private static boolean esRepuesto(LineaFacturaPdf detalle) {
+
+                return detalle.codigo() != null
+                                && detalle.codigo().trim().toUpperCase(Locale.ROOT).startsWith("REP");
+        }
+
+        /*
+         * FILAS DEL CUADRO DE TOTALES
+         *
+         * TIPO 0 = NORMAL, 1 = TOTAL DEL COMPROBANTE,
+         * 2 = TOTAL PAGADO, 3 = SALDO PENDIENTE.
+         */
+
+        private record FilaTotal(String etiqueta, BigDecimal monto, int tipo) {
+        }
+
+        private List<FilaTotal> filasTotales(
+
+                        Factura factura,
+
+                        DatosFacturaPdf datos,
+
+                        List<LineaFacturaPdf> detalles
+
+        ) {
+
+                List<FilaTotal> filas = new ArrayList<>();
+
+                if (!detalles.isEmpty()) {
+
+                        BigDecimal servicios = BigDecimal.ZERO;
+
+                        BigDecimal mercancias = BigDecimal.ZERO;
+
+                        for (LineaFacturaPdf detalle : detalles) {
+
+                                if (esRepuesto(detalle)) {
+
+                                        mercancias = mercancias.add(detalle.subtotal());
+
+                                } else {
+
+                                        servicios = servicios.add(detalle.subtotal());
+                                }
+                        }
+
+                        filas.add(new FilaTotal("Servicios", servicios, 0));
+
+                        filas.add(new FilaTotal("Mercancías (repuestos)", mercancias, 0));
+                }
+
+                filas.add(new FilaTotal("Subtotal", factura.getSubtotal(), 0));
+
+                filas.add(new FilaTotal("Descuentos", factura.getTotalDeducciones(), 0));
+
+                filas.add(new FilaTotal("Impuestos (IVA)", factura.getTotalImpuestos(), 0));
+
+                filas.add(new FilaTotal("TOTAL COMPROBANTE", factura.getTotalFactura(), 1));
+
+                if (datos != null
+                                && datos.totalPagado() != null) {
+
+                        filas.add(new FilaTotal("Total pagado", datos.totalPagado(), 2));
+
+                        if (!FACTURA_ANULADA.equals(
+                                        factura.getIdEstado())) {
+
+                                filas.add(new FilaTotal(
+                                                "Saldo pendiente",
+                                                factura.getTotalFactura()
+                                                                .subtract(datos.totalPagado()),
+                                                3));
+                        }
+                }
+
+                return filas;
+        }
+
+        /*
+         * RENGLONES DEL PANEL DE PAGOS
+         * (PAGOS, MONTO EN LETRAS Y OBSERVACIONES)
+         */
+
+        private record Renglon(String texto, boolean negrita, float espacio) {
+        }
+
+        private List<Renglon> renglonesPagos(
+
+                        PDType1Font normal,
+
+                        Factura factura,
+
+                        DatosFacturaPdf datos
+
+        ) throws IOException {
+
+                float ancho = ANCHO_PAGOS - 24;
+
+                List<Renglon> renglones = new ArrayList<>();
+
+                String pagos;
+
+                if (datos == null
+                                || datos.totalPagado() == null) {
+
+                        pagos = "Información de pagos no disponible.";
+
+                } else if (datos.totalPagado().signum() == 0) {
+
+                        pagos = "No se registran pagos para esta factura.";
+
+                } else {
+
+                        pagos = (tieneTexto(datos.medioPago())
+                                        ? datos.medioPago().trim()
+                                        : "Pagos registrados")
+                                        + " — "
+                                        + formatoNumero(datos.totalPagado());
+                }
+
+                renglones.add(new Renglon("Pagos", true, 0));
+
+                for (String linea : dividirTexto(normal, 7.5f, pagos, ancho)) {
+
+                        renglones.add(new Renglon(linea, false, 0));
+                }
+
+                renglones.add(new Renglon("Total en letras", true, 6));
+
+                for (String linea : dividirTexto(
+                                normal,
+                                7.5f,
+                                montoEnLetras(factura.getTotalFactura()),
+                                ancho)) {
+
+                        renglones.add(new Renglon(linea, false, 0));
+                }
+
+                if (datos != null
+                                && tieneTexto(datos.observaciones())) {
+
+                        renglones.add(new Renglon("Observaciones", true, 6));
+
+                        for (String linea : dividirTexto(
+                                        normal,
+                                        7.5f,
+                                        datos.observaciones(),
+                                        ancho)) {
+
+                                renglones.add(new Renglon(linea, false, 0));
+                        }
+                }
+
+                return renglones;
+        }
+
+        /*
+         * ALTURA DEL PANEL DE PAGOS
+         */
+
+        private float alturaPanelPagos(List<Renglon> renglones) {
+
+                float alto = 16;
+
+                for (Renglon renglon : renglones) {
+
+                        alto += 11 + renglon.espacio();
+                }
+
+                return alto;
         }
 
         /*
@@ -1118,34 +1580,26 @@ public class FacturaPdfService {
 
                         PDType1Font normal,
 
-                        DatosFacturaPdf datos
+                        Factura factura,
+
+                        DatosFacturaPdf datos,
+
+                        List<LineaFacturaPdf> detalles
 
         ) throws IOException {
 
-                int cantidadLineas = 0;
-
-                if (datos != null) {
-
-                        if (tieneTexto(datos.observaciones())) {
-
-                                cantidadLineas += dividirTexto(
+                float izquierda = alturaPanelPagos(
+                                renglonesPagos(
                                                 normal,
-                                                8,
-                                                datos.observaciones(),
-                                                ANCHO_UTIL).size();
-                        }
+                                                factura,
+                                                datos));
 
-                        if (tieneTexto(datos.medioPago())) {
+                float derecha = filasTotales(
+                                factura,
+                                datos,
+                                detalles).size() * ALTO_FILA_TOTAL;
 
-                                cantidadLineas += dividirTexto(
-                                                normal,
-                                                8,
-                                                datos.medioPago(),
-                                                ANCHO_UTIL).size();
-                        }
-                }
-
-                float altura = 220 + cantidadLineas * 11;
+                float altura = Math.max(izquierda, derecha) + 12;
 
                 /*
                  * EVITAR CICLOS INFINITOS SI LAS
@@ -1166,6 +1620,9 @@ public class FacturaPdfService {
 
         /*
          * DIBUJAR RESUMEN DEL COMPROBANTE
+         *
+         * IZQUIERDA: PAGOS, MONTO EN LETRAS Y OBSERVACIONES.
+         * DERECHA: CUADRO DE TOTALES CON EL TOTAL RESALTADO.
          */
 
         private void dibujarResumen(
@@ -1176,6 +1633,8 @@ public class FacturaPdfService {
 
                         DatosFacturaPdf datos,
 
+                        List<LineaFacturaPdf> detalles,
+
                         PDType1Font normal,
 
                         PDType1Font negrita,
@@ -1184,466 +1643,305 @@ public class FacturaPdfService {
 
         ) throws IOException {
 
-                y = dibujarBarra(
-                                contenido,
-                                negrita,
-                                y,
-                                "Resumen del comprobante",
-                                PRIMARY_LIGHT,
-                                17,
-                                9);
-
-                float izquierdaTotales = MARGEN + ANCHO_UTIL * 0.48f;
-
-                y -= 13;
-
                 /*
-                 * INFORMACION GENERAL
+                 * PANEL DE PAGOS
                  */
 
-                escribirTexto(
-                                contenido,
-                                negrita,
-                                8,
-                                MARGEN + 4,
-                                y,
-                                "Moneda:",
-                                TEXT);
-
-                escribirTexto(
-                                contenido,
+                List<Renglon> renglones = renglonesPagos(
                                 normal,
-                                8,
-                                MARGEN + 65,
-                                y,
-                                "CRC - Colones",
-                                TEXT);
+                                factura,
+                                datos);
 
-                escribirTexto(
+                float altoPagos = alturaPanelPagos(renglones);
+
+                rectangulo(
                                 contenido,
-                                negrita,
-                                8,
-                                MARGEN + 4,
-                                y - 13,
-                                "Estado:",
-                                TEXT);
+                                MARGEN,
+                                y - altoPagos,
+                                ANCHO_PAGOS,
+                                altoPagos,
+                                PANEL);
 
-                escribirTexto(
-                                contenido,
-                                negrita,
-                                8,
-                                MARGEN + 65,
-                                y - 13,
-                                nombreEstado(factura.getIdEstado()),
-                                colorEstado(factura.getIdEstado()));
+                float textoY = y - 17;
 
-                /*
-                 * SUBTOTAL
-                 */
+                for (Renglon renglon : renglones) {
 
-                dibujarImporte(
-                                contenido,
-                                normal,
-                                izquierdaTotales,
-                                y,
-                                "Subtotal:",
-                                factura.getSubtotal(),
-                                TEXT);
-
-                y -= 13;
-
-                /*
-                 * DEDUCCIONES
-                 */
-
-                dibujarImporte(
-                                contenido,
-                                normal,
-                                izquierdaTotales,
-                                y,
-                                "Deducciones:",
-                                factura.getTotalDeducciones(),
-                                TEXT);
-
-                y -= 13;
-
-                /*
-                 * IMPUESTOS
-                 */
-
-                dibujarImporte(
-                                contenido,
-                                normal,
-                                izquierdaTotales,
-                                y,
-                                "Impuestos:",
-                                factura.getTotalImpuestos(),
-                                TEXT);
-
-                y -= 7;
-
-                linea(
-                                contenido,
-                                izquierdaTotales,
-                                y,
-                                DERECHA,
-                                y,
-                                PRIMARY,
-                                0.7f);
-
-                y -= 14;
-
-                /*
-                 * TOTAL FACTURADO
-                 */
-
-                dibujarImporte(
-                                contenido,
-                                negrita,
-                                izquierdaTotales,
-                                y,
-                                "TOTAL EN CRC:",
-                                factura.getTotalFactura(),
-                                PRIMARY);
-
-                y -= 15;
-
-                /*
-                 * INFORMACION DE PAGOS
-                 */
-
-                if (datos != null
-                                && datos.totalPagado() != null) {
-
-                        BigDecimal totalPagado = datos.totalPagado();
-
-                        dibujarImporte(
-                                        contenido,
-                                        normal,
-                                        izquierdaTotales,
-                                        y,
-                                        "Total pagado:",
-                                        totalPagado,
-                                        SUCCESS);
-
-                        y -= 15;
-
-                        if (!FACTURA_ANULADA.equals(
-                                        factura.getIdEstado())) {
-
-                                BigDecimal saldo = factura.getTotalFactura()
-                                                .subtract(totalPagado);
-
-                                dibujarImporte(
-                                                contenido,
-                                                negrita,
-                                                izquierdaTotales,
-                                                y,
-                                                "SALDO PENDIENTE:",
-                                                saldo,
-                                                PRIMARY);
-
-                                y -= 15;
-                        }
-
-                } else {
+                        textoY -= renglon.espacio();
 
                         escribirTexto(
                                         contenido,
-                                        normal,
-                                        8,
-                                        izquierdaTotales,
-                                        y,
-                                        "Información de pagos no disponible.",
-                                        MUTED);
+                                        renglon.negrita()
+                                                        ? negrita
+                                                        : normal,
+                                        renglon.negrita()
+                                                        ? 8
+                                                        : 7.5f,
+                                        MARGEN + 12,
+                                        textoY,
+                                        renglon.texto(),
+                                        renglon.negrita()
+                                                        ? TITULO
+                                                        : TEXT);
 
-                        y -= 15;
+                        textoY -= 11;
                 }
 
                 /*
-                 * OBSERVACIONES
+                 * CUADRO DE TOTALES
                  */
 
-                if (datos != null
-                                && tieneTexto(datos.observaciones())) {
+                float xTotales = DERECHA - ANCHO_PAGOS;
 
-                        y = dibujarSubtitulo(
-                                        contenido,
-                                        negrita,
-                                        y - 3,
-                                        "Observaciones");
+                List<FilaTotal> filas = filasTotales(
+                                factura,
+                                datos,
+                                detalles);
 
-                        y = escribirLineaCompacta(
+                float yFila = y;
+
+                for (int i = 0; i < filas.size(); i++) {
+
+                        FilaTotal fila = filas.get(i);
+
+                        boolean total = fila.tipo() == 1;
+
+                        boolean resaltada = total || fila.tipo() == 3;
+
+                        rectangulo(
                                         contenido,
-                                        normal,
-                                        y,
-                                        datos.observaciones());
+                                        xTotales,
+                                        yFila - ALTO_FILA_TOTAL,
+                                        ANCHO_PAGOS,
+                                        ALTO_FILA_TOTAL,
+                                        total
+                                                        ? TOTAL_FONDO
+                                                        : PANEL);
+
+                        PDType1Font fuente = resaltada
+                                        ? negrita
+                                        : normal;
+
+                        float tamano = total
+                                        ? 9
+                                        : 8;
+
+                        Color color = fila.tipo() == 2
+                                        ? SUCCESS
+                                        : TEXT;
+
+                        float filaTextoY = yFila - ALTO_FILA_TOTAL / 2 - tamano / 3;
+
+                        escribirTexto(
+                                        contenido,
+                                        fuente,
+                                        tamano,
+                                        xTotales + 10,
+                                        filaTextoY,
+                                        fila.etiqueta(),
+                                        color);
+
+                        escribirDerecha(
+                                        contenido,
+                                        fuente,
+                                        tamano,
+                                        DERECHA - 10,
+                                        filaTextoY,
+                                        formatoNumero(fila.monto()),
+                                        color);
+
+                        /*
+                         * SEPARADOR ENTRE FILAS
+                         */
+
+                        if (i < filas.size() - 1
+                                        && !total
+                                        && filas.get(i + 1).tipo() != 1) {
+
+                                linea(
+                                                contenido,
+                                                xTotales + 8,
+                                                yFila - ALTO_FILA_TOTAL,
+                                                DERECHA - 8,
+                                                yFila - ALTO_FILA_TOTAL,
+                                                BORDER,
+                                                0.5f);
+                        }
+
+                        yFila -= ALTO_FILA_TOTAL;
+                }
+        }
+
+        /*
+         * MONTO EN LETRAS
+         *
+         * EJEMPLO: 142500.00 -> CIENTO CUARENTA Y DOS MIL
+         * QUINIENTOS COLONES CON 00/100
+         */
+
+        private static final String[] UNIDADES_LETRAS = {
+                        "", "UNO", "DOS", "TRES", "CUATRO", "CINCO", "SEIS", "SIETE", "OCHO", "NUEVE",
+                        "DIEZ", "ONCE", "DOCE", "TRECE", "CATORCE", "QUINCE", "DIECISÉIS", "DIECISIETE",
+                        "DIECIOCHO", "DIECINUEVE", "VEINTE", "VEINTIUNO", "VEINTIDÓS", "VEINTITRÉS",
+                        "VEINTICUATRO", "VEINTICINCO", "VEINTISÉIS", "VEINTISIETE", "VEINTIOCHO",
+                        "VEINTINUEVE" };
+
+        private static final String[] DECENAS_LETRAS = {
+                        "", "DIEZ", "VEINTE", "TREINTA", "CUARENTA", "CINCUENTA", "SESENTA",
+                        "SETENTA", "OCHENTA", "NOVENTA" };
+
+        private static final String[] CENTENAS_LETRAS = {
+                        "", "CIENTO", "DOSCIENTOS", "TRESCIENTOS", "CUATROCIENTOS", "QUINIENTOS",
+                        "SEISCIENTOS", "SETECIENTOS", "OCHOCIENTOS", "NOVECIENTOS" };
+
+        private String montoEnLetras(BigDecimal monto) {
+
+                if (monto == null) {
+
+                        return "No disponible";
                 }
 
-                /*
-                 * MEDIOS DE PAGO
-                 */
+                BigDecimal redondeado = monto.setScale(
+                                2,
+                                java.math.RoundingMode.HALF_UP);
 
-                y = dibujarSubtitulo(
-                                contenido,
-                                negrita,
-                                y - 5,
-                                "Medios de pago registrados");
+                long entero = redondeado.longValue();
 
-                if (datos != null
-                                && tieneTexto(datos.medioPago())) {
+                int centimos = redondeado
+                                .subtract(BigDecimal.valueOf(entero))
+                                .movePointRight(2)
+                                .intValue();
 
-                        escribirLineaCompacta(
-                                        contenido,
-                                        normal,
-                                        y,
-                                        datos.medioPago());
+                String moneda = entero == 1
+                                ? " COLÓN"
+                                : " COLONES";
 
-                } else {
+                String letras = entero == 1
+                                ? "UN"
+                                : enteroEnLetras(entero);
 
-                        String mensaje;
+                return letras
+                                + moneda
+                                + " CON "
+                                + String.format("%02d", centimos)
+                                + "/100";
+        }
 
-                        if (datos != null
-                                        && datos.totalPagado() != null
-                                        && datos.totalPagado().signum() == 0) {
+        private String enteroEnLetras(long numero) {
 
-                                mensaje = "No se registran pagos para esta factura.";
+                if (numero == 0) {
+
+                        return "CERO";
+                }
+
+                long millones = numero / 1_000_000;
+
+                int miles = (int) ((numero / 1000) % 1000);
+
+                int resto = (int) (numero % 1000);
+
+                List<String> partes = new ArrayList<>();
+
+                if (millones > 0) {
+
+                        partes.add(millones == 1
+                                        ? "UN MILLÓN"
+                                        : apocope(enteroEnLetras(millones)) + " MILLONES");
+                }
+
+                if (miles > 0) {
+
+                        partes.add(miles == 1
+                                        ? "MIL"
+                                        : apocope(menorDeMil(miles)) + " MIL");
+                }
+
+                if (resto > 0) {
+
+                        partes.add(menorDeMil(resto));
+                }
+
+                return String.join(" ", partes);
+        }
+
+        private String menorDeMil(int numero) {
+
+                if (numero == 100) {
+
+                        return "CIEN";
+                }
+
+                StringBuilder texto = new StringBuilder(
+                                CENTENAS_LETRAS[numero / 100]);
+
+                int resto = numero % 100;
+
+                if (resto > 0) {
+
+                        if (texto.length() > 0) {
+
+                                texto.append(' ');
+                        }
+
+                        if (resto < 30) {
+
+                                texto.append(UNIDADES_LETRAS[resto]);
 
                         } else {
 
-                                mensaje = "Información de medios de pago no disponible.";
+                                texto.append(DECENAS_LETRAS[resto / 10]);
+
+                                if (resto % 10 > 0) {
+
+                                        texto.append(" Y ")
+                                                        .append(UNIDADES_LETRAS[resto % 10]);
+                                }
                         }
-
-                        escribirLineaCompacta(
-                                        contenido,
-                                        normal,
-                                        y,
-                                        mensaje);
-                }
-        }
-
-        /*
-         * DIBUJAR IMPORTE FINANCIERO
-         */
-
-        private void dibujarImporte(
-
-                        PDPageContentStream contenido,
-
-                        PDType1Font fuente,
-
-                        float x,
-
-                        float y,
-
-                        String etiqueta,
-
-                        BigDecimal monto,
-
-                        Color color
-
-        ) throws IOException {
-
-                escribirTexto(
-                                contenido,
-                                fuente,
-                                9,
-                                x,
-                                y,
-                                etiqueta,
-                                color);
-
-                escribirDerecha(
-                                contenido,
-                                fuente,
-                                9,
-                                DERECHA - 4,
-                                y,
-                                formatoNumero(monto),
-                                color);
-        }
-
-        /*
-         * DIBUJAR BARRA CORPORATIVA
-         */
-
-        private float dibujarBarra(
-
-                        PDPageContentStream contenido,
-
-                        PDType1Font fuente,
-
-                        float y,
-
-                        String titulo,
-
-                        Color color,
-
-                        float altura,
-
-                        float tamano
-
-        ) throws IOException {
-
-                rectangulo(
-                                contenido,
-                                MARGEN,
-                                y - altura,
-                                ANCHO_UTIL,
-                                altura,
-                                color);
-
-                float anchoTexto = medirTexto(
-                                fuente,
-                                tamano,
-                                titulo);
-
-                escribirTexto(
-                                contenido,
-                                fuente,
-                                tamano,
-                                MARGEN
-                                                + (ANCHO_UTIL - anchoTexto) / 2,
-                                y - altura / 2 - tamano / 3,
-                                titulo,
-                                WHITE);
-
-                return y - altura;
-        }
-
-        /*
-         * DIBUJAR SUBTITULO GRIS
-         */
-
-        private float dibujarSubtitulo(
-
-                        PDPageContentStream contenido,
-
-                        PDType1Font negrita,
-
-                        float y,
-
-                        String titulo
-
-        ) throws IOException {
-
-                rectangulo(
-                                contenido,
-                                MARGEN,
-                                y - 13,
-                                ANCHO_UTIL,
-                                13,
-                                BACKGROUND);
-
-                escribirTexto(
-                                contenido,
-                                negrita,
-                                8,
-                                MARGEN + 4,
-                                y - 9,
-                                titulo,
-                                TEXT);
-
-                return y - 16;
-        }
-
-        /*
-         * DIBUJAR DOS DATOS EN UNA MISMA FILA
-         *
-         * SIN CUADROS NI BORDES INDIVIDUALES.
-         */
-
-        private float dibujarDosDatos(
-
-                        PDPageContentStream contenido,
-
-                        PDType1Font normal,
-
-                        PDType1Font negrita,
-
-                        float y,
-
-                        String etiquetaIzquierda,
-
-                        String valorIzquierda,
-
-                        String etiquetaDerecha,
-
-                        String valorDerecha
-
-        ) throws IOException {
-
-                float mitad = ANCHO_UTIL / 2;
-
-                float xIzquierda = MARGEN + 4;
-
-                float xDerecha = MARGEN + mitad + 4;
-
-                float espacioEtiqueta = 88;
-
-                float anchoValor = mitad - espacioEtiqueta - 12;
-
-                List<String> izquierda = dividirTexto(
-                                normal,
-                                7.5f,
-                                valorIzquierda,
-                                anchoValor);
-
-                List<String> derecha = dividirTexto(
-                                normal,
-                                7.5f,
-                                valorDerecha,
-                                anchoValor);
-
-                escribirTexto(
-                                contenido,
-                                negrita,
-                                7.5f,
-                                xIzquierda,
-                                y - 7,
-                                etiquetaIzquierda,
-                                TEXT);
-
-                escribirTexto(
-                                contenido,
-                                negrita,
-                                7.5f,
-                                xDerecha,
-                                y - 7,
-                                etiquetaDerecha,
-                                TEXT);
-
-                for (int i = 0; i < izquierda.size(); i++) {
-
-                        escribirTexto(
-                                        contenido,
-                                        normal,
-                                        7.5f,
-                                        xIzquierda + espacioEtiqueta,
-                                        y - 7 - i * 10,
-                                        izquierda.get(i),
-                                        TEXT);
                 }
 
-                for (int i = 0; i < derecha.size(); i++) {
-
-                        escribirTexto(
-                                        contenido,
-                                        normal,
-                                        7.5f,
-                                        xDerecha + espacioEtiqueta,
-                                        y - 7 - i * 10,
-                                        derecha.get(i),
-                                        TEXT);
-                }
-
-                return y - Math.max(
-                                izquierda.size(),
-                                derecha.size()) * 10 - 2;
+                return texto.toString();
         }
 
         /*
-         * AGREGAR PIE DE PAGINA CORPORATIVO
+         * "UNO" SE CONVIERTE EN "UN" ANTES DE MIL O MILLONES
+         * (VEINTIUNO MIL -> VEINTIÚN MIL)
+         */
+
+        private String apocope(String texto) {
+
+                if (texto.endsWith("VEINTIUNO")) {
+
+                        return texto.substring(0, texto.length() - 3) + "ÚN";
+                }
+
+                if (texto.endsWith("UNO")) {
+
+                        return texto.substring(0, texto.length() - 1);
+                }
+
+                return texto;
+        }
+
+        /*
+         * UNIR DATOS CON SEPARADOR, OMITIENDO LOS VACIOS
+         */
+
+        private String unirConSeparador(String... valores) {
+
+                List<String> resultado = new ArrayList<>();
+
+                for (String valor : valores) {
+
+                        if (tieneTexto(valor)) {
+
+                                resultado.add(valor.trim());
+                        }
+                }
+
+                return String.join("  |  ", resultado);
+        }
+
+        /*
+         * AGREGAR PIE DE PAGINA
          */
 
         private void agregarPiesDePagina(
@@ -1673,63 +1971,41 @@ public class FacturaPdfService {
 
                         ) {
 
-                                rectangulo(
+                                linea(
                                                 contenido,
                                                 MARGEN,
-                                                20,
-                                                ANCHO_UTIL,
+                                                46,
+                                                DERECHA,
+                                                46,
+                                                BORDER,
+                                                0.6f);
+
+                                escribirTexto(
+                                                contenido,
+                                                normal,
+                                                7,
+                                                MARGEN,
                                                 34,
-                                                PRIMARY);
-
-                                rectangulo(
-                                                contenido,
-                                                MARGEN,
-                                                52,
-                                                ANCHO_UTIL,
-                                                2,
-                                                ACCENT);
-
-                                escribirTexto(
-                                                contenido,
-                                                normal,
-                                                8,
-                                                MARGEN + 8,
-                                                40,
-                                                "RESCATE VIAL CR - Gracias por su confianza.",
-                                                WHITE);
-
-                                escribirTexto(
-                                                contenido,
-                                                normal,
-                                                7,
-                                                MARGEN + 8,
-                                                29,
-                                                "Documento interno de facturación",
-                                                WHITE);
+                                                "Rescate Vial CR  ·  Documento interno de facturación. Gracias por su confianza.",
+                                                MUTED);
 
                                 escribirDerecha(
                                                 contenido,
                                                 normal,
                                                 7,
-                                                DERECHA - 8,
-                                                40,
-                                                "Factura N.º " + consecutivo,
-                                                WHITE);
-
-                                escribirDerecha(
-                                                contenido,
-                                                normal,
-                                                7,
-                                                DERECHA - 8,
-                                                29,
-                                                "Página "
+                                                DERECHA,
+                                                34,
+                                                "Factura N.º "
+                                                                + consecutivo
+                                                                + "  ·  Página "
                                                                 + (i + 1)
                                                                 + " de "
                                                                 + totalPaginas,
-                                                WHITE);
+                                                MUTED);
                         }
                 }
         }
+
 
         /*
          * CARGAR LOGO CORPORATIVO

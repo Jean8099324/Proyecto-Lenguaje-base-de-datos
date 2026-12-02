@@ -451,11 +451,21 @@ document.addEventListener("DOMContentLoaded", () => {
         });
         select.disabled = !parentValue;
     };
+    // EL AÑO ES UN CATALOGO INDEPENDIENTE: SE MUESTRAN TODOS, SOLO SE HABILITA AL ELEGIR MODELO
+    const syncYears = (select, parentValue) => {
+        if (!select) return;
+        select.value = "";
+        [...select.options].forEach(option => {
+            option.hidden = false;
+            option.disabled = false;
+        });
+        select.disabled = !parentValue;
+    };
     brand?.addEventListener("change", () => {
         syncCatalog(model, "marca", brand.value);
-        syncCatalog(year, "modelo", "");
+        syncYears(year, "");
     });
-    model?.addEventListener("change", () => syncCatalog(year, "modelo", model.value));
+    model?.addEventListener("change", () => syncYears(year, model.value));
     if (brand && model && year) {
         model.disabled = true;
         year.disabled = true;
@@ -479,7 +489,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const syncEditVehicleCatalog = () => {
         const modelValue = editVehicleModel?.value;
         filterVehicleOptions(editVehicleModel, "marca", editVehicleBrand?.value, modelValue);
-        filterVehicleOptions(editVehicleYear, "modelo", editVehicleModel?.value, editVehicleYear?.value);
+        // EL AÑO ES UN CATALOGO INDEPENDIENTE: NO SE FILTRA POR MODELO
+        [...(editVehicleYear?.options ?? [])].forEach(option => {
+            option.hidden = false;
+            option.disabled = false;
+        });
         if (editVehicleModel) editVehicleModel.disabled = !editVehicleBrand?.value;
         if (editVehicleYear) editVehicleYear.disabled = !editVehicleModel?.value;
     };

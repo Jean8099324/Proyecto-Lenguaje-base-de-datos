@@ -4,7 +4,7 @@
  *
  * DESCRIPCION:
  * BUSQUEDA DE FACTURAS Y
- * CONFIRMACION DE ELIMINACION.
+ * CONFIRMACION DE ANULACION.
  *
  * PROYECTO: RESCATE VIAL CR
  */
@@ -37,16 +37,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
     }
 
-    // CONFIRMAR ELIMINACION
+    // CONFIRMAR ANULACION
     const formularios =
-        document.querySelectorAll(".form-eliminar-factura");
+        document.querySelectorAll(".form-anular-factura");
 
     formularios.forEach(function (formulario) {
 
         formulario.addEventListener("submit", function (evento) {
 
             const confirmar = window.confirm(
-                "¿Está seguro de que desea eliminar esta factura?"
+                "¿Desea anular esta factura? Esta acción no se puede deshacer."
             );
 
             if (!confirmar) {

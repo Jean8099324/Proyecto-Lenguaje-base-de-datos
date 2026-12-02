@@ -241,10 +241,7 @@ public class VehiculoRepository {
                         ? "Sin año"
                         : String.valueOf(anio));
 
-        dato.setPadreId(
-                obtenerLong(
-                        rs,
-                        "ID_MODELO"));
+        // EL AÑO YA NO PERTENECE A UN MODELO (CATALOGO INDEPENDIENTE)
 
         dato.setEstadoId(
                 obtenerLong(
