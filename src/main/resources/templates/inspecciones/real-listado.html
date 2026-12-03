@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Inspecciones reales', true)}"></head>
+<body>
+<div class="app-layout">
+  <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+  <div class="main-content">
+    <header class="topbar">
+      <div class="topbar-left"><button type="button" class="menu-button" id="menuButton" aria-label="Abrir menu"><i class="bi bi-list"></i></button></div>
+      <div th:replace="~{fragments/perfil-topbar :: perfil}"></div>
+    </header>
+    <main class="page-content">
+      <section class="page-heading"><div><h2>Inspecciones</h2><p>Incidentes almacenados en Oracle.</p></div></section>
+      <div th:if="${mensajeError}" class="alert alert-danger" th:text="${mensajeError}"></div>
+      <div class="content-card card-section">
+        <div class="content-card-header"><h3>Incidentes</h3></div>
+        <div class="table-responsive"><table>
+          <thead><tr><th>ID</th><th>Vehiculo</th><th>Tipo</th><th>Prioridad</th><th>Estado</th><th></th></tr></thead>
+          <tbody>
+            <tr th:each="inc : ${incidentes}">
+              <td th:text="${inc.id}">1</td><td th:text="${inc.placaVehiculo}">ABC123</td>
+              <td th:text="${inc.tipoEtiqueta}">Tipo</td><td th:text="${inc.prioridadEtiqueta}">Prioridad</td>
+              <td th:text="${inc.estadoEtiqueta}">Estado</td>
+              <td><a class="btn-secondary-custom" th:href="@{/inspecciones/{id}(id=${inc.id})}">Ver inspeccion</a></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(incidentes)}"><td colspan="6">Sin incidentes.</td></tr>
+          </tbody>
+        </table></div>
+        <div class="table-footer"><span th:text="|Pagina ${paginaActual} de ${totalPaginas}|"></span>
+          <a th:if="${paginaActual > 1}" th:href="@{/inspecciones(pagina=${paginaActual - 1})}">Anterior</a>
+          <a th:if="${paginaActual < totalPaginas}" th:href="@{/inspecciones(pagina=${paginaActual + 1})}">Siguiente</a>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<script src="/js/sidebar.js"></script>
+</body>
+</html>
