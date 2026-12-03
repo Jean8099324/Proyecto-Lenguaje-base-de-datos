@@ -17,6 +17,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import org.springframework.security.core.Authentication;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,6 +35,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
  * el módulo se implemente con los procedimientos del paquete Oracle.
  */
 @Controller
+@ConditionalOnProperty(prefix = "inspecciones.real", name = "enabled", havingValue = "false", matchIfMissing = true)
 @RequestMapping("/inspecciones")
 public class InspeccionSimuladaController {
     private static final int TAMANIO_PAGINA = 10;
