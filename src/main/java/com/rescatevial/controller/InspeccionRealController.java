@@ -17,10 +17,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** Pantallas reales: desactivadas hasta instalar y validar el paquete Oracle en un entorno seguro. */
+/** Pantallas de inspecciones conectadas a Oracle, activas por defecto. */
 @Controller
 @RequestMapping("/inspecciones")
-@ConditionalOnProperty(prefix = "inspecciones.real", name = "enabled", havingValue = "true")
+@ConditionalOnProperty(prefix = "inspecciones.real", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class InspeccionRealController {
     private static final Set<Long> ESTADOS_PERMITIDOS = Set.of(5L, 6L, 13L, 15L, 16L, 17L, 19L);
     private final IncidenteService incidentes;
