@@ -26,7 +26,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 /** Recorre el flujo completo por HTTP y renderiza cada pantalla para detectar errores de plantilla. */
-@SpringBootTest(properties = {"logging.level.root=ERROR", "logging.level.org.springframework=ERROR"})
+@SpringBootTest(properties = {"logging.level.root=ERROR", "logging.level.org.springframework=ERROR",
+        "inspecciones.real.enabled=false"})
 class InspeccionSimuladaWebTest {
     @Autowired WebApplicationContext context;
     @Autowired FilterChainProxy security;
