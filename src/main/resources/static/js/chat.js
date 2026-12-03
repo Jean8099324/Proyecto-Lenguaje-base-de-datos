@@ -15,6 +15,9 @@
     const hilo = formulario.closest('.chat-hilo');
     const estado = document.querySelector('#chat-estado');
     const embebido = document.body.classList.contains('chat-embebido');
+    const dialogo = document.querySelector('#chat-respaldo');
+    const estadoRespaldo = document.querySelector('#chat-respaldo-estado');
+    const botonesRespaldo = dialogo.querySelectorAll('button');
     const fecha = new Intl.DateTimeFormat('es-CR', { dateStyle: 'short', timeStyle: 'short' });
     let contacto;
     let mensajes = new Map();
@@ -50,6 +53,8 @@
         if (respuesta.status === 404) throw new Error('Ese contacto no está disponible.');
         if (respuesta.status === 409) throw new Error('El envío cambió. Inténtalo de nuevo.');
         if (respuesta.status === 429) throw new Error('Espera un momento antes de intentarlo otra vez.');
+        if (respuesta.status === 422) throw new Error('Escribe un correo electrónico válido.');
+        if (respuesta.status === 503) throw new Error('No se pudo enviar el correo. Inténtalo de nuevo.');
         if (!respuesta.ok) throw new Error('El chat no pudo completar la solicitud. Inténtalo de nuevo.');
         if (respuesta.status !== 204) return respuesta.json();
     }
@@ -309,6 +314,97 @@
         history.replaceState(null, '', location.pathname + location.search);
         return true;
     }
+
+    // Al cerrar o volver: se pregunta si se respalda la conversación abierta en el correo.
+    // Sí: se envía al correo y se borra. No: se borra. Escape: se queda en el chat.
+    let alSalir = null;
+    let respaldo = null;
+    const correoRespaldo = document.querySelector('#chat-respaldo-correo');
+    const compartir = document.querySelector('#chat-respaldo-compartir');
+    // En el teléfono se puede compartir la conversación (WhatsApp, correo, notas...) con el menú del sistema.
+    const puedeCompartir = Boolean(navigator.share) && window.matchMedia('(pointer: coarse)').matches;
+
+    function preguntarAlSalir(continuar) {
+        if (!contacto || mensajes.size === 0 || !dialogo.showModal) return false;
+        alSalir = continuar;
+        respaldo = null;
+        document.querySelector('#chat-respaldo-contacto').textContent = nombreVisible(contacto.nombre);
+        estadoRespaldo.textContent = '';
+        correoRespaldo.value = '';
+        compartir.hidden = !puedeCompartir;
+        dialogo.showModal();
+        // Se precarga el correo registrado y el texto, para que Compartir abra el menú al instante.
+        const id = contacto.id;
+        consultar('/conversaciones/' + id + '/respaldo').then(datos => {
+            if (contacto?.id !== id || !dialogo.open) return;
+            respaldo = datos;
+            if (!correoRespaldo.value) correoRespaldo.value = datos.correo || '';
+            if (!datos.correo) estadoRespaldo.textContent = 'No tienes un correo registrado. Escribe uno para recibir el respaldo.';
+        }).catch(error => { estadoRespaldo.textContent = error.message; });
+        return true;
+    }
+
+    async function compartirConversacion() {
+        if (!respaldo) {
+            estadoRespaldo.textContent = 'Preparando la conversación, inténtalo de nuevo en un momento.';
+            return;
+        }
+        try {
+            await navigator.share({ title: 'Chat con ' + nombreVisible(respaldo.contacto), text: respaldo.texto });
+        } catch (error) {
+            if (error.name !== 'AbortError') estadoRespaldo.textContent = 'No se pudo compartir la conversación.';
+            return;
+        }
+        await salir(false);
+    }
+
+    async function salir(respaldar) {
+        const encabezados = { [csrfHeader]: csrfToken };
+        if (respaldar) {
+            correoRespaldo.required = true;
+            const valido = correoRespaldo.reportValidity();
+            correoRespaldo.required = false;
+            if (!valido) return;
+        }
+        botonesRespaldo.forEach(boton => boton.disabled = true);
+        try {
+            if (respaldar) {
+                estadoRespaldo.textContent = 'Enviando el respaldo a tu correo…';
+                await consultar('/conversaciones/' + contacto.id + '/respaldo', {
+                    method: 'POST',
+                    headers: { ...encabezados, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ correo: correoRespaldo.value.trim() })
+                });
+            }
+            await consultar('/conversaciones/' + contacto.id, { method: 'DELETE', headers: encabezados });
+            const continuar = alSalir;
+            alSalir = null;
+            dialogo.close();
+            continuar?.();
+        } catch (error) {
+            estadoRespaldo.textContent = error.message;
+        } finally {
+            botonesRespaldo.forEach(boton => boton.disabled = false);
+        }
+    }
+
+    document.querySelector('#chat-respaldo-si').addEventListener('click', () => salir(true));
+    document.querySelector('#chat-respaldo-no').addEventListener('click', () => salir(false));
+    compartir.addEventListener('click', compartirConversacion);
+    dialogo.addEventListener('cancel', () => { alSalir = null; });
+
+    const volver = document.querySelector('.chat-cabecera a');
+    volver.addEventListener('click', evento => {
+        if (preguntarAlSalir(() => { location.href = volver.href; })) evento.preventDefault();
+    });
+
+    // Ventana flotante: su botón × pide permiso para cerrar.
+    window.addEventListener('message', evento => {
+        if (evento.origin !== location.origin || evento.source !== parent || evento.data?.tipo !== 'rescatevial-cerrar-chat') return;
+        const avisar = tipo => parent.postMessage({ tipo }, location.origin);
+        if (preguntarAlSalir(() => avisar('rescatevial-chat-cerrado'))) avisar('rescatevial-chat-preguntando');
+        else avisar('rescatevial-chat-cerrado');
+    });
 
     if (!abrirDesdeEnlace()) cargarContactos();
     // El panel lateral también enlaza a /chat#cuenta estando ya en esta página.

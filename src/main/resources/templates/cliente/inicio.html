@@ -29,6 +29,34 @@
 
                     </button>
 
+                    <!-- AVISO DE FACTURAS PENDIENTES DE PAGO -->
+
+                    <div class="cliente-aviso-factura" role="status"
+                        th:if="${facturasPendientes != null and !#lists.isEmpty(facturasPendientes)}"
+                        th:with="cantidad=${#lists.size(facturasPendientes)}">
+
+                        <i class="bi bi-receipt" aria-hidden="true"></i>
+
+                        <div class="cliente-aviso-factura-texto">
+
+                            <strong th:text="${cantidad == 1 ? 'Tienes una factura pendiente de pago'
+                                : 'Tienes ' + cantidad + ' facturas pendientes de pago'}">Tienes una factura pendiente de pago</strong>
+
+                            <span th:if="${saldoPendiente != null and saldoPendiente.signum() > 0}"
+                                th:text="${'Saldo pendiente: ₡ ' + #numbers.formatDecimal(saldoPendiente, 1, 'POINT', 2, 'COMMA')}"></span>
+
+                        </div>
+
+                        <a class="btn-primary-custom"
+                            th:href="${cantidad == 1}
+                                ? @{/cliente/facturas/{id}/pagar(id=${facturasPendientes[0].idFactura})}
+                                : @{/cliente/facturas/pendientes}">
+                            <i class="bi bi-credit-card"></i>
+                            <span th:text="${cantidad == 1 ? 'Pagar factura' : 'Ver facturas pendientes'}">Pagar factura</span>
+                        </a>
+
+                    </div>
+
                 </div>
 
                 <div class="topbar-right">
@@ -1199,7 +1227,7 @@
 
                                             <a class="btn-primary-custom" th:if="${f.idEstado == 82
                                                    and f.saldoPendiente != null
-                                                   and f.saldoPendiente.signum() > 0}" th:href="@{/cliente/facturas/{id}
+                                                   and f.saldoPendiente.signum() > 0}" th:href="@{/cliente/facturas/{id}/pagar
                                                    (id=${f.idFactura})}">
 
                                                 <i class="bi bi-credit-card"></i>

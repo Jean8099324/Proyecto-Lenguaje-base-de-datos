@@ -121,15 +121,47 @@
 
                 </a>
 
-                <!-- MIS FACTURAS -->
+                <!-- MIS FACTURAS: SUBMENU POR ESTADO -->
 
-                <a class="nav-link" th:href="@{/cliente/inicio#mis-facturas}">
+                <details class="facturacion-menu" th:open="${seccionActiva == 'facturas'}"
+                    th:with="pendientes=${@menuCliente.facturasPendientes()}">
 
-                    <i class="bi bi-receipt"></i>
+                    <summary class="nav-link" th:classappend="${seccionActiva == 'facturas'} ? 'active' : ''">
 
-                    <span>Mis facturas</span>
+                        <i class="bi bi-receipt"></i>
 
-                </a>
+                        <span>Mis facturas</span>
+
+                        <!-- CIRCULO ROJO CON LA CANTIDAD DE FACTURAS PENDIENTES -->
+                        <span class="nav-badge" th:if="${pendientes > 0}" th:text="${pendientes}"
+                            th:title="${pendientes == 1 ? '1 factura pendiente' : pendientes + ' facturas pendientes'}"></span>
+
+                        <i class="bi bi-chevron-down submenu-chevron"></i>
+
+                    </summary>
+
+                    <div class="facturacion-submenu">
+
+                        <a th:href="@{/cliente/facturas}" class="nav-link"
+                            th:classappend="${filtroFacturas == 'todas'} ? 'active' : ''"
+                            th:attr="aria-current=${filtroFacturas == 'todas' ? 'page' : null}">Todas</a>
+
+                        <a th:href="@{/cliente/facturas/pendientes}" class="nav-link"
+                            th:classappend="${filtroFacturas == 'pendientes'} ? 'active' : ''"
+                            th:attr="aria-current=${filtroFacturas == 'pendientes' ? 'page' : null}"><span>Facturas pendientes</span><span
+                            class="nav-badge" th:if="${pendientes > 0}" th:text="${pendientes}"></span></a>
+
+                        <a th:href="@{/cliente/facturas/pagadas}" class="nav-link"
+                            th:classappend="${filtroFacturas == 'pagadas'} ? 'active' : ''"
+                            th:attr="aria-current=${filtroFacturas == 'pagadas' ? 'page' : null}">Facturas pagadas</a>
+
+                        <a th:href="@{/cliente/facturas/anuladas}" class="nav-link"
+                            th:classappend="${filtroFacturas == 'anuladas'} ? 'active' : ''"
+                            th:attr="aria-current=${filtroFacturas == 'anuladas' ? 'page' : null}">Facturas anuladas</a>
+
+                    </div>
+
+                </details>
 
                 <!-- MIS PAGOS -->
 

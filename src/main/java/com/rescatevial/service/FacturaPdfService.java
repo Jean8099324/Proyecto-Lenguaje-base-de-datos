@@ -338,6 +338,66 @@ public class FacturaPdfService {
          * CONTROLADORES EXISTENTES.
          */
 
+        /*
+         * FACTURA EN PAGINA (PORTAL DEL CLIENTE)
+         *
+         * MISMOS DATOS QUE EL PDF: EMISOR, FILAS CON CODIGO, UNIDAD,
+         * DESCUENTO E IVA, SERVICIOS Y MERCANCIAS, Y TOTAL EN LETRAS.
+         * LOS CALCULOS SON LOS MISMOS QUE USA EL DOCUMENTO.
+         */
+
+        public record EmisorFactura(String nombre, String identificacion, String telefono,
+                        String correo, String direccion, String actividad) {
+        }
+
+        public record FilaFactura(String codigo, String descripcion, BigDecimal cantidad, String unidad,
+                        BigDecimal precioUnitario, BigDecimal descuento, BigDecimal ivaPorcentaje,
+                        BigDecimal iva, BigDecimal total) {
+        }
+
+        public record VistaFactura(EmisorFactura emisor, List<FilaFactura> filas, BigDecimal servicios,
+                        BigDecimal mercancias, String totalEnLetras) {
+        }
+
+        public VistaFactura vistaFactura(
+                        BigDecimal subtotal,
+                        BigDecimal impuestos,
+                        BigDecimal totalFactura,
+                        List<LineaFacturaPdf> lineas) {
+
+                BigDecimal tasa = tasaIva(subtotal, impuestos);
+                List<FilaFactura> filas = new ArrayList<>();
+                BigDecimal servicios = BigDecimal.ZERO;
+                BigDecimal mercancias = BigDecimal.ZERO;
+
+                for (LineaFacturaPdf linea : lineas) {
+                        BigDecimal importe = linea.subtotal();
+                        BigDecimal iva = importe.multiply(tasa)
+                                        .setScale(2, java.math.RoundingMode.HALF_UP);
+                        filas.add(new FilaFactura(
+                                        linea.codigo(),
+                                        linea.descripcion(),
+                                        linea.cantidad(),
+                                        unidadMedida(linea),
+                                        linea.precioUnitario(),
+                                        BigDecimal.ZERO,
+                                        tasa.movePointRight(2).setScale(2, java.math.RoundingMode.HALF_UP),
+                                        iva,
+                                        importe.add(iva)));
+                        if (esRepuesto(linea)) {
+                                mercancias = mercancias.add(importe);
+                        } else {
+                                servicios = servicios.add(importe);
+                        }
+                }
+
+                EmisorFactura emisor = new EmisorFactura(nombreEmpresa, identificacionEmpresa,
+                                telefonoEmpresa, correoEmpresa, direccionEmpresa, actividadEmpresa);
+
+                return new VistaFactura(emisor, filas, servicios, mercancias,
+                                montoEnLetras(totalFactura));
+        }
+
         public byte[] generarPdf(Long idFactura)
                         throws SQLException, IOException {
 
@@ -1451,26 +1511,20 @@ public class FacturaPdfService {
 
         private BigDecimal tasaIva(Factura factura) {
 
-                if (factura.getSubtotal() == null
-                                || factura.getSubtotal().signum() == 0
-                                || factura.getTotalImpuestos() == null) {
+                return tasaIva(factura.getSubtotal(), factura.getTotalImpuestos());
+        }
+
+        private static BigDecimal tasaIva(BigDecimal subtotal, BigDecimal impuestos) {
+
+                if (subtotal == null
+                                || subtotal.signum() == 0
+                                || impuestos == null) {
 
                         return BigDecimal.ZERO;
                 }
 
-                return factura.getTotalImpuestos()
-                                .divide(
-                                                factura.getSubtotal(),
-                                                4,
-                                                java.math.RoundingMode.HALF_UP);
+                return impuestos.divide(subtotal, 4, java.math.RoundingMode.HALF_UP);
         }
-
-        /*
-         * UNIDAD DE MEDIDA DE CADA LINEA
-         *
-         * SP = SERVICIO PROFESIONAL (GRUA, MANO DE OBRA)
-         * UNID = UNIDAD (REPUESTOS)
-         */
 
         private String unidadMedida(LineaFacturaPdf detalle) {
 

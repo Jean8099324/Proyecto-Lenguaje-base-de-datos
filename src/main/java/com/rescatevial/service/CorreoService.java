@@ -40,6 +40,25 @@ public class CorreoService {
         mailSender.send(mensaje);
     }
 
+    public void enviarRespaldoChat(String destinatario, String contacto, String conversacion) {
+        if (clave == null || clave.isBlank()) {
+            throw new IllegalStateException("Configure MAIL_PASSWORD con una clave de aplicación de Gmail.");
+        }
+        SimpleMailMessage mensaje = new SimpleMailMessage();
+        mensaje.setFrom(remitente);
+        mensaje.setTo(destinatario);
+        mensaje.setSubject("Respaldo de tu chat con " + contacto + " - Rescate Vial CR");
+        mensaje.setText("""
+                Hola,
+
+                Este es el respaldo de tu conversación con %s en Rescate Vial CR.
+                Las horas están en hora de Costa Rica.
+
+                %s
+                """.formatted(contacto, conversacion));
+        mailSender.send(mensaje);
+    }
+
     public void enviarEnlaceRestablecimiento(String destinatario, String enlace) {
         if (clave == null || clave.isBlank()) {
             throw new IllegalStateException("Configure MAIL_PASSWORD con una clave de aplicación de Gmail.");

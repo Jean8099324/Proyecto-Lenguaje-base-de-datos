@@ -3,10 +3,15 @@ package com.rescatevial.chat;
 import com.rescatevial.chat.ChatRepository.Contacto;
 import com.rescatevial.domain.Usuario;
 import com.rescatevial.repository.UsuarioRepository;
+import com.rescatevial.service.CorreoService;
+import com.rescatevial.service.DatoContactoService;
 import com.rescatevial.service.LimiteSolicitudes;
 import jakarta.servlet.http.HttpSession;
 import java.io.Serializable;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -36,11 +41,20 @@ class ChatController {
     private final LimiteSolicitudes busquedas = new LimiteSolicitudes(25, Duration.ofMinutes(1));
     private final LimiteSolicitudes envios = new LimiteSolicitudes(40, Duration.ofMinutes(1));
     private final LimiteSolicitudes zumbidos = new LimiteSolicitudes(1, Duration.ofSeconds(10));
+    private final LimiteSolicitudes respaldos = new LimiteSolicitudes(5, Duration.ofMinutes(10));
+    private static final DateTimeFormatter HORA_RESPALDO = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+            .withZone(ZoneId.of("America/Costa_Rica"));
+    private static final java.util.regex.Pattern CORREO_VALIDO =
+            java.util.regex.Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
+    private final CorreoService correos;
+    private final DatoContactoService datos;
     private volatile List<Candidato> candidatos;
 
-    ChatController(UsuarioRepository usuarios, ChatRepository chat) {
+    ChatController(UsuarioRepository usuarios, ChatRepository chat, CorreoService correos, DatoContactoService datos) {
         this.usuarios = usuarios;
         this.chat = chat;
+        this.correos = correos;
+        this.datos = datos;
     }
 
     @GetMapping("/chat")
@@ -153,6 +167,61 @@ class ChatController {
         }
     }
 
+    // Al salir del chat se ofrece respaldar la conversación: se precarga el texto (para Compartir en el
+    // teléfono) y el correo registrado del usuario, que puede cambiar o escribir si no tiene.
+    @GetMapping("/api/chat/conversaciones/{contacto}/respaldo")
+    @ResponseBody
+    Respaldo respaldo(@PathVariable long contacto, Authentication auth, HttpSession sesion) {
+        Contacto yo = actual(auth, sesion);
+        List<ChatRepository.Linea> lineas = chat.conversacion(yo.id(), contacto);
+        if (lineas.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        String correo = datos.correos(yo.id()).stream()
+                .filter(dato -> dato.getIdEstado() != null && dato.getIdEstado() == 1L)
+                .map(dato -> dato.getValor())
+                .filter(valor -> valor != null && CORREO_VALIDO.matcher(valor.strip()).matches())
+                .map(String::strip)
+                .findFirst()
+                .orElse(null);
+        ChatRepository.Linea primera = lineas.getFirst();
+        String otro = primera.propio() ? primera.destinatario() : primera.remitente();
+        StringBuilder texto = new StringBuilder();
+        for (ChatRepository.Linea linea : lineas) {
+            texto.append('[').append(HORA_RESPALDO.format(Instant.parse(linea.enviado()))).append("] ")
+                    .append(linea.propio() ? "Yo" : linea.remitente()).append(": ")
+                    .append(linea.zumbido() ? "(zumbido)" : linea.texto()).append('\n');
+        }
+        return new Respaldo(otro, correo, texto.toString());
+    }
+
+    // "Sí": envía la conversación al correo indicado antes de borrarla.
+    @PostMapping("/api/chat/conversaciones/{contacto}/respaldo")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void respaldar(@PathVariable long contacto, @RequestBody DestinoRespaldo destino,
+            Authentication auth, HttpSession sesion) {
+        String correo = destino.correo() == null ? "" : destino.correo().strip();
+        if (correo.length() > 254 || !CORREO_VALIDO.matcher(correo).matches()) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY);
+        }
+        Contacto yo = actual(auth, sesion);
+        limitar(respaldos, yo);
+        Respaldo respaldo = respaldo(contacto, auth, sesion);
+        try {
+            correos.enviarRespaldoChat(correo, respaldo.contacto(), respaldo.texto());
+        } catch (RuntimeException e) {
+            LOGGER.warn("No se pudo enviar el respaldo del chat del usuario {}", yo.id(), e);
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
+        }
+    }
+
+    // Al salir del chat (después del respaldo, o con "No"): la conversación se borra de la bandeja del usuario.
+    @DeleteMapping("/api/chat/conversaciones/{contacto}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void borrar(@PathVariable long contacto, Authentication auth, HttpSession sesion) {
+        chat.borrar(actual(auth, sesion).id(), contacto);
+    }
+
     private Contacto actual(Authentication auth, HttpSession sesion) {
         if (sesion.getAttribute(CUENTA_CHAT) instanceof Cuenta cuenta && auth.getName().equals(cuenta.username())) {
             return cuenta.contacto();
@@ -199,6 +268,8 @@ class ChatController {
     }
 
     record Envio(String texto, UUID solicitud, Boolean zumbido) {}
+    record Respaldo(String contacto, String correo, String texto) {}
+    record DestinoRespaldo(String correo) {}
     record ContactoListado(long id, String nombre, boolean equipo) {}
     private record Candidato(long id, String nombre, boolean equipo, boolean cliente) {}
     private record Cuenta(String username, Contacto contacto) implements Serializable {}

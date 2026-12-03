@@ -1,15 +1,25 @@
+/* La página ocupa la altura de la pantalla (debajo de la barra de presencia, si la hay):
+   el historial se desplaza y el cuadro de envío siempre se ve. */
+body:has(> .chat-pagina) { display: flex; flex-direction: column; height: 100dvh; margin: 0; }
 .chat-pagina {
+    box-sizing: border-box;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
     width: min(72rem, calc(100% - 2rem));
-    margin: 2rem auto;
+    min-height: 0;
+    margin: 0 auto;
+    padding: .9rem 0 .6rem;
     color: #23374a;
 }
 
-.chat-cabecera { display: grid; gap: .65rem; margin-bottom: 1.3rem; }
-.chat-cabecera h1 { margin: 0; font-size: 2rem; }
+.chat-cabecera { display: flex; align-items: baseline; gap: 1.2rem; margin-bottom: .7rem; }
+.chat-cabecera h1 { margin: 0; font-size: 1.4rem; }
 .chat-cabecera a { width: fit-content; color: #174f76; }
-.chat-grid { display: grid; grid-template-columns: minmax(14rem, 1fr) minmax(0, 2fr); gap: 1rem; }
-.chat-bandeja, .chat-hilo { padding: 1.15rem; background: #fff; border: 1px solid #d8e3ec; border-radius: .8rem; }
-.chat-bandeja h2, .chat-hilo h2 { margin: 0 0 .85rem; font-size: 1.2rem; }
+.chat-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(14rem, 1fr) minmax(0, 2fr); gap: 1rem; }
+.chat-bandeja, .chat-hilo { box-sizing: border-box; display: flex; flex-direction: column; min-height: 0; padding: .9rem; background: #fff; border: 1px solid #d8e3ec; border-radius: .8rem; }
+.chat-bandeja { overflow: auto; }
+.chat-bandeja h2, .chat-hilo h2 { margin: 0 0 .6rem; font-size: 1.1rem; }
 .chat-pagina label { display: block; font-weight: 600; margin-bottom: .35rem; }
 #chat-directorio { margin-bottom: 1.1rem; padding-bottom: 1rem; border-bottom: 1px solid #d8e3ec; }
 #chat-filtro { box-sizing: border-box; width: 100%; }
@@ -24,7 +34,7 @@
 #chat-conversaciones button, #chat-contactos button { display: grid; gap: .15rem; width: 100%; text-align: left; overflow: hidden; }
 #chat-conversaciones button[aria-pressed="true"], #chat-contactos button[aria-pressed="true"] { background: #d4e9f8; }
 #chat-conversaciones span, #chat-contactos span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; }
-#chat-mensajes { display: grid; align-content: start; gap: .55rem; min-height: 9rem; max-height: min(48vh, 30rem); overflow: auto; }
+#chat-mensajes { flex: 1; display: grid; align-content: start; gap: .55rem; min-height: 6rem; margin: 0 0 .6rem; overflow: auto; }
 .chat-mensaje { justify-self: start; max-width: 86%; padding: .6rem .8rem; background: #eef1f4; border-radius: .65rem; overflow-wrap: anywhere; }
 .chat-mensaje p { margin: 0 0 .2rem; white-space: pre-wrap; }
 .chat-mensaje time { display: block; font-size: .74rem; color: #4c6172; }
@@ -35,15 +45,29 @@
 
 /* Conversación dentro de la ventana flotante (/chat?embebido=1). */
 .chat-embebido { background: #fff; }
-.chat-embebido .chat-pagina { width: 100%; margin: 0; }
+.chat-embebido .chat-pagina { width: 100%; margin: 0; padding: 0; }
 .chat-embebido .chat-cabecera, .chat-embebido .chat-bandeja, .chat-embebido #chat-contacto { display: none; }
 .chat-embebido .chat-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
 .chat-embebido .chat-hilo { padding: .7rem; border: 0; border-radius: 0; }
-.chat-embebido #chat-mensajes { min-height: 0; max-height: calc(100vh - 11.5rem); margin-top: 0; }
+.chat-embebido .chat-grid { height: 100%; }
+.chat-embebido #chat-mensajes { min-height: 0; margin-top: 0; }
+#chat-estado { min-height: 1.2em; margin: .3rem 0 0; font-size: .9rem; }
 .chat-embebido #chat-estado { margin: 0 .7rem; font-size: .85rem; }
-#chat-texto { resize: vertical; }
+#chat-texto { height: 3.4rem; min-height: 2.6rem; resize: vertical; }
+
+/* Aviso de respaldo al cerrar o volver. */
+.chat-respaldo { width: min(24rem, calc(100% - 1.5rem)); padding: 1.1rem 1.2rem; border: 1px solid #d8e3ec; border-radius: .8rem; color: #23374a; }
+.chat-respaldo::backdrop { background: rgba(23, 43, 64, .45); }
+.chat-respaldo h2 { margin: 0 0 .6rem; font-size: 1.15rem; }
+.chat-respaldo p { margin: 0 0 .8rem; }
+.chat-respaldo input { box-sizing: border-box; width: 100%; margin-bottom: .8rem; }
+.chat-respaldo-estado:empty { display: none; }
+.chat-respaldo-estado { color: #8a1c25; font-size: .9rem; }
+.chat-pagina button.chat-principal { background: #256e9d; border-color: #256e9d; color: #fff; }
 
 @media (max-width: 42rem) {
+    body:not(.chat-embebido):has(> .chat-pagina) { height: auto; }
     .chat-grid { grid-template-columns: minmax(0, 1fr); }
+    #chat-mensajes { max-height: 55vh; }
     #chat-conversaciones, #chat-contactos { max-height: 10rem; }
 }

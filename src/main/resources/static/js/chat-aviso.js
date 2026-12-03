@@ -49,6 +49,29 @@
         contactoAbierto = null;
     }
 
+    // La conversación pregunta si se respalda antes de cerrar; si no responde (aún cargando), se cierra igual.
+    let esperaCierre = null;
+    function pedirCierre() {
+        const marco = ventana?.querySelector('iframe')?.contentWindow;
+        if (!marco) {
+            cerrarVentana();
+            return;
+        }
+        window.clearTimeout(esperaCierre);
+        esperaCierre = window.setTimeout(cerrarVentana, 1500);
+        marco.postMessage({ tipo: 'rescatevial-cerrar-chat' }, location.origin);
+    }
+
+    window.addEventListener('message', evento => {
+        const marco = ventana?.querySelector('iframe')?.contentWindow;
+        if (evento.origin !== location.origin || !marco || evento.source !== marco) return;
+        if (evento.data?.tipo === 'rescatevial-chat-preguntando') window.clearTimeout(esperaCierre);
+        if (evento.data?.tipo === 'rescatevial-chat-cerrado') {
+            window.clearTimeout(esperaCierre);
+            cerrarVentana();
+        }
+    });
+
     function abrirVentana(fila) {
         if (!ventana) {
             ventana = elemento('section', 'chat-flotante');
@@ -63,7 +86,7 @@
             const cerrar = elemento('button', 'chat-flotante-boton', '×');
             cerrar.type = 'button';
             cerrar.setAttribute('aria-label', 'Cerrar chat');
-            cerrar.addEventListener('click', cerrarVentana);
+            cerrar.addEventListener('click', pedirCierre);
             cabecera.append(elemento('strong'), ampliar, cerrar);
             ventana.append(cabecera, elemento('iframe'));
             document.body.append(ventana);

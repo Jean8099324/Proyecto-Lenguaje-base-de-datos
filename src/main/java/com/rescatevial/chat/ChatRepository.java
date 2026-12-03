@@ -6,7 +6,9 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.h2.mvstore.MVMap;
 import org.h2.mvstore.MVStore;
@@ -21,6 +23,8 @@ class ChatRepository {
     private final MVMap<Long, String[]> mensajes;
     private final MVMap<String, Long> participantes;
     private final MVMap<String, Long> solicitudes;
+    // Guarda el último id usado, para no repetir ids aunque se borren los mensajes más recientes.
+    private final MVMap<String, Long> contadores;
 
     ChatRepository(@Value("${rescatevial.chat.archivo:}") String ruta) {
         var configuracion = new MVStore.Builder().autoCommitDisabled();
@@ -31,6 +35,7 @@ class ChatRepository {
         mensajes = almacen.openMap("mensajes");
         participantes = almacen.openMap("participantes");
         solicitudes = almacen.openMap("solicitudes");
+        contadores = almacen.openMap("contadores");
     }
 
     synchronized List<Conversacion> bandeja(long usuario) {
@@ -79,13 +84,66 @@ class ChatRepository {
         }
 
         Long ultimo = mensajes.lastKey();
-        long id = ultimo == null ? 1 : Math.incrementExact(ultimo);
+        Long registrado = contadores.get("mensajes");
+        long id = Math.incrementExact(Math.max(ultimo == null ? 0 : ultimo, registrado == null ? 0 : registrado));
         try {
+            contadores.put("mensajes", id);
             mensajes.put(id, new String[] {Long.toString(remitente.id()), remitente.nombre(),
                     Long.toString(destino.id()), destino.nombre(), texto, Instant.now().toString(), Boolean.toString(zumbido)});
             participantes.put(segmento(remitente.id()) + segmento(destino.id()) + segmento(id), id);
             participantes.put(segmento(destino.id()) + segmento(remitente.id()) + segmento(id), id);
             solicitudes.put(clave, id);
+            almacen.commit();
+            almacen.sync();
+        } catch (RuntimeException e) {
+            almacen.rollback();
+            throw e;
+        }
+    }
+
+    /** Conversación completa, de la más antigua a la más reciente, para respaldarla. */
+    synchronized List<Linea> conversacion(long usuario, long contacto) {
+        String prefijo = segmento(usuario) + segmento(contacto);
+        List<Linea> lineas = new ArrayList<>();
+        for (String clave = participantes.ceilingKey(prefijo); clave != null && clave.startsWith(prefijo);
+                clave = participantes.higherKey(clave)) {
+            String[] mensaje = mensajes.get(participantes.get(clave));
+            lineas.add(new Linea(mensaje[0].equals(Long.toString(usuario)), mensaje[1], mensaje[3], mensaje[4],
+                    mensaje[5], esZumbido(mensaje)));
+        }
+        return lineas;
+    }
+
+    /**
+     * Borra la conversación solo para este usuario; el otro participante conserva la suya.
+     * Cada mensaje se elimina del todo cuando ya ninguno de los dos lo tiene.
+     */
+    synchronized void borrar(long usuario, long contacto) {
+        String prefijo = segmento(usuario) + segmento(contacto);
+        List<String> claves = new ArrayList<>();
+        for (String clave = participantes.ceilingKey(prefijo); clave != null && clave.startsWith(prefijo);
+                clave = participantes.higherKey(clave)) {
+            claves.add(clave);
+        }
+        if (claves.isEmpty()) {
+            return;
+        }
+        try {
+            Set<Long> eliminados = new HashSet<>();
+            for (String clave : claves) {
+                long id = participantes.remove(clave);
+                if (!participantes.containsKey(segmento(contacto) + segmento(usuario) + segmento(id))) {
+                    mensajes.remove(id);
+                    eliminados.add(id);
+                }
+            }
+            if (!eliminados.isEmpty()) {
+                List<String> solicitudesBorradas = new ArrayList<>();
+                solicitudes.forEach((clave, id) -> {
+                    if (eliminados.contains(id)) solicitudesBorradas.add(clave);
+                });
+                solicitudesBorradas.forEach(solicitudes::remove);
+            }
             almacen.commit();
             almacen.sync();
         } catch (RuntimeException e) {
@@ -112,4 +170,5 @@ class ChatRepository {
     record Contacto(long id, String nombre) implements Serializable {}
     record Conversacion(long contacto, String nombre, String ultimoMensaje, long ultimoId, boolean recibido, boolean zumbido) {}
     record Mensaje(long id, boolean propio, String texto, String enviado, boolean zumbido) {}
+    record Linea(boolean propio, String remitente, String destinatario, String texto, String enviado, boolean zumbido) {}
 }

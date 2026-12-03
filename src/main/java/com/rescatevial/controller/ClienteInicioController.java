@@ -47,6 +47,7 @@ import com.rescatevial.domain.DatoContacto;
 import com.rescatevial.domain.DetalleVenta;
 import com.rescatevial.domain.FacturacionIncidente;
 import com.rescatevial.domain.Incidente;
+import com.rescatevial.domain.MetodoPago;
 import com.rescatevial.domain.Proforma;
 import com.rescatevial.domain.Usuario;
 import com.rescatevial.domain.Vehiculo;
@@ -59,6 +60,7 @@ import com.rescatevial.service.FacturaPdfService;
 import com.rescatevial.service.FacturaPdfService.DatosFacturaPdf;
 import com.rescatevial.service.FacturaPdfService.LineaFacturaPdf;
 import com.rescatevial.service.IncidenteService;
+import com.rescatevial.service.PagoService;
 import com.rescatevial.service.PortalClienteService;
 import com.rescatevial.service.ProformaService;
 import com.rescatevial.service.UsuarioService;
@@ -108,6 +110,15 @@ public class ClienteInicioController {
         private final ProformaService proformas;
         private final FacturacionIncidenteService facturacion;
         private final FacturaPdfService facturaPdfService;
+
+        /* SERVICIO DE PAGOS: OPCIONAL PARA NO ROMPER LOS CONSTRUCTORES DE PRUEBA */
+        private PagoService pagos;
+
+        @Autowired(required = false)
+        void setPagos(PagoService pagos) {
+
+                this.pagos = pagos;
+        }
 
         // ==================================================
         // CONSTRUCTOR PRINCIPAL
@@ -703,12 +714,98 @@ public class ClienteInicioController {
                 return "redirect:/cliente/inicio#mis-proformas";
         }
 
+        // ==================================================
+        // MIS FACTURAS: TODAS, PENDIENTES, PAGADAS Y ANULADAS
+        // ==================================================
+
         @GetMapping("/facturas")
-        public String misFacturas(Authentication auth) {
+        public String misFacturas(Authentication auth, Model model) {
 
-                portal.actual(auth);
+                return mostrarFacturas(auth, model, "todas");
+        }
 
-                return "redirect:/cliente/inicio#mis-facturas";
+        @GetMapping("/facturas/pendientes")
+        public String misFacturasPendientes(Authentication auth, Model model) {
+
+                return mostrarFacturas(auth, model, "pendientes");
+        }
+
+        @GetMapping("/facturas/pagadas")
+        public String misFacturasPagadas(Authentication auth, Model model) {
+
+                return mostrarFacturas(auth, model, "pagadas");
+        }
+
+        @GetMapping("/facturas/anuladas")
+        public String misFacturasAnuladas(Authentication auth, Model model) {
+
+                return mostrarFacturas(auth, model, "anuladas");
+        }
+
+        /*
+         * MUESTRA LAS FACTURAS PROPIAS DEL CLIENTE,
+         * FILTRADAS SEGUN EL ESTADO ELEGIDO EN EL SUBMENU.
+         */
+        private String mostrarFacturas(
+                        Authentication auth,
+                        Model model,
+                        String filtro) {
+
+                Usuario cliente = portal.actual(auth);
+
+                List<FacturacionIncidente> facturas = new ArrayList<>();
+
+                try {
+
+                        validarServiciosFinancieros();
+
+                        Set<Long> ids = new HashSet<>();
+
+                        for (FacturacionIncidente factura : facturacion.listarFacturasPorCliente(
+                                        cliente.getId())) {
+
+                                if (factura != null
+                                                && factura.getIdFactura() != null
+                                                && ids.add(factura.getIdFactura())
+                                                && coincideFiltro(factura, filtro)) {
+
+                                        facturas.add(factura);
+                                }
+                        }
+
+                } catch (RuntimeException ex) {
+
+                        LOGGER.error(
+                                        "ERROR AL CONSULTAR FACTURAS DEL CLIENTE: {}",
+                                        cliente.getId(),
+                                        ex);
+
+                        facturas.clear();
+
+                        model.addAttribute(
+                                        "mensajeError",
+                                        "No fue posible consultar tus facturas en este momento.");
+                }
+
+                model.addAttribute("cliente", cliente);
+                model.addAttribute("nombreVisible", nombreVisible(auth, cliente));
+                model.addAttribute("seccionActiva", "facturas");
+                model.addAttribute("filtroFacturas", filtro);
+                model.addAttribute("facturas", facturas);
+
+                return "cliente/facturas";
+        }
+
+        private static boolean coincideFiltro(
+                        FacturacionIncidente factura,
+                        String filtro) {
+
+                return switch (filtro) {
+                        case "pendientes" -> factura.isPendiente();
+                        case "pagadas" -> factura.isPagada();
+                        case "anuladas" -> factura.isAnulada();
+                        default -> true;
+                };
         }
 
         @GetMapping("/pagos")
@@ -934,7 +1031,7 @@ public class ClienteInicioController {
                                                         + "Tu factura fue generada "
                                                         + "y está disponible para pagar.");
 
-                        return "redirect:/cliente/inicio#mis-facturas";
+                        return "redirect:/cliente/facturas/pendientes";
                 }
 
                 /*
@@ -955,22 +1052,37 @@ public class ClienteInicioController {
         }
 
         // ==================================================
-        // CONSULTAR FACTURA Y PAGINA DE PAGO
+        // FACTURA (PDF) Y PAGINA DE PAGO
         // ==================================================
 
         /*
-         * ESTA PAGINA PERMITE CONSULTAR
-         * EL ESTADO FINANCIERO DE LA FACTURA.
-         *
-         * LA VISUALIZACION DEL DOCUMENTO PDF
-         * SE REALIZA EN UNA RUTA INDEPENDIENTE.
+         * LA FACTURA ES SOLO INFORMATIVA: SE CONSULTA EN PDF.
+         * LA RUTA ANTERIOR DEL DETALLE LLEVA AL DOCUMENTO.
          */
 
-        @GetMapping({
-                        "/facturas/{id}",
-                        "/facturas/{id}/pagar"
-        })
-        public String detalleFactura(
+        @GetMapping("/facturas/{id}")
+        public String verFactura(
+                        @PathVariable Long id,
+                        Authentication auth) {
+
+                Usuario cliente = portal.actual(auth);
+
+                validarServiciosFinancieros();
+
+                FacturacionIncidente factura = buscarFacturaCliente(
+                                id,
+                                cliente.getId());
+
+                return "redirect:/cliente/facturas/" + factura.getIdFactura() + "/pdf";
+        }
+
+        /*
+         * PAGINA DE PAGO DE UNA FACTURA PROPIA.
+         * MUESTRA LO QUE SE PAGA, EL MONTO Y LOS METODOS DE PAGO ACTIVOS.
+         */
+
+        @GetMapping("/facturas/{id}/pagar")
+        public String pagarFactura(
                         @PathVariable Long id,
                         Authentication auth,
                         Model model) {
@@ -978,10 +1090,6 @@ public class ClienteInicioController {
                 Usuario cliente = portal.actual(auth);
 
                 validarServiciosFinancieros();
-
-                /*
-                 * CONSULTAR FACTURA PROPIA
-                 */
 
                 FacturacionIncidente factura = buscarFacturaCliente(
                                 id,
@@ -992,113 +1100,30 @@ public class ClienteInicioController {
                                 cliente.getId(),
                                 factura.getIdIncidente());
 
-                model.addAttribute(
-                                "cliente",
-                                cliente);
+                List<MetodoPago> metodosPago = List.of();
 
-                model.addAttribute(
-                                "nombreVisible",
-                                nombreVisible(auth, cliente));
-
-                model.addAttribute(
-                                "seccionActiva",
-                                "facturas");
-
-                model.addAttribute(
-                                "factura",
-                                factura);
-
-                model.addAttribute(
-                                "incidente",
-                                incidente);
-
-                model.addAttribute(
-                                "totalFactura",
-                                importeSeguro(
-                                                factura.getTotalFactura()));
-
-                model.addAttribute(
-                                "totalPagado",
-                                importeSeguro(
-                                                factura.getTotalPagado()));
-
-                model.addAttribute(
-                                "saldoPendiente",
-                                importeSeguro(
-                                                factura.getSaldoPendiente()));
-
-                model.addAttribute(
-                                "puedePagar",
-                                factura.isPuedePagar());
-
-                /*
-                 * CONSULTAR DETALLES REALES
-                 * REGISTRADOS EN LA VENTA.
-                 */
-
-                List<DetalleVenta> detallesVenta = facturacion.listarDetallesFacturaCliente(
-                                id,
-                                cliente.getId());
-
-                model.addAttribute(
-                                "detallesVenta",
-                                detallesVenta);
-
-                model.addAttribute(
-                                "cantidadDetallesVenta",
-                                detallesVenta.size());
-
-                /*
-                 * DISPONIBILIDAD DEL DOCUMENTO PDF
-                 */
-
-                model.addAttribute(
-                                "pdfDisponible",
-                                facturaPdfService != null
-                                                && !detallesVenta.isEmpty());
-
-                model.addAttribute(
-                                "urlFacturaPdf",
-                                "/cliente/facturas/"
-                                                + factura.getIdFactura()
-                                                + "/pdf");
-
-                /*
-                 * CONSULTAR PROFORMA ASOCIADA.
-                 *
-                 * SE CONSERVA EL ATRIBUTO DETALLES
-                 * PARA MANTENER COMPATIBILIDAD
-                 * CON LA PLANTILLA HTML EXISTENTE.
-                 */
-
-                if (factura.getIdProforma() != null
-                                && factura.getIdProforma() > 0) {
-
-                        Proforma proforma = proformas.buscarProformaCliente(
-                                        factura.getIdProforma(),
-                                        cliente.getId());
-
-                        model.addAttribute(
-                                        "proforma",
-                                        proforma);
-
-                        model.addAttribute(
-                                        "detalles",
-                                        proforma.getDetalles() == null
-                                                        ? List.of()
-                                                        : proforma.getDetalles()
-                                                                        .stream()
-                                                                        .filter(detalle -> detalle.isActivo())
-                                                                        .toList());
-
-                } else {
-
-                        model.addAttribute(
-                                        "detalles",
-                                        List.of());
+                if (pagos != null) {
+                        try {
+                                metodosPago = pagos.listarMetodosActivos();
+                        } catch (RuntimeException ex) {
+                                LOGGER.warn("NO SE PUDIERON CONSULTAR LOS METODOS DE PAGO", ex);
+                        }
                 }
 
-                return "cliente/factura";
+                model.addAttribute("cliente", cliente);
+                model.addAttribute("nombreVisible", nombreVisible(auth, cliente));
+                model.addAttribute("seccionActiva", "facturas");
+                model.addAttribute("filtroFacturas", "pendientes");
+                model.addAttribute("factura", factura);
+                model.addAttribute("incidente", incidente);
+                model.addAttribute("totalFactura", importeSeguro(factura.getTotalFactura()));
+                model.addAttribute("totalPagado", importeSeguro(factura.getTotalPagado()));
+                model.addAttribute("saldoPendiente", importeSeguro(factura.getSaldoPendiente()));
+                model.addAttribute("puedePagar", factura.isPuedePagar());
+                model.addAttribute("metodosPago", metodosPago);
+                model.addAttribute("urlFacturaPdf", "/cliente/facturas/" + factura.getIdFactura() + "/pdf");
+
+                return "cliente/pago";
         }
 
         // ==================================================

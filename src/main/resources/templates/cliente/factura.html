@@ -1,1606 +1,197 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-
-<head th:replace="~{fragments/head :: head('Detalle de factura', true)}">
-</head>
+<!-- ================================================== -->
+<!-- PROYECTO: RESCATE VIAL CR                           -->
+<!-- ARCHIVO: cliente/factura.html                       -->
+<!-- DESCRIPCION: FACTURA DEL CLIENTE EN PAGINA, CON LOS -->
+<!-- MISMOS CAMPOS QUE EL PDF ("VER FACTURA").           -->
+<!-- ================================================== -->
+<head th:replace="~{fragments/head :: head('Detalle de factura', true)}"></head>
 
 <body class="cliente-inicio cliente-proforma cliente-factura">
-
     <div class="app-layout">
-
-        <!-- ================================================== -->
-        <!-- MENU LATERAL                                       -->
-        <!-- ================================================== -->
-
-        <aside th:replace="~{cliente/sidebar :: sidebar}">
-        </aside>
-
+        <aside th:replace="~{cliente/sidebar :: sidebar}"></aside>
         <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
         <div class="main-content">
-
-            <!-- ================================================== -->
-            <!-- BARRA SUPERIOR                                     -->
-            <!-- ================================================== -->
-
             <header class="topbar">
-
                 <div class="topbar-left">
-
-                    <button class="menu-button" id="menuButton" type="button" aria-label="Abrir menú">
-
-                        <i class="bi bi-list"></i>
-
-                    </button>
-
+                    <button class="menu-button" id="menuButton" type="button" aria-label="Abrir menú"><i class="bi bi-list"></i></button>
                 </div>
-
                 <div class="topbar-right">
-
-                    <a class="topbar-action" th:href="@{/cliente/inicio#mis-proformas}" title="Mis notificaciones"
-                        aria-label="Mis notificaciones">
-
-                        <i class="bi bi-bell"></i>
-
-                    </a>
-
+                    <a class="topbar-action" th:href="@{/cliente/inicio#mis-proformas}" title="Mis notificaciones" aria-label="Mis notificaciones"><i class="bi bi-bell"></i></a>
                     <div class="user-profile">
-
-                        <div class="user-avatar">
-
-                            <span th:unless="${#strings.isEmpty(session.inicialesUsuario)}"
-                                th:text="${session.inicialesUsuario}">
-                                U
-                            </span>
-
-                            <i th:if="${#strings.isEmpty(session.inicialesUsuario)}" class="bi bi-person-fill"
-                                aria-hidden="true">
-                            </i>
-
-                        </div>
-
-                        <div class="user-info">
-
-                            <strong th:text="${nombreVisible}">
-                                Cliente
-                            </strong>
-
-                            <span th:text="${cliente.username}">
-                                Usuario
-                            </span>
-
-                        </div>
-
+                        <div class="user-avatar"><span th:unless="${#strings.isEmpty(session.inicialesUsuario)}" th:text="${session.inicialesUsuario}">U</span><i th:if="${#strings.isEmpty(session.inicialesUsuario)}" class="bi bi-person-fill" aria-hidden="true"></i></div>
+                        <div class="user-info"><strong th:text="${nombreVisible}">Cliente</strong><span th:text="${cliente.username}">Usuario</span></div>
                     </div>
-
                     <div class="user-divider"></div>
-
-                    <form th:action="@{/logout}" method="post">
-
-                        <button class="topbar-action" type="submit" title="Cerrar sesión" aria-label="Cerrar sesión">
-
-                            <i class="bi bi-box-arrow-right"></i>
-
-                        </button>
-
-                    </form>
-
+                    <form th:action="@{/logout}" method="post"><button class="topbar-action" type="submit" title="Cerrar sesión" aria-label="Cerrar sesión"><i class="bi bi-box-arrow-right"></i></button></form>
                 </div>
-
             </header>
 
-            <!-- ================================================== -->
-            <!-- CONTENIDO PRINCIPAL                                -->
-            <!-- ================================================== -->
-
             <main class="content">
-
                 <div class="rv-documento-contenedor">
 
-                    <!-- ========================================== -->
-                    <!-- NAVEGACION                                 -->
-                    <!-- ========================================== -->
-
-                    <nav class="rv-documento-navegacion" aria-label="Ruta de navegación">
-
-                        <div class="rv-documento-ruta">
-
-                            <a th:href="@{/cliente/inicio}">
-
-                                <i class="bi bi-house-door"></i>
-
-                                Mi inicio
-
-                            </a>
-
-                            <i class="bi bi-chevron-right"></i>
-
-                            <a th:href="@{/cliente/inicio#mis-facturas}">
-
-                                Mis facturas
-
-                            </a>
-
-                            <i class="bi bi-chevron-right"></i>
-
-                            <span th:text="${'Factura #' + factura.idFactura}">
-                                Factura
-                            </span>
-
-                        </div>
-
-                        <a class="rv-documento-boton rv-boton-secundario" th:href="@{/cliente/inicio#mis-facturas}">
-
-                            <i class="bi bi-arrow-left"></i>
-
-                            Volver a mis facturas
-
-                        </a>
-
-                    </nav>
-
-                    <!-- ========================================== -->
-                    <!-- MENSAJES DEL SISTEMA                       -->
-                    <!-- ========================================== -->
-
                     <div class="rv-documento-aviso rv-aviso-exito" role="status" th:if="${mensajeExito != null}">
-
-                        <i class="bi bi-check-circle-fill"></i>
-
-                        <div>
-
-                            <strong>Operación completada</strong>
-
-                            <p th:text="${mensajeExito}"></p>
-
-                        </div>
-
+                        <i class="bi bi-check-circle-fill"></i><div><p th:text="${mensajeExito}"></p></div>
                     </div>
-
                     <div class="rv-documento-aviso rv-aviso-error" role="alert" th:if="${mensajeError != null}">
-
-                        <i class="bi bi-exclamation-circle-fill"></i>
-
-                        <div>
-
-                            <strong>No se pudo completar la operación</strong>
-
-                            <p th:text="${mensajeError}"></p>
-
-                        </div>
-
+                        <i class="bi bi-exclamation-circle-fill"></i><div><p th:text="${mensajeError}"></p></div>
                     </div>
 
-                    <!-- ========================================== -->
-                    <!-- DOCUMENTO DE FACTURACION                   -->
-                    <!-- ========================================== -->
+                    <!-- ACCIONES -->
+                    <div class="rv-factura-barra">
+                        <a class="rv-documento-boton rv-boton-secundario" th:href="@{/cliente/facturas}">
+                            <i class="bi bi-arrow-left"></i> Mis facturas
+                        </a>
+                        <div class="rv-documento-acciones">
+                            <a class="rv-documento-boton rv-boton-secundario" th:if="${pdfDisponible}"
+                                th:href="@{${urlFacturaPdf}}" target="_blank" rel="noopener"
+                                th:attr="data-visor-factura=${factura.idFactura}">
+                                <i class="bi bi-file-earmark-pdf"></i> Ver PDF
+                            </a>
+                            <!-- EL PAGO EN LINEA SE HABILITA CON LA PAGINA DE PAGO (PENDIENTE) -->
+                            <button type="button" class="rv-documento-boton rv-boton-principal" th:if="${puedePagar == true}"
+                                disabled title="El pago en línea estará disponible pronto">
+                                <i class="bi bi-credit-card"></i> Pagar
+                            </button>
+                        </div>
+                    </div>
 
-                    <article class="rv-documento" id="documentoFactura">
+                    <article class="rv-documento rv-factura-hoja" id="documentoFactura" th:with="v=${vistaFactura}">
 
-                        <!-- ====================================== -->
-                        <!-- ENCABEZADO EMPRESARIAL                 -->
-                        <!-- ====================================== -->
-
-                        <header class="rv-documento-encabezado">
-
+                        <!-- ENCABEZADO: EMPRESA Y DATOS DEL COMPROBANTE -->
+                        <header class="rv-factura-hoja-encabezado">
                             <div class="rv-documento-marca">
-
-                                <div class="rv-documento-logo">
-
-                                    <img th:src="@{/img/grua.svg}" alt="Logo de Rescate Vial CR"
-                                        class="rv-documento-logo-imagen">
-
-                                </div>
-
                                 <div>
-
                                     <h2>Rescate Vial CR</h2>
-
-                                    <p>Gestión de asistencia vehicular</p>
-
-                                    <span>
-
-                                        <i class="bi bi-geo-alt"></i>
-
-                                        Costa Rica
-
-                                    </span>
-
+                                    <p>Sistema Integral de Asistencia Vial</p>
                                 </div>
-
                             </div>
-
-                            <div class="rv-documento-identificacion">
-
-                                <span class="rv-documento-etiqueta">
-
-                                    FACTURACIÓN DE SERVICIOS
-
-                                </span>
-
-                                <h1 th:text="${'Factura #' + factura.idFactura}">
-
-                                    Factura #000
-
-                                </h1>
-
-                                <span class="rv-documento-estado" th:classappend="${factura.idEstado == 82
-                                          ? ' rv-estado-pendiente'
-                                          : (factura.idEstado == 83
-                                          ? ' rv-estado-facturado'
-                                          : (factura.idEstado == 84
-                                          ? ' rv-estado-rechazado'
-                                          : ' rv-estado-neutral'))}">
-
+                            <div class="rv-factura-comprobante">
+                                <span class="rv-factura-tipo">FACTURA</span>
+                                <dl>
+                                    <div><dt>Consecutivo</dt><dd th:text="${factura.idFactura}">000</dd></div>
+                                    <div><dt>Fecha</dt><dd th:text="${(factura.fechaFactura != null ? #temporals.format(factura.fechaFactura, 'dd/MM/yyyy') : 'No registrada')
+                                        + (!#strings.isEmpty(factura.horaFactura) ? ' ' + factura.horaFactura : '')}">01/01/2026</dd></div>
+                                    <div><dt>Moneda</dt><dd>CRC</dd></div>
+                                    <div><dt>Condición</dt><dd>Contado</dd></div>
+                                </dl>
+                                <span class="rv-documento-estado" th:classappend="${factura.idEstado == 82 ? ' rv-estado-pendiente'
+                                      : (factura.idEstado == 83 ? ' rv-estado-facturado'
+                                      : (factura.idEstado == 84 ? ' rv-estado-rechazado' : ' rv-estado-neutral'))}">
                                     <i class="bi bi-circle-fill"></i>
-
-                                    <span th:text="${factura.estado != null
-                                        ? factura.estado
-                                        : 'Sin estado'}">
-
-                                        FACTURA PENDIENTE
-
-                                    </span>
-
+                                    <span th:text="${factura.estado != null ? factura.estado : 'Sin estado'}">FACTURA PENDIENTE</span>
                                 </span>
-
                             </div>
-
                         </header>
 
-                        <!-- ====================================== -->
-                        <!-- INFORMACION GENERAL                    -->
-                        <!-- ====================================== -->
+                        <!-- EMISOR Y RECEPTOR -->
+                        <div class="rv-factura-partes">
+                            <section class="rv-factura-parte" th:if="${v != null}">
+                                <h3>Emisor</h3>
+                                <strong th:text="${v.emisor.nombre}">RESCATE VIAL CR</strong>
+                                <span th:if="${!#strings.isEmpty(v.emisor.identificacion)}" th:text="${'Identificación: ' + v.emisor.identificacion}"></span>
+                                <span th:if="${!#strings.isEmpty(v.emisor.telefono)}" th:text="${'Tel: ' + v.emisor.telefono}"></span>
+                                <span th:if="${!#strings.isEmpty(v.emisor.correo)}" th:text="${v.emisor.correo}"></span>
+                                <span th:if="${!#strings.isEmpty(v.emisor.direccion)}" th:text="${v.emisor.direccion}"></span>
+                                <span th:if="${!#strings.isEmpty(v.emisor.actividad)}" th:text="${v.emisor.actividad}"></span>
+                            </section>
+                            <section class="rv-factura-parte">
+                                <h3>Receptor</h3>
+                                <strong th:text="${nombreCompletoFactura}">Cliente</strong>
+                                <span th:if="${incidente != null and !#strings.isEmpty(incidente.vehiculoEtiqueta)}" th:text="${'Vehículo: ' + incidente.vehiculoEtiqueta}"></span>
+                                <span th:if="${incidente != null and !#strings.isEmpty(incidente.placaVehiculo)}">Placa: <strong th:text="${incidente.placaVehiculo}"></strong></span>
+                                <span th:if="${factura.idIncidente != null}">Incidente:
+                                    <a th:href="@{/cliente/incidentes/{id}(id=${factura.idIncidente})}" th:text="${factura.idIncidente}"></a></span>
+                                <span th:if="${factura.idProforma != null}">Proforma:
+                                    <a th:href="@{/cliente/proformas/{id}(id=${factura.idProforma})}" th:text="${factura.idProforma}"></a></span>
+                                <span th:if="${factura.idVenta != null}" th:text="${'Venta: ' + factura.idVenta}"></span>
+                            </section>
+                        </div>
 
-                        <section class="rv-documento-seccion">
+                        <!-- DETALLE: MISMAS COLUMNAS QUE EL PDF -->
+                        <p class="rv-factura-vacio" th:if="${v == null or #lists.isEmpty(v.filas)}">
+                            Desglose de venta no disponible.
+                        </p>
+                        <div class="rv-documento-tabla-contenedor" th:if="${v != null and !#lists.isEmpty(v.filas)}">
+                            <table class="rv-documento-tabla rv-factura-tabla">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Código</th>
+                                        <th scope="col">Descripción</th>
+                                        <th scope="col" class="rv-texto-derecha">Cant</th>
+                                        <th scope="col">Unid</th>
+                                        <th scope="col" class="rv-texto-derecha">Precio</th>
+                                        <th scope="col" class="rv-texto-derecha">Desc</th>
+                                        <th scope="col" class="rv-texto-derecha">IVA %</th>
+                                        <th scope="col" class="rv-texto-derecha">IVA</th>
+                                        <th scope="col" class="rv-texto-derecha">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="fila : ${v.filas}">
+                                        <td th:text="${fila.codigo}">SER-1</td>
+                                        <td class="rv-documento-descripcion" th:text="${fila.descripcion}">Descripción</td>
+                                        <td class="rv-texto-derecha" th:text="${#numbers.formatDecimal(fila.cantidad, 1, 'POINT', 2, 'COMMA')}">1,00</td>
+                                        <td th:text="${fila.unidad}">Sp</td>
+                                        <td class="rv-texto-derecha" th:text="${#numbers.formatDecimal(fila.precioUnitario, 1, 'POINT', 2, 'COMMA')}">0,00</td>
+                                        <td class="rv-texto-derecha" th:text="${#numbers.formatDecimal(fila.descuento, 1, 'POINT', 2, 'COMMA')}">0,00</td>
+                                        <td class="rv-texto-derecha" th:text="${#numbers.formatDecimal(fila.ivaPorcentaje, 1, 'POINT', 2, 'COMMA') + '%'}">13,00%</td>
+                                        <td class="rv-texto-derecha" th:text="${#numbers.formatDecimal(fila.iva, 1, 'POINT', 2, 'COMMA')}">0,00</td>
+                                        <td class="rv-texto-derecha"><strong th:text="${#numbers.formatDecimal(fila.total, 1, 'POINT', 2, 'COMMA')}">0,00</strong></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
 
-                            <div class="rv-documento-titulo">
-
-                                <div class="rv-documento-icono">
-
-                                    <i class="bi bi-receipt"></i>
-
-                                </div>
-
-                                <div>
-
-                                    <h3>Información de facturación</h3>
-
-                                    <p>Datos generales del documento.</p>
-
-                                </div>
-
+                        <!-- PAGOS, TOTAL EN LETRAS Y TOTALES -->
+                        <div class="rv-factura-cierre">
+                            <div class="rv-factura-notas">
+                                <h4>Pagos</h4>
+                                <p th:text="${totalPagado == null ? 'Información de pagos no disponible.'
+                                    : (totalPagado.signum() == 0 ? 'No se registran pagos para esta factura.'
+                                    : 'Pagos registrados — ₡ ' + #numbers.formatDecimal(totalPagado, 1, 'POINT', 2, 'COMMA'))}"></p>
+                                <th:block th:if="${v != null}">
+                                    <h4>Total en letras</h4>
+                                    <p th:text="${v.totalEnLetras}"></p>
+                                </th:block>
                             </div>
 
-                            <div class="rv-documento-datos">
-
-                                <!-- NUMERO DE FACTURA -->
-
-                                <div class="rv-documento-dato">
-
-                                    <span>Número de factura</span>
-
-                                    <strong th:text="${factura.idFactura}">
-                                        000
-                                    </strong>
-
-                                </div>
-
-                                <!-- FECHA DE EMISION -->
-
-                                <div class="rv-documento-dato">
-
-                                    <span>Fecha de emisión</span>
-
-                                    <strong th:text="${factura.fechaFactura != null
-                                        ? #temporals.format(
-                                            factura.fechaFactura,
-                                            'dd/MM/yyyy')
-                                        : 'No registrada'}">
-
-                                        No registrada
-
-                                    </strong>
-
-                                </div>
-
-                                <!-- HORA DE EMISION -->
-
-                                <div class="rv-documento-dato">
-
-                                    <span>Hora de emisión</span>
-
-                                    <strong th:text="${!#strings.isEmpty(factura.horaFactura)
-                                        ? factura.horaFactura
-                                        : 'No registrada'}">
-
-                                        No registrada
-
-                                    </strong>
-
-                                </div>
-
-                                <!-- MONEDA -->
-
-                                <div class="rv-documento-dato">
-
-                                    <span>Moneda</span>
-
-                                    <strong>CRC - Colones</strong>
-
-                                </div>
-
-                                <!-- NUMERO DE VENTA -->
-
-                                <div class="rv-documento-dato">
-
-                                    <span>Número de venta</span>
-
-                                    <strong th:text="${factura.idVenta != null
-                                        ? '#' + factura.idVenta
-                                        : 'No disponible'}">
-
-                                        #000
-
-                                    </strong>
-
-                                </div>
-
-                                <!-- PROFORMA ASOCIADA -->
-
-                                <div class="rv-documento-dato">
-
-                                    <span>Proforma asociada</span>
-
-                                    <a th:if="${factura.idProforma != null}"
-                                        th:href="@{/cliente/proformas/{id}(id=${factura.idProforma})}">
-
-                                        <strong th:text="${'#' + factura.idProforma}">
-
-                                            #000
-
-                                        </strong>
-
-                                        <i class="bi bi-box-arrow-up-right"></i>
-
-                                    </a>
-
-                                    <strong th:if="${factura.idProforma == null}">
-
-                                        No disponible
-
-                                    </strong>
-
-                                </div>
-
-                                <!-- INCIDENTE ASOCIADO -->
-
-                                <div class="rv-documento-dato">
-
-                                    <span>Incidente asociado</span>
-
-                                    <a th:if="${factura.idIncidente != null}"
-                                        th:href="@{/cliente/incidentes/{id}(id=${factura.idIncidente})}">
-
-                                        <strong th:text="${'#' + factura.idIncidente}">
-
-                                            #000
-
-                                        </strong>
-
-                                        <i class="bi bi-box-arrow-up-right"></i>
-
-                                    </a>
-
-                                    <strong th:if="${factura.idIncidente == null}">
-
-                                        No disponible
-
-                                    </strong>
-
-                                </div>
-
-                                <!-- ESTADO -->
-
-                                <div class="rv-documento-dato">
-
-                                    <span>Estado de facturación</span>
-
-                                    <strong th:text="${factura.estado != null
-                                        ? factura.estado
-                                        : 'No disponible'}">
-
-                                        FACTURA PENDIENTE
-
-                                    </strong>
-
-                                </div>
-
-                            </div>
-
-                        </section>
-
-                        <!-- ====================================== -->
-                        <!-- INFORMACION DEL CLIENTE                -->
-                        <!-- ====================================== -->
-
-                        <section class="rv-documento-seccion">
-
-                            <div class="rv-documento-titulo">
-
-                                <div class="rv-documento-icono">
-
-                                    <i class="bi bi-person-vcard"></i>
-
-                                </div>
-
-                                <div>
-
-                                    <h3>Información del cliente</h3>
-
-                                    <p>Titular de la factura.</p>
-
-                                </div>
-
-                            </div>
-
-                            <div class="rv-documento-datos">
-
-                                <div class="rv-documento-dato">
-
-                                    <span>Cliente</span>
-
-                                    <strong th:text="${nombreVisible}">
-
-                                        Cliente
-
-                                    </strong>
-
-                                </div>
-
-                                <div class="rv-documento-dato">
-
-                                    <span>Usuario del portal</span>
-
-                                    <strong th:text="${cliente.username}">
-
-                                        Usuario
-
-                                    </strong>
-
-                                </div>
-
-                                <div class="rv-documento-dato">
-
-                                    <span>País de facturación</span>
-
-                                    <strong>Costa Rica</strong>
-
-                                </div>
-
-                                <div class="rv-documento-dato">
-
-                                    <span>Cuenta del cliente</span>
-
-                                    <a th:href="@{/cliente/cuenta}">
-
-                                        <strong>Consultar mi perfil</strong>
-
-                                        <i class="bi bi-box-arrow-up-right"></i>
-
-                                    </a>
-
-                                </div>
-
-                            </div>
-
-                        </section>
-
-                        <!-- ====================================== -->
-                        <!-- INFORMACION DEL INCIDENTE              -->
-                        <!-- ====================================== -->
-
-                        <section class="rv-documento-seccion" th:if="${incidente != null}">
-
-                            <div class="rv-documento-titulo rv-titulo-con-accion">
-
-                                <div class="rv-documento-icono">
-
-                                    <i class="bi bi-truck"></i>
-
-                                </div>
-
-                                <div>
-
-                                    <h3>Solicitud de asistencia</h3>
-
-                                    <p>Incidente relacionado con la factura.</p>
-
-                                </div>
-
-                                <a class="rv-documento-boton rv-boton-secundario" th:if="${incidente.id != null}"
-                                    th:href="@{/cliente/incidentes/{id}(id=${incidente.id})}">
-
-                                    <i class="bi bi-eye"></i>
-
-                                    Ver incidente
-
-                                </a>
-
-                            </div>
-
-                            <div class="rv-documento-datos">
-
-                                <!-- NUMERO DE INCIDENTE -->
-
-                                <div class="rv-documento-dato">
-
-                                    <span>Número de incidente</span>
-
-                                    <strong th:text="${incidente.id != null
-                                        ? '#' + incidente.id
-                                        : 'No disponible'}">
-
-                                        #000
-
-                                    </strong>
-
-                                </div>
-
-                                <!-- TIPO DE INCIDENTE -->
-
-                                <div class="rv-documento-dato">
-
-                                    <span>Tipo de incidente</span>
-
-                                    <strong th:text="${!#strings.isEmpty(incidente.tipoEtiqueta)
-                                        ? incidente.tipoEtiqueta
-                                        : 'No disponible'}">
-
-                                        No disponible
-
-                                    </strong>
-
-                                </div>
-
-                                <!-- ESTADO DEL INCIDENTE -->
-
-                                <div class="rv-documento-dato">
-
-                                    <span>Estado del incidente</span>
-
-                                    <strong th:text="${!#strings.isEmpty(incidente.estadoEtiqueta)
-                                        ? incidente.estadoEtiqueta
-                                        : 'No disponible'}">
-
-                                        No disponible
-
-                                    </strong>
-
-                                </div>
-
-                                <!-- PLACA DEL VEHICULO -->
-                                <!-- PROPIEDAD CORREGIDA: placaVehiculo -->
-
-                                <div class="rv-documento-dato">
-
-                                    <span>Placa del vehículo</span>
-
-                                    <strong th:text="${!#strings.isEmpty(incidente.placaVehiculo)
-                                        ? incidente.placaVehiculo
-                                        : 'No disponible'}">
-
-                                        No disponible
-
-                                    </strong>
-
-                                </div>
-
-                            </div>
-
-                        </section>
-
-                        <!-- ====================================== -->
-                        <!-- DETALLE COMERCIAL                      -->
-                        <!-- ====================================== -->
-
-                        <section class="rv-documento-seccion">
-
-                            <div class="rv-documento-titulo rv-titulo-con-accion">
-
-                                <div class="rv-documento-icono">
-
-                                    <i class="bi bi-tools"></i>
-
-                                </div>
-
-                                <div>
-
-                                    <h3>Detalle de servicios y repuestos</h3>
-
-                                    <p>Conceptos de la cotización asociada.</p>
-
-                                </div>
-
-                                <span class="rv-documento-contador" th:if="${detalles != null}"
-                                    th:text="${#lists.size(detalles) + ' concepto(s)'}">
-
-                                    0 conceptos
-
-                                </span>
-
-                            </div>
-
-                            <!-- SIN DETALLES DISPONIBLES -->
-
-                            <div class="rv-documento-vacio" th:if="${detalles == null
-                                     or #lists.isEmpty(detalles)}">
-
-                                <div class="rv-documento-vacio-icono">
-
-                                    <i class="bi bi-file-earmark-text"></i>
-
-                                </div>
-
-                                <h4>Desglose no disponible</h4>
-
-                                <p>
-
-                                    No se dispone del detalle comercial
-                                    asociado a esta factura.
-
-                                    Los importes generales se muestran
-                                    según el registro de facturación.
-
-                                </p>
-
-                            </div>
-
-                            <!-- TABLA DE CONCEPTOS -->
-
-                            <div class="rv-documento-tabla-contenedor" th:if="${detalles != null
-                                     and !#lists.isEmpty(detalles)}">
-
-                                <table class="rv-documento-tabla">
-
-                                    <thead>
-
-                                        <tr>
-
-                                            <th scope="col">N.º</th>
-
-                                            <th scope="col">Tipo</th>
-
-                                            <th scope="col">Descripción</th>
-
-                                            <th scope="col" class="rv-texto-centro">
-
-                                                Cantidad
-
-                                            </th>
-
-                                            <th scope="col" class="rv-texto-derecha">
-
-                                                Precio unitario
-
-                                            </th>
-
-                                            <th scope="col" class="rv-texto-derecha">
-
-                                                Subtotal
-
-                                            </th>
-
-                                        </tr>
-
-                                    </thead>
-
-                                    <tbody>
-
-                                        <tr th:each="detalle, iteracion : ${detalles}">
-
-                                            <td th:text="${iteracion.count}">
-
-                                                1
-
-                                            </td>
-
-                                            <td>
-
-                                                <span class="rv-documento-tipo rv-tipo-servicio"
-                                                    th:if="${detalle.idConcepto != null}">
-
-                                                    <i class="bi bi-tools"></i>
-
-                                                    Servicio
-
-                                                </span>
-
-                                                <span class="rv-documento-tipo rv-tipo-repuesto"
-                                                    th:if="${detalle.idRepuesto != null}">
-
-                                                    <i class="bi bi-gear"></i>
-
-                                                    Repuesto
-
-                                                </span>
-
-                                                <span th:if="${detalle.idConcepto == null
-                                                    and detalle.idRepuesto == null}">
-
-                                                    Sin clasificación
-
-                                                </span>
-
-                                            </td>
-
-                                            <td class="rv-documento-descripcion">
-
-                                                <strong th:text="${detalle.descripcion != null
-                                                    ? detalle.descripcion
-                                                    : 'Sin descripción'}">
-
-                                                    Descripción
-
-                                                </strong>
-
-                                            </td>
-
-                                            <td class="rv-texto-centro" th:text="${detalle.cantidad != null
-                                                    ? #numbers.formatDecimal(
-                                                        detalle.cantidad,
-                                                        1,
-                                                        'POINT',
-                                                        2,
-                                                        'COMMA')
-                                                    : 'No disponible'}">
-
-                                                1,00
-
-                                            </td>
-
-                                            <td class="rv-texto-derecha rv-documento-moneda" th:text="${detalle.precioUnitario != null
-                                                    ? '₡ ' + #numbers.formatDecimal(
-                                                        detalle.precioUnitario,
-                                                        1,
-                                                        'POINT',
-                                                        2,
-                                                        'COMMA')
-                                                    : 'No disponible'}">
-
-                                                ₡ 0,00
-
-                                            </td>
-
-                                            <td class="rv-texto-derecha rv-documento-moneda">
-
-                                                <strong th:text="${detalle.subtotal != null
-                                                    ? '₡ ' + #numbers.formatDecimal(
-                                                        detalle.subtotal,
-                                                        1,
-                                                        'POINT',
-                                                        2,
-                                                        'COMMA')
-                                                    : 'No disponible'}">
-
-                                                    ₡ 0,00
-
-                                                </strong>
-
-                                            </td>
-
-                                        </tr>
-
-                                    </tbody>
-
-                                </table>
-
-                            </div>
-
-                            <!-- ================================== -->
-                            <!-- RESUMEN ECONOMICO                  -->
-                            <!-- ================================== -->
-
-                            <div class="rv-factura-liquidacion">
-
-                                <div class="rv-factura-liquidacion-info">
-
-                                    <div class="rv-documento-icono">
-
-                                        <i class="bi bi-info-circle"></i>
-
-                                    </div>
-
-                                    <div>
-
-                                        <strong>Información de facturación</strong>
-
-                                        <p>
-
-                                            Los importes corresponden al registro
-                                            de la factura en el sistema.
-
-                                        </p>
-
-                                        <p>
-
-                                            Los impuestos y deducciones se
-                                            muestran según los valores
-                                            registrados en Oracle.
-
-                                        </p>
-
-                                        <span>
-
-                                            Moneda: colones costarricenses (CRC).
-
-                                        </span>
-
-                                    </div>
-
-                                </div>
-
-                                <div class="rv-factura-liquidacion-detalle">
-
-                                    <!-- SUBTOTAL -->
-
-                                    <div class="rv-factura-importe-fila">
-
-                                        <span>Subtotal</span>
-
-                                        <strong th:text="${factura.subtotal != null
-                                            ? '₡ ' + #numbers.formatDecimal(
-                                                factura.subtotal,
-                                                1,
-                                                'POINT',
-                                                2,
-                                                'COMMA')
-                                            : 'No disponible'}">
-
-                                            ₡ 0,00
-
-                                        </strong>
-
-                                    </div>
-
-                                    <!-- DEDUCCIONES -->
-
-                                    <div class="rv-factura-importe-fila">
-
-                                        <span>Deducciones</span>
-
-                                        <strong th:text="${factura.deducciones != null
-                                            ? '₡ ' + #numbers.formatDecimal(
-                                                factura.deducciones,
-                                                1,
-                                                'POINT',
-                                                2,
-                                                'COMMA')
-                                            : 'No disponible'}">
-
-                                            ₡ 0,00
-
-                                        </strong>
-
-                                    </div>
-
-                                    <!-- IMPUESTOS -->
-
-                                    <div class="rv-factura-importe-fila">
-
-                                        <span>Impuestos</span>
-
-                                        <strong th:text="${factura.impuestos != null
-                                            ? '₡ ' + #numbers.formatDecimal(
-                                                factura.impuestos,
-                                                1,
-                                                'POINT',
-                                                2,
-                                                'COMMA')
-                                            : 'No disponible'}">
-
-                                            ₡ 0,00
-
-                                        </strong>
-
-                                    </div>
-
-                                    <!-- TOTAL FACTURADO -->
-
-                                    <div class="rv-documento-total">
-
-                                        <div class="rv-documento-total-icono">
-
-                                            <i class="bi bi-receipt"></i>
-
-                                        </div>
-
-                                        <div>
-
-                                            <span>TOTAL FACTURADO</span>
-
-                                            <strong th:text="${totalFactura != null
-                                                ? '₡ ' + #numbers.formatDecimal(
-                                                    totalFactura,
-                                                    1,
-                                                    'POINT',
-                                                    2,
-                                                    'COMMA')
-                                                : 'No disponible'}">
-
-                                                ₡ 0,00
-
-                                            </strong>
-
-                                            <small>
-
-                                                Importe total de la factura
-
-                                            </small>
-
-                                        </div>
-
-                                    </div>
-
-                                </div>
-
-                            </div>
-
-                        </section>
-
-                        <!-- ====================================== -->
-                        <!-- RESUMEN DE PAGOS                       -->
-                        <!-- ====================================== -->
-
-                        <section class="rv-documento-seccion">
-
-                            <div class="rv-documento-titulo">
-
-                                <div class="rv-documento-icono">
-
-                                    <i class="bi bi-wallet2"></i>
-
-                                </div>
-
-                                <div>
-
-                                    <h3>Resumen de pagos</h3>
-
-                                    <p>
-
-                                        Consulta el estado financiero
-                                        de tu factura.
-
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                            <div class="rv-factura-resumen-grid">
-
-                                <!-- TOTAL FACTURADO -->
-
-                                <div class="rv-factura-resumen-card">
-
-                                    <div class="rv-factura-resumen-icono">
-
-                                        <i class="bi bi-receipt"></i>
-
-                                    </div>
-
-                                    <div>
-
-                                        <span>Total facturado</span>
-
-                                        <strong th:text="${totalFactura != null
-                                            ? '₡ ' + #numbers.formatDecimal(
-                                                totalFactura,
-                                                1,
-                                                'POINT',
-                                                2,
-                                                'COMMA')
-                                            : 'No disponible'}">
-
-                                            ₡ 0,00
-
-                                        </strong>
-
-                                        <small>Importe original</small>
-
-                                    </div>
-
-                                </div>
-
-                                <!-- TOTAL PAGADO -->
-
-                                <div class="rv-factura-resumen-card rv-factura-resumen-pagado">
-
-                                    <div class="rv-factura-resumen-icono">
-
-                                        <i class="bi bi-check-circle"></i>
-
-                                    </div>
-
-                                    <div>
-
-                                        <span>Total pagado</span>
-
-                                        <strong th:text="${totalPagado != null
-                                            ? '₡ ' + #numbers.formatDecimal(
-                                                totalPagado,
-                                                1,
-                                                'POINT',
-                                                2,
-                                                'COMMA')
-                                            : 'No disponible'}">
-
-                                            ₡ 0,00
-
-                                        </strong>
-
-                                        <small>Pagos registrados</small>
-
-                                    </div>
-
-                                </div>
-
-                                <!-- SALDO PENDIENTE -->
-
-                                <div class="rv-factura-resumen-card rv-factura-resumen-saldo"
-                                    th:if="${factura.idEstado != 84}">
-
-                                    <div class="rv-factura-resumen-icono">
-
-                                        <i class="bi bi-hourglass-split"></i>
-
-                                    </div>
-
-                                    <div>
-
-                                        <span>Saldo pendiente</span>
-
-                                        <strong th:text="${saldoPendiente != null
-                                            ? '₡ ' + #numbers.formatDecimal(
-                                                saldoPendiente,
-                                                1,
-                                                'POINT',
-                                                2,
-                                                'COMMA')
-                                            : 'No disponible'}">
-
-                                            ₡ 0,00
-
-                                        </strong>
-
-                                        <small>Importe restante</small>
-
-                                    </div>
-
-                                </div>
-
-                                <!-- FACTURA ANULADA -->
-
-                                <div class="rv-factura-resumen-card rv-factura-resumen-anulado"
-                                    th:if="${factura.idEstado == 84}">
-
-                                    <div class="rv-factura-resumen-icono">
-
-                                        <i class="bi bi-x-circle"></i>
-
-                                    </div>
-
-                                    <div>
-
-                                        <span>Estado de cobro</span>
-
-                                        <strong>Anulada</strong>
-
-                                        <small>No admite pagos</small>
-
-                                    </div>
-
-                                </div>
-
-                            </div>
-
-                            <!-- ================================== -->
-                            <!-- FACTURA PENDIENTE                  -->
-                            <!-- ================================== -->
-
-                            <div class="rv-documento-aviso rv-aviso-advertencia rv-factura-aviso" th:if="${factura.idEstado == 82
-                                     and totalPagado != null
-                                     and totalPagado == 0}">
-
-                                <i class="bi bi-clock-fill"></i>
-
-                                <div>
-
-                                    <strong>Factura pendiente de pago</strong>
-
-                                    <p>
-
-                                        Esta factura todavía no registra
-                                        pagos aplicados.
-
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                            <!-- ================================== -->
-                            <!-- FACTURA CON ABONOS                 -->
-                            <!-- ================================== -->
-
-                            <div class="rv-documento-aviso rv-aviso-info rv-factura-aviso" th:if="${factura.idEstado == 82
-                                     and totalPagado != null
-                                     and totalPagado > 0
-                                     and saldoPendiente != null
-                                     and saldoPendiente > 0}">
-
-                                <i class="bi bi-info-circle-fill"></i>
-
-                                <div>
-
-                                    <strong>Factura con pagos parciales</strong>
-
-                                    <p>
-
-                                        Se han registrado abonos.
-                                        Todavía existe un saldo pendiente.
-
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                            <!-- ================================== -->
-                            <!-- FACTURA PAGADA                     -->
-                            <!-- ================================== -->
-
-                            <div class="rv-documento-aviso rv-aviso-exito rv-factura-aviso" th:if="${factura.idEstado == 83
-                                     and saldoPendiente != null
-                                     and saldoPendiente == 0}">
-
-                                <i class="bi bi-check-circle-fill"></i>
-
-                                <div>
-
-                                    <strong>Factura pagada completamente</strong>
-
-                                    <p>
-
-                                        El importe de esta factura se
-                                        encuentra cancelado.
-
-                                        Gracias por utilizar los servicios
-                                        de Rescate Vial CR.
-
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                            <!-- ================================== -->
-                            <!-- FACTURA ANULADA                    -->
-                            <!-- ================================== -->
-
-                            <div class="rv-documento-aviso rv-aviso-error rv-factura-aviso"
-                                th:if="${factura.idEstado == 84}">
-
-                                <i class="bi bi-x-circle-fill"></i>
-
-                                <div>
-
-                                    <strong>Factura anulada</strong>
-
-                                    <p>
-
-                                        Este documento se conserva
-                                        únicamente para consulta.
-
-                                        No se pueden registrar pagos
-                                        sobre una factura anulada.
-
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                            <!-- ================================== -->
-                            <!-- ESTADOS NO CONTEMPLADOS            -->
-                            <!-- ================================== -->
-
-                            <div class="rv-documento-aviso rv-aviso-info rv-factura-aviso" th:if="${factura.idEstado != 82
-                                     and factura.idEstado != 83
-                                     and factura.idEstado != 84}">
-
-                                <i class="bi bi-info-circle-fill"></i>
-
-                                <div>
-
-                                    <strong>Estado de facturación</strong>
-
-                                    <p>
-
-                                        La factura se encuentra disponible
-                                        para consulta.
-
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                        </section>
-
-                        <!-- ====================================== -->
-                        <!-- METODOS DE PAGO                        -->
-                        <!-- ====================================== -->
-
-                        <section class="rv-documento-seccion" id="metodos-pago" th:if="${puedePagar == true
-                                     and factura.idEstado == 82
-                                     and saldoPendiente != null
-                                     and saldoPendiente > 0}">
-
-                            <div class="rv-documento-titulo">
-
-                                <div class="rv-documento-icono">
-
-                                    <i class="bi bi-credit-card"></i>
-
-                                </div>
-
-                                <div>
-
-                                    <h3>Métodos de pago</h3>
-
-                                    <p>Opciones de pago del portal.</p>
-
-                                </div>
-
-                            </div>
-
-                            <div class="rv-factura-metodos-grid">
-
-                                <!-- SINPE MOVIL -->
-
-                                <div class="rv-factura-metodo">
-
-                                    <div class="rv-factura-metodo-icono">
-
-                                        <i class="bi bi-phone"></i>
-
-                                    </div>
-
-                                    <h4>SINPE Móvil</h4>
-
-                                    <p>
-
-                                        Pago mediante el sistema
-                                        SINPE Móvil de Costa Rica.
-
-                                    </p>
-
-                                </div>
-
-                                <!-- TARJETA -->
-
-                                <div class="rv-factura-metodo">
-
-                                    <div class="rv-factura-metodo-icono">
-
-                                        <i class="bi bi-credit-card-2-front"></i>
-
-                                    </div>
-
-                                    <h4>Tarjeta bancaria</h4>
-
-                                    <p>
-
-                                        Simulación de pago con
-                                        tarjeta de crédito o débito.
-
-                                    </p>
-
-                                    <span class="rv-factura-metodo-etiqueta">
-
-                                        SIMULACIÓN
-
-                                    </span>
-
-                                </div>
-
-                                <!-- TRANSFERENCIA -->
-
-                                <div class="rv-factura-metodo">
-
-                                    <div class="rv-factura-metodo-icono">
-
-                                        <i class="bi bi-bank"></i>
-
-                                    </div>
-
-                                    <h4>Transferencia bancaria</h4>
-
-                                    <p>
-
-                                        Simulación de transferencia
-                                        desde una entidad bancaria.
-
-                                    </p>
-
-                                    <span class="rv-factura-metodo-etiqueta">
-
-                                        SIMULACIÓN
-
-                                    </span>
-
-                                </div>
-
-                                <!-- EFECTIVO -->
-
-                                <div class="rv-factura-metodo">
-
-                                    <div class="rv-factura-metodo-icono">
-
-                                        <i class="bi bi-cash-stack"></i>
-
-                                    </div>
-
-                                    <h4>Efectivo</h4>
-
-                                    <p>
-
-                                        Pago presencial sujeto
-                                        a confirmación administrativa.
-
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                            <!-- AVISO TEMPORAL DE INTEGRACION -->
-
-                            <div class="rv-documento-aviso rv-aviso-info rv-factura-aviso">
-
-                                <i class="bi bi-info-circle-fill"></i>
-
-                                <div>
-
-                                    <strong>Disponibilidad de pagos</strong>
-
-                                    <p>
-
-                                        Los formularios de pago en línea
-                                        todavía no están habilitados.
-
-                                        Esta sección presenta las opciones
-                                        que se integrarán al portal.
-
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                        </section>
-
-                        <!-- ====================================== -->
-                        <!-- HISTORIAL DE PAGOS                     -->
-                        <!-- ====================================== -->
-
-                        <section class="rv-documento-seccion" id="historial-pagos">
-
-                            <div class="rv-documento-titulo">
-
-                                <div class="rv-documento-icono">
-
-                                    <i class="bi bi-clock-history"></i>
-
-                                </div>
-
-                                <div>
-
-                                    <h3>Historial de pagos</h3>
-
-                                    <p>
-
-                                        Registro de las transacciones
-                                        asociadas a la factura.
-
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                            <div class="rv-documento-vacio">
-
-                                <div class="rv-documento-vacio-icono">
-
-                                    <i class="bi bi-journal-text"></i>
-
-                                </div>
-
-                                <h4>Consulta detallada en preparación</h4>
-
-                                <p>
-
-                                    El historial individual de pagos
-                                    todavía no se encuentra habilitado.
-
-                                    Puedes consultar el total pagado
-                                    en el resumen financiero de la factura.
-
-                                </p>
-
-                            </div>
-
-                        </section>
-
-                        <!-- ====================================== -->
-                        <!-- DOCUMENTOS DE FACTURACION              -->
-                        <!-- ====================================== -->
-
-                        <section class="rv-documento-seccion" id="documentos-factura">
-
-                            <div class="rv-documento-titulo">
-
-                                <div class="rv-documento-icono">
-
-                                    <i class="bi bi-file-earmark-pdf"></i>
-
-                                </div>
-
-                                <div>
-
-                                    <h3>Documentos de facturación</h3>
-
-                                    <p>
-
-                                        Consulta y conservación del documento.
-
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                            <div class="rv-documento-aviso rv-aviso-info" th:unless="${pdfDisponible}">
-
-                                <i class="bi bi-info-circle-fill"></i>
-
-                                <div>
-
-                                    <strong>Documento no disponible</strong>
-
-                                    <p>
-
-                                        Esta factura todavía no tiene
-                                        el detalle de venta necesario
-                                        para generar su documento PDF.
-
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                            <div class="rv-documento-acciones">
-
-                                <!-- VER FACTURA: ABRE EL PDF EN EL VISOR (VENTANA APARTE) -->
-
-                                <a class="rv-documento-boton rv-boton-principal" th:if="${pdfDisponible}"
-                                    th:href="@{${urlFacturaPdf}}" target="_blank" rel="noopener"
-                                    th:attr="data-visor-factura=${factura.idFactura}">
-
-                                    <i class="bi bi-file-earmark-pdf"></i>
-
-                                    Ver factura
-
-                                </a>
-
-                                <a class="rv-documento-boton rv-boton-secundario"
-                                    th:href="@{/cliente/inicio#mis-facturas}">
-
-                                    <i class="bi bi-arrow-left"></i>
-
-                                    Volver a mis facturas
-
-                                </a>
-
-                                <a class="rv-documento-boton rv-boton-secundario" th:if="${factura.idProforma != null}"
-                                    th:href="@{/cliente/proformas/{id}(id=${factura.idProforma})}">
-
-                                    <i class="bi bi-file-earmark-text"></i>
-
-                                    Consultar proforma
-
-                                </a>
-
-                            </div>
-
-                        </section>
-
-                        <!-- ====================================== -->
-                        <!-- PIE DEL DOCUMENTO                      -->
-                        <!-- ====================================== -->
-
-                        <footer class="rv-documento-pie">
-
-                            <div class="rv-documento-seguridad">
-
-                                <div class="rv-documento-icono">
-
-                                    <i class="bi bi-shield-lock"></i>
-
-                                </div>
-
-                                <div>
-
-                                    <strong>Información protegida</strong>
-
-                                    <p>
-
-                                        La información financiera se consulta
-                                        mediante tu cuenta autenticada
-                                        y las validaciones del servidor.
-
-                                        Nunca compartas contraseñas ni
-                                        códigos de seguridad bancarios.
-
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                            <div class="rv-documento-pie-marca">
-
-                                <strong>Rescate Vial CR</strong>
-
-                                <span>Gestión de asistencia vial</span>
-
-                            </div>
-
-                        </footer>
-
+                            <dl class="rv-factura-totales">
+                                <th:block th:if="${v != null and !#lists.isEmpty(v.filas)}">
+                                    <div><dt>Servicios</dt><dd th:text="${'₡ ' + #numbers.formatDecimal(v.servicios, 1, 'POINT', 2, 'COMMA')}"></dd></div>
+                                    <div><dt>Mercancías (repuestos)</dt><dd th:text="${'₡ ' + #numbers.formatDecimal(v.mercancias, 1, 'POINT', 2, 'COMMA')}"></dd></div>
+                                </th:block>
+                                <div><dt>Subtotal</dt>
+                                    <dd th:text="${factura.subtotal != null ? '₡ ' + #numbers.formatDecimal(factura.subtotal, 1, 'POINT', 2, 'COMMA') : '—'}"></dd></div>
+                                <div><dt>Descuentos</dt>
+                                    <dd th:text="${factura.deducciones != null ? '₡ ' + #numbers.formatDecimal(factura.deducciones, 1, 'POINT', 2, 'COMMA') : '₡ 0,00'}"></dd></div>
+                                <div><dt>Impuestos (IVA)</dt>
+                                    <dd th:text="${factura.impuestos != null ? '₡ ' + #numbers.formatDecimal(factura.impuestos, 1, 'POINT', 2, 'COMMA') : '—'}"></dd></div>
+                                <div class="rv-factura-total"><dt>TOTAL COMPROBANTE</dt>
+                                    <dd th:text="${totalFactura != null ? '₡ ' + #numbers.formatDecimal(totalFactura, 1, 'POINT', 2, 'COMMA') : '—'}"></dd></div>
+                                <div><dt>Total pagado</dt>
+                                    <dd th:text="${'₡ ' + #numbers.formatDecimal(totalPagado, 1, 'POINT', 2, 'COMMA')}"></dd></div>
+                                <div class="rv-factura-saldo" th:if="${factura.idEstado != 84}"
+                                    th:classappend="${saldoPendiente != null and saldoPendiente.signum() > 0} ? ' rv-factura-saldo-pendiente' : ''">
+                                    <dt>Saldo pendiente</dt>
+                                    <dd th:text="${'₡ ' + #numbers.formatDecimal(saldoPendiente, 1, 'POINT', 2, 'COMMA')}"></dd></div>
+                                <div class="rv-factura-anulada" th:if="${factura.idEstado == 84}">
+                                    <dt>Factura anulada</dt><dd>No requiere pago</dd></div>
+                            </dl>
+                        </div>
+
+                        <p class="rv-factura-nota">
+                            <i class="bi bi-info-circle" aria-hidden="true"></i>
+                            Documento informativo. No sustituye el comprobante electrónico tributario.
+                        </p>
                     </article>
-
-                    <!-- ========================================== -->
-                    <!-- NOTA COMPLEMENTARIA                        -->
-                    <!-- ========================================== -->
-
-                    <div class="rv-documento-nota">
-
-                        <i class="bi bi-file-earmark-text"></i>
-
-                        <span>
-
-                            Documento interno de facturación de Rescate Vial CR.
-                            No acredita por sí solo la emisión de un
-                            comprobante electrónico tributario.
-
-                        </span>
-
-                    </div>
-
                 </div>
-
             </main>
-
         </div>
-
     </div>
-
+    <script th:src="@{/js/sidebar.js}"></script>
     <script th:src="@{/js/visor-factura.js}"></script>
-
 </body>
-
 </html>

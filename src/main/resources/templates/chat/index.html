@@ -34,6 +34,20 @@
             </section>
         </div>
         <p id="chat-estado" role="status"></p>
+        <!-- AL CERRAR O VOLVER: OFRECER RESPALDO POR CORREO ANTES DE BORRAR LA CONVERSACION -->
+        <dialog id="chat-respaldo" class="chat-respaldo" aria-labelledby="chat-respaldo-titulo">
+            <h2 id="chat-respaldo-titulo">¿Deseas respaldar el chat?</h2>
+            <p>Al salir, la conversación con <strong id="chat-respaldo-contacto"></strong> se borrará.
+                Si eliges <strong>Sí</strong>, antes se envía a tu correo electrónico.</p>
+            <label for="chat-respaldo-correo">Correo electrónico</label>
+            <input id="chat-respaldo-correo" type="email" maxlength="254" autocomplete="email" placeholder="tucorreo@ejemplo.com">
+            <p id="chat-respaldo-estado" class="chat-respaldo-estado" role="status"></p>
+            <div class="chat-acciones">
+                <button type="button" id="chat-respaldo-no">No</button>
+                <button type="button" id="chat-respaldo-compartir" hidden><i class="bi bi-share" aria-hidden="true"></i> Compartir</button>
+                <button type="button" id="chat-respaldo-si" class="chat-principal">Sí</button>
+            </div>
+        </dialog>
     </main>
     <script defer th:src="@{/js/chat.js}" th:data-api="@{/api/chat}"
             th:data-csrf-header="${_csrf.headerName}" th:data-csrf-token="${_csrf.token}"></script>
