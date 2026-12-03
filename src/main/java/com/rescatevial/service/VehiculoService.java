@@ -49,6 +49,9 @@ import com.rescatevial.repository.VehiculoRepository;
  *
  * LAS VALIDACIONES DE REGISTRO
  * Y MODIFICACION NO UTILIZAN CACHE.
+ *
+ * EL MODELO DEBE CORRESPONDER A LA MARCA.
+ * EL ANIO ES UN CATALOGO INDEPENDIENTE.
  */
 
 @Service
@@ -697,6 +700,11 @@ public class VehiculoService {
          * NO SE UTILIZA CACHE PARA
          * REGISTRAR O MODIFICAR VEHICULOS.
          *
+         * EL MODELO DEBE CORRESPONDER
+         * A LA MARCA SELECCIONADA.
+         *
+         * EL ANIO ES UN CATALOGO INDEPENDIENTE.
+         *
          * EL PROPIETARIO ES OPCIONAL.
          */
 
@@ -723,48 +731,102 @@ public class VehiculoService {
 
                 Long activo = estadoActivo();
 
-                OpcionVehiculo marca = porId(marcas()).get(v.getIdMarca());
+                OpcionVehiculo marca = porId(marcas())
+                                .get(v.getIdMarca());
 
-                OpcionVehiculo modelo = porId(modelos()).get(v.getIdModelo());
+                OpcionVehiculo modelo = porId(modelos())
+                                .get(v.getIdModelo());
 
-                OpcionVehiculo anio = porId(anios()).get(v.getIdAnio());
+                OpcionVehiculo anio = porId(anios())
+                                .get(v.getIdAnio());
 
-                if (marca == null
+                /*
+                 * VALIDAR EXISTENCIA DE LOS CATALOGOS.
+                 */
 
-                                || modelo == null
-
-                                || anio == null
-
-                                || !Objects.equals(
-
-                                                v.getIdMarca(),
-
-                                                modelo.getPadreId())
-
-                                // EL AÑO ES UN CATALOGO INDEPENDIENTE: YA NO SE VALIDA CONTRA EL MODELO
-
-                                || !Objects.equals(
-
-                                                activo,
-
-                                                marca.getEstadoId())
-
-                                || !Objects.equals(
-
-                                                activo,
-
-                                                modelo.getEstadoId())
-
-                                || !Objects.equals(
-
-                                                activo,
-
-                                                anio.getEstadoId())) {
+                if (marca == null) {
 
                         throw new IllegalArgumentException(
 
-                                        "La marca, modelo o año no corresponden "
-                                                        + "entre sí o están inactivos.");
+                                        "La marca seleccionada no existe.");
+                }
+
+                if (modelo == null) {
+
+                        throw new IllegalArgumentException(
+
+                                        "El modelo seleccionado no existe.");
+                }
+
+                if (anio == null) {
+
+                        throw new IllegalArgumentException(
+
+                                        "El año seleccionado no existe.");
+                }
+
+                /*
+                 * VALIDAR RELACION ENTRE MARCA Y MODELO.
+                 */
+
+                if (!Objects.equals(
+
+                                v.getIdMarca(),
+
+                                modelo.getPadreId())) {
+
+                        throw new IllegalArgumentException(
+
+                                        "El modelo no corresponde "
+                                                        + "a la marca seleccionada.");
+                }
+
+                /*
+                 * VALIDAR ESTADO DE LA MARCA.
+                 */
+
+                if (!Objects.equals(
+
+                                activo,
+
+                                marca.getEstadoId())) {
+
+                        throw new IllegalArgumentException(
+
+                                        "La marca seleccionada está inactiva.");
+                }
+
+                /*
+                 * VALIDAR ESTADO DEL MODELO.
+                 */
+
+                if (!Objects.equals(
+
+                                activo,
+
+                                modelo.getEstadoId())) {
+
+                        throw new IllegalArgumentException(
+
+                                        "El modelo seleccionado está inactivo.");
+                }
+
+                /*
+                 * VALIDAR ESTADO DEL ANIO.
+                 *
+                 * NO SE VALIDA UNA RELACION CON EL MODELO
+                 * PORQUE EL CATALOGO DE ANIOS ES INDEPENDIENTE.
+                 */
+
+                if (!Objects.equals(
+
+                                activo,
+
+                                anio.getEstadoId())) {
+
+                        throw new IllegalArgumentException(
+
+                                        "El año seleccionado está inactivo.");
                 }
 
                 /*
@@ -1066,7 +1128,7 @@ public class VehiculoService {
 
                         var idsAnteriores = anteriores.stream()
 
-                                        .map(vehiculo -> vehiculo.getId())
+                                        .map(Vehiculo::getId)
 
                                         .collect(Collectors.toSet());
 
@@ -1368,9 +1430,7 @@ public class VehiculoService {
 
                                 nuevaPlaca,
 
-                                placaNormalizada(
-
-                                                vehiculo.getPlaca()))) {
+                                placaNormalizada(vehiculo.getPlaca()))) {
 
                         return;
                 }
