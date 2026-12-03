@@ -119,6 +119,9 @@ public class SecurityConfig {
                         "/reparaciones/**",
                         "/repuestos/**",
                         "/unidades/**").hasRole("ADMIN")
+                .requestMatchers("/api/observacion-temporal/presencia", "/api/observacion-temporal/administradores").hasAnyRole("ADMIN", "CLIENT")
+                .requestMatchers("/api/observacion-temporal/panel", "/api/observacion-temporal/eventos").hasRole("ADMIN")
+                .requestMatchers("/chat", "/api/chat/**").hasAnyRole("ADMIN", "CLIENT")
                 .requestMatchers("/menu/estado").authenticated()
                 .anyRequest().hasRole("ADMIN"))
                 .formLogin(form -> form
@@ -182,6 +185,8 @@ public class SecurityConfig {
                         response.sendRedirect(request.getContextPath() + "/login?oauthError=true");
                     }));
         }
+        // La ventana flotante del chat carga /chat dentro de la misma aplicación.
+        http.headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()));
         return http.build();
     }
 

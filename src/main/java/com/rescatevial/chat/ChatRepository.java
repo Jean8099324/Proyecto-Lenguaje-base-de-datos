@@ -1,0 +1,115 @@
+package com.rescatevial.chat;
+
+import jakarta.annotation.PreDestroy;
+import java.io.Serializable;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
+import org.h2.mvstore.MVMap;
+import org.h2.mvstore.MVStore;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.stereotype.Repository;
+
+@Repository
+class ChatRepository {
+
+    private final MVStore almacen;
+    private final MVMap<Long, String[]> mensajes;
+    private final MVMap<String, Long> participantes;
+    private final MVMap<String, Long> solicitudes;
+
+    ChatRepository(@Value("${rescatevial.chat.archivo:}") String ruta) {
+        var configuracion = new MVStore.Builder().autoCommitDisabled();
+        if (!ruta.isBlank()) {
+            configuracion.fileName(Path.of(ruta + ".mv.db").toAbsolutePath().toString());
+        }
+        almacen = configuracion.open();
+        mensajes = almacen.openMap("mensajes");
+        participantes = almacen.openMap("participantes");
+        solicitudes = almacen.openMap("solicitudes");
+    }
+
+    synchronized List<Conversacion> bandeja(long usuario) {
+        String prefijo = segmento(usuario);
+        List<Conversacion> bandeja = new ArrayList<>();
+        String entrada = participantes.ceilingKey(prefijo);
+        while (entrada != null && entrada.startsWith(prefijo)) {
+            String grupo = entrada.substring(0, 40);
+            String ultima = participantes.lowerKey(grupo + ':');
+            long id = participantes.get(ultima);
+            String[] mensaje = mensajes.get(id);
+            boolean propio = mensaje[0].equals(Long.toString(usuario));
+            long contacto = Long.parseLong(grupo.substring(20, 39));
+            bandeja.add(new Conversacion(contacto, propio ? mensaje[3] : mensaje[1], mensaje[4], id, !propio, esZumbido(mensaje)));
+            entrada = participantes.ceilingKey(grupo + ':');
+        }
+        bandeja.sort(Comparator.comparingLong(Conversacion::ultimoId).reversed());
+        return bandeja;
+    }
+
+    synchronized List<Mensaje> mensajes(long usuario, long contacto, long antes) {
+        if (contacto < 1 || antes < 1) {
+            return List.of();
+        }
+        String prefijo = segmento(usuario) + segmento(contacto);
+        String clave = participantes.lowerKey(prefijo + segmento(antes));
+        List<Mensaje> recientes = new ArrayList<>();
+        while (recientes.size() < 50 && clave != null && clave.startsWith(prefijo)) {
+            long id = participantes.get(clave);
+            String[] mensaje = mensajes.get(id);
+            recientes.add(new Mensaje(id, mensaje[0].equals(Long.toString(usuario)), mensaje[4], mensaje[5], esZumbido(mensaje)));
+            clave = participantes.lowerKey(clave);
+        }
+        return recientes.reversed();
+    }
+
+    synchronized void enviar(Contacto remitente, Contacto destino, String texto, UUID solicitud, boolean zumbido) {
+        String clave = remitente.id() + "/" + solicitud;
+        Long anterior = solicitudes.get(clave);
+        if (anterior != null) {
+            String[] mensaje = mensajes.get(anterior);
+            if (!mensaje[2].equals(Long.toString(destino.id())) || !mensaje[4].equals(texto) || esZumbido(mensaje) != zumbido) {
+                throw new DuplicateKeyException("La solicitud ya identifica otro mensaje.");
+            }
+            return;
+        }
+
+        Long ultimo = mensajes.lastKey();
+        long id = ultimo == null ? 1 : Math.incrementExact(ultimo);
+        try {
+            mensajes.put(id, new String[] {Long.toString(remitente.id()), remitente.nombre(),
+                    Long.toString(destino.id()), destino.nombre(), texto, Instant.now().toString(), Boolean.toString(zumbido)});
+            participantes.put(segmento(remitente.id()) + segmento(destino.id()) + segmento(id), id);
+            participantes.put(segmento(destino.id()) + segmento(remitente.id()) + segmento(id), id);
+            solicitudes.put(clave, id);
+            almacen.commit();
+            almacen.sync();
+        } catch (RuntimeException e) {
+            almacen.rollback();
+            throw e;
+        }
+    }
+
+    private static boolean esZumbido(String[] mensaje) {
+        return mensaje.length > 6 && Boolean.parseBoolean(mensaje[6]);
+    }
+
+    // El mismo ancho mantiene los identificadores numéricos en orden dentro del índice.
+    private static String segmento(long id) {
+        String valor = Long.toString(id);
+        return "0".repeat(19 - valor.length()) + valor + '/';
+    }
+
+    @PreDestroy
+    synchronized void cerrar() {
+        almacen.close();
+    }
+
+    record Contacto(long id, String nombre) implements Serializable {}
+    record Conversacion(long contacto, String nombre, String ultimoMensaje, long ultimoId, boolean recibido, boolean zumbido) {}
+    record Mensaje(long id, boolean propio, String texto, String enviado, boolean zumbido) {}
+}

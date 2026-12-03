@@ -152,6 +152,11 @@
             <artifactId>spring-boot-starter-oauth2-client</artifactId>
         </dependency>
 
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+        </dependency>
+
         <!-- PRUEBAS DE SPRING WEB MVC -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

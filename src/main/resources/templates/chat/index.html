@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Mensajes', false)}"></head>
+<body th:classappend="${param.embebido != null} ? 'chat-embebido'">
+    <main class="chat-pagina">
+        <header class="chat-cabecera">
+            <a th:href="@{/}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Volver al inicio</a>
+            <h1>Mensajes</h1>
+        </header>
+        <div class="chat-grid">
+            <section class="chat-bandeja" aria-label="Contactos y conversaciones">
+                <div id="chat-directorio">
+                    <h2 id="contactos-titulo">Contactos</h2>
+                    <label for="chat-filtro">Buscar contacto</label>
+                    <input id="chat-filtro" type="search" placeholder="Escribe un nombre" autocomplete="off" maxlength="100">
+                    <ul id="chat-contactos" aria-labelledby="contactos-titulo"></ul>
+                    <p id="chat-sin-contactos" class="chat-vacio" hidden>No hay contactos que coincidan.</p>
+                </div>
+                <h2 id="bandeja-titulo">Conversaciones</h2>
+                <ul id="chat-conversaciones" aria-labelledby="bandeja-titulo"></ul>
+            </section>
+            <section class="chat-hilo" aria-labelledby="chat-contacto">
+                <h2 id="chat-contacto">Selecciona una conversación</h2>
+                <button type="button" id="chat-anteriores" hidden>Cargar mensajes anteriores</button>
+                <ol id="chat-mensajes" aria-label="Mensajes de la conversación"></ol>
+                <form id="chat-enviar" hidden>
+                    <label for="chat-texto">Mensaje</label>
+                    <textarea id="chat-texto" required maxlength="2000" rows="3"></textarea>
+                    <div class="chat-acciones">
+                        <button type="button" id="chat-zumbido"><i class="bi bi-lightning-charge-fill" aria-hidden="true"></i> Zumbido</button>
+                        <button type="submit">Enviar</button>
+                    </div>
+                </form>
+            </section>
+        </div>
+        <p id="chat-estado" role="status"></p>
+    </main>
+    <script defer th:src="@{/js/chat.js}" th:data-api="@{/api/chat}"
+            th:data-csrf-header="${_csrf.headerName}" th:data-csrf-token="${_csrf.token}"></script>
+</body>
+</html>

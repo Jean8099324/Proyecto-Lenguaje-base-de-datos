@@ -1,0 +1,16 @@
+[Unit]
+Description=Publish authenticated SSH addresses for RescateVial
+
+[Service]
+Type=oneshot
+User=root
+Group=rescatevial
+RuntimeDirectory=rescatevial-ssh-observacion
+RuntimeDirectoryMode=0750
+RuntimeDirectoryPreserve=yes
+ExecStart=/usr/bin/python3 -B /usr/local/libexec/rescatevial-ssh-autenticadas.py
+TimeoutStartSec=10s
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
