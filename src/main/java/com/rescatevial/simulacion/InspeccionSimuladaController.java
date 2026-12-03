@@ -31,11 +31,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
  * SIMULACIÓN DEL MÓDULO DE INSPECCIONES.
  * Lee incidentes, unidades, personal, talleres y repuestos reales con los servicios existentes,
  * pero el avance del flujo vive solo en memoria (SimulacionInspeccionService).
- * Eliminar este paquete, las plantillas "inspecciones/" y el enlace del menú cuando
- * el módulo se implemente con los procedimientos del paquete Oracle.
+ * Se habilita únicamente al indicar inspecciones.real.enabled=false
+ * de forma explícita (por ejemplo, en las pruebas automatizadas).
  */
 @Controller
-@ConditionalOnProperty(prefix = "inspecciones.real", name = "enabled", havingValue = "false", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "inspecciones.real", name = "enabled", havingValue = "false")
 @RequestMapping("/inspecciones")
 public class InspeccionSimuladaController {
     private static final int TAMANIO_PAGINA = 10;
