@@ -44,6 +44,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.rescatevial.domain.DatoContacto;
+import com.rescatevial.domain.DetalleProforma;
 import com.rescatevial.domain.DetalleVenta;
 import com.rescatevial.domain.FacturacionIncidente;
 import com.rescatevial.domain.Incidente;
@@ -57,6 +58,7 @@ import com.rescatevial.service.EvidenciaService;
 import com.rescatevial.service.FacturacionIncidenteService;
 import com.rescatevial.service.FacturaPdfService;
 import com.rescatevial.service.FacturaPdfService.DatosFacturaPdf;
+import com.rescatevial.service.FacturaPdfService.DatosProformaPdf;
 import com.rescatevial.service.FacturaPdfService.LineaFacturaPdf;
 import com.rescatevial.service.IncidenteService;
 import com.rescatevial.service.PortalClienteService;
@@ -966,10 +968,7 @@ public class ClienteInicioController {
          * SE REALIZA EN UNA RUTA INDEPENDIENTE.
          */
 
-        @GetMapping({
-                        "/facturas/{id}",
-                        "/facturas/{id}/pagar"
-        })
+        @GetMapping("/facturas/{id}")
         public String detalleFactura(
                         @PathVariable Long id,
                         Authentication auth,
@@ -1720,7 +1719,7 @@ public class ClienteInicioController {
         }
 
         // ==================================================
-        // CATALOGO DE AÑOS
+        // CATALOGO DE ANIOS
         // ==================================================
 
         @GetMapping("/vehiculos/catalogos/anios")
@@ -1737,7 +1736,11 @@ public class ClienteInicioController {
 
                 Long activo = vehiculos.estadoActivo();
 
-                // EL AÑO ES UN CATALOGO INDEPENDIENTE: SE DEVUELVEN TODOS LOS AÑOS ACTIVOS
+                /*
+                 * EL ANIO ES UN CATALOGO INDEPENDIENTE.
+                 * SE DEVUELVEN TODOS LOS ANIOS ACTIVOS.
+                 */
+
                 return vehiculos.anios()
                                 .stream()
                                 .filter(anio -> activo.equals(
@@ -2490,4 +2493,589 @@ public class ClienteInicioController {
 
                 return "error/403";
         }
+
+        // ==================================================
+        // VISUALIZAR PROFORMA DEL CLIENTE EN PDF
+        // ==================================================
+
+        /*
+         * PERMITE VISUALIZAR LA PROFORMA ORIGINAL
+         * DIRECTAMENTE EN EL NAVEGADOR.
+         *
+         * VALIDA LA PROPIEDAD DEL DOCUMENTO.
+         * UTILIZA LOS DETALLES REALES DE ORACLE.
+         *
+         * NO AUTORIZA LA PROFORMA.
+         * NO GENERA UNA FACTURA.
+         * NO MODIFICA REGISTROS.
+         */
+
+        @GetMapping(value = "/proformas/{id}/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+        @ResponseBody
+        public ResponseEntity<byte[]> visualizarProformaPdf(
+                        @PathVariable Long id,
+                        Authentication auth) {
+
+                try {
+
+                        /*
+                         * OBTENER CLIENTE AUTENTICADO
+                         */
+
+                        Usuario cliente = portal.actual(auth);
+
+                        validarServiciosFinancieros();
+
+                        validarServicioPdf();
+
+                        validarIdentificador(
+                                        id,
+                                        "proforma");
+
+                        validarIdentificador(
+                                        cliente.getId(),
+                                        "usuario");
+
+                        /*
+                         * VALIDAR PROPIEDAD DE PROFORMA
+                         */
+
+                        proformas.buscarProformaCliente(
+                                        id,
+                                        cliente.getId());
+
+                        /*
+                         * CONSULTAR DOCUMENTO ORIGINAL
+                         */
+
+                        var documento = facturacion
+                                        .obtenerDocumentoProformaCliente(
+                                                        id,
+                                                        cliente.getId());
+
+                        Proforma proforma = documento.proforma();
+
+                        /*
+                         * CONSULTAR INCIDENTE ASOCIADO
+                         */
+
+                        Incidente incidente = obtenerIncidenteConEtiquetas(
+                                        auth,
+                                        cliente.getId(),
+                                        proforma.getIdIncidente());
+
+                        /*
+                         * OBTENER NOMBRE COMPLETO
+                         */
+
+                        String nombreCompleto = nombreCompletoFactura(
+                                        auth,
+                                        cliente);
+
+                        /*
+                         * CONSTRUIR DETALLES REALES
+                         */
+
+                        List<LineaFacturaPdf> lineas = construirLineasProformaPdf(
+                                        documento.detalles());
+
+                        /*
+                         * CONSTRUIR DATOS COMPLEMENTARIOS
+                         *
+                         * NO SE INVENTAN DATOS FISCALES
+                         * NI DATOS DE CONTACTO.
+                         */
+
+                        DatosProformaPdf datosPdf = new DatosProformaPdf(
+                                        nombreCompleto,
+                                        null,
+                                        null,
+                                        null,
+                                        null,
+                                        incidente.getPlacaVehiculo(),
+                                        incidente.getVehiculoEtiqueta(),
+                                        proforma.getIdIncidente(),
+                                        null);
+
+                        /*
+                         * GENERAR DOCUMENTO PDF
+                         */
+
+                        byte[] pdf = facturaPdfService.generarProformaPdf(
+                                        proforma,
+                                        datosPdf,
+                                        lineas);
+
+                        /*
+                         * VALIDAR DOCUMENTO GENERADO
+                         */
+
+                        if (pdf == null || pdf.length == 0) {
+
+                                throw new IllegalStateException(
+                                                "No fue posible generar "
+                                                                + "la proforma PDF.");
+                        }
+
+                        /*
+                         * CONSTRUIR RESPUESTA HTTP
+                         */
+
+                        HttpHeaders headers = new HttpHeaders();
+
+                        headers.setContentType(
+                                        MediaType.APPLICATION_PDF);
+
+                        headers.setContentDisposition(
+                                        ContentDisposition.inline()
+                                                        .filename(
+                                                                        "Proforma-"
+                                                                                        + proforma.getIdProforma()
+                                                                                        + ".pdf")
+                                                        .build());
+
+                        /*
+                         * PROTEGER DOCUMENTOS PRIVADOS
+                         */
+
+                        headers.setCacheControl(
+                                        CacheControl.noStore());
+
+                        headers.setContentLength(
+                                        pdf.length);
+
+                        headers.set(
+                                        "X-Content-Type-Options",
+                                        "nosniff");
+
+                        LOGGER.info(
+                                        "PROFORMA PDF VISUALIZADA | "
+                                                        + "PROFORMA: {} | CLIENTE: {}",
+                                        proforma.getIdProforma(),
+                                        cliente.getId());
+
+                        return ResponseEntity.ok()
+                                        .headers(headers)
+                                        .body(pdf);
+
+                } catch (AccessDeniedException ex) {
+
+                        LOGGER.warn(
+                                        "ACCESO DENEGADO A PROFORMA PDF | "
+                                                        + "PROFORMA: {}",
+                                        id);
+
+                        return ResponseEntity
+                                        .status(HttpStatus.FORBIDDEN)
+                                        .cacheControl(CacheControl.noStore())
+                                        .build();
+
+                } catch (IllegalArgumentException ex) {
+
+                        LOGGER.warn(
+                                        "SOLICITUD PDF INVALIDA | PROFORMA: {}",
+                                        id);
+
+                        return ResponseEntity
+                                        .badRequest()
+                                        .cacheControl(CacheControl.noStore())
+                                        .build();
+
+                } catch (IOException
+                                | IllegalStateException
+                                | DataAccessException ex) {
+
+                        LOGGER.error(
+                                        "ERROR AL GENERAR PROFORMA PDF | "
+                                                        + "PROFORMA: {}",
+                                        id,
+                                        ex);
+
+                        return ResponseEntity
+                                        .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                                        .cacheControl(CacheControl.noStore())
+                                        .build();
+                }
+        }
+
+        // ==================================================
+        // CONSTRUIR LINEAS DE PROFORMA PDF
+        // ==================================================
+
+        /*
+         * UTILIZA LOS SERVICIOS Y REPUESTOS
+         * REGISTRADOS EN LA PROFORMA.
+         *
+         * NO UTILIZA PRECIOS ACTUALES
+         * DEL CATALOGO DE PRODUCTOS.
+         */
+
+        private List<LineaFacturaPdf> construirLineasProformaPdf(
+                        List<DetalleProforma> detalles) {
+
+                if (detalles == null || detalles.isEmpty()) {
+
+                        throw new IllegalStateException(
+                                        "La proforma no contiene "
+                                                        + "detalles registrados.");
+                }
+
+                List<LineaFacturaPdf> lineas = new ArrayList<>();
+
+                for (DetalleProforma detalle : detalles) {
+
+                        if (detalle == null) {
+
+                                throw new IllegalStateException(
+                                                "Existe un detalle "
+                                                                + "de proforma invalido.");
+                        }
+
+                        /*
+                         * MOSTRAR UNICAMENTE DETALLES ACTIVOS
+                         */
+
+                        if (!detalle.isActivo()) {
+
+                                continue;
+                        }
+
+                        /*
+                         * VALIDAR TIPO E IMPORTES
+                         */
+
+                        if (!detalle.isTipoValido()
+                                        || !detalle.isImporteValido()) {
+
+                                throw new IllegalStateException(
+                                                "Existe un concepto "
+                                                                + "de proforma invalido.");
+                        }
+
+                        /*
+                         * VALIDAR DESCRIPCION
+                         */
+
+                        if (detalle.getDescripcion() == null
+                                        || detalle.getDescripcion().isBlank()) {
+
+                                throw new IllegalStateException(
+                                                "Existe un concepto "
+                                                                + "sin descripcion.");
+                        }
+
+                        String codigo;
+
+                        /*
+                         * IDENTIFICAR SERVICIO O REPUESTO
+                         */
+
+                        if (detalle.isServicio()) {
+
+                                codigo = "SER-"
+                                                + detalle.getIdConcepto();
+
+                        } else if (detalle.isRepuesto()) {
+
+                                codigo = String.format(
+                                                "REP-%06d",
+                                                detalle.getIdRepuesto());
+
+                        } else {
+
+                                throw new IllegalStateException(
+                                                "No fue posible "
+                                                                + "identificar el concepto.");
+                        }
+
+                        /*
+                         * AGREGAR LINEA AL DOCUMENTO
+                         */
+
+                        lineas.add(
+                                        new LineaFacturaPdf(
+                                                        codigo,
+                                                        detalle.getDescripcion(),
+                                                        detalle.getCantidad(),
+                                                        detalle.getPrecioUnitario()));
+                }
+
+                /*
+                 * VALIDAR EXISTENCIA DE DETALLES ACTIVOS
+                 */
+
+                if (lineas.isEmpty()) {
+
+                        throw new IllegalStateException(
+                                        "La proforma no contiene "
+                                                        + "detalles activos.");
+                }
+
+                return List.copyOf(lineas);
+        }
+
+
+
+        // ==================================================
+        // PANTALLA EXCLUSIVA DE PAGO DEL CLIENTE
+        // ==================================================
+
+        /*
+         * PROYECTO: RESCATE VIAL CR
+         *
+         * DESCRIPCION:
+         * PERMITE AL CLIENTE SELECCIONAR
+         * EL METODO DE PAGO DE SU FACTURA.
+         *
+         * EL MONTO SE CONSULTA DIRECTAMENTE
+         * DESDE LA BASE DE DATOS ORACLE.
+         *
+         * NO SE RECIBE EL MONTO DESDE
+         * EL NAVEGADOR.
+         *
+         * NO SE GENERA UNA NUEVA FACTURA.
+         * NO SE REGISTRA UN PAGO EN ESTA CONSULTA.
+         */
+
+        @GetMapping("/facturas/{id}/pagar")
+        public String pagarFactura(
+                        @PathVariable Long id,
+                        Authentication auth,
+                        Model model,
+                        RedirectAttributes redirect) {
+
+                /*
+                 * OBTENER CLIENTE AUTENTICADO
+                 */
+
+                Usuario cliente = portal.actual(auth);
+
+                /*
+                 * VALIDAR SERVICIOS FINANCIEROS
+                 */
+
+                validarServiciosFinancieros();
+
+                /*
+                 * VALIDAR IDENTIFICADORES
+                 */
+
+                validarIdentificador(
+                                id,
+                                "factura");
+
+                validarIdentificador(
+                                cliente.getId(),
+                                "usuario");
+
+                /*
+                 * CONSULTAR FACTURA PROPIA
+                 *
+                 * NO PERMITE CONSULTAR FACTURAS
+                 * DE OTROS CLIENTES.
+                 */
+
+                FacturacionIncidente factura =
+                                buscarFacturaCliente(
+                                                id,
+                                                cliente.getId());
+
+                /*
+                 * VALIDAR FACTURA ANULADA
+                 */
+
+                if (factura.isAnulada()) {
+
+                        redirect.addFlashAttribute(
+                                        "mensajeError",
+                                        "No es posible pagar una factura anulada.");
+
+                        return "redirect:/cliente/inicio#mis-facturas";
+                }
+
+                /*
+                 * VALIDAR FACTURA PAGADA
+                 */
+
+                if (factura.isPagada()) {
+
+                        redirect.addFlashAttribute(
+                                        "mensajeExito",
+                                        "Esta factura ya se encuentra pagada.");
+
+                        return "redirect:/cliente/inicio#mis-facturas";
+                }
+
+                /*
+                 * OBTENER IMPORTES REALES
+                 * REGISTRADOS EN ORACLE
+                 */
+
+                BigDecimal totalFactura = importeSeguro(
+                                factura.getTotalFactura());
+
+                BigDecimal totalPagado = importeSeguro(
+                                factura.getTotalPagado());
+
+                BigDecimal montoPagar = importeSeguro(
+                                factura.getSaldoPendiente());
+
+                /*
+                 * VALIDAR ESTADO Y SALDO
+                 */
+
+                if (!factura.isPuedePagar()
+                                || !factura.isPendiente()
+                                || montoPagar.signum() <= 0) {
+
+                        redirect.addFlashAttribute(
+                                        "mensajeError",
+                                        "La factura no se encuentra disponible para pagar.");
+
+                        return "redirect:/cliente/inicio#mis-facturas";
+                }
+
+                /*
+                 * VALIDAR CONSISTENCIA DE IMPORTES
+                 */
+
+                if (totalFactura.signum() <= 0
+                                || totalPagado.signum() < 0
+                                || montoPagar.compareTo(totalFactura) > 0
+                                || totalFactura.subtract(totalPagado)
+                                                .compareTo(montoPagar) != 0) {
+
+                        throw new IllegalStateException(
+                                        "Los importes de la factura no son consistentes.");
+                }
+
+                /*
+                 * DATOS DEL CLIENTE
+                 */
+
+                model.addAttribute(
+                                "cliente",
+                                cliente);
+
+                model.addAttribute(
+                                "nombreVisible",
+                                nombreVisible(auth, cliente));
+
+                model.addAttribute(
+                                "nombreCompleto",
+                                nombreCompletoFactura(auth, cliente));
+
+                model.addAttribute(
+                                "seccionActiva",
+                                "pagos");
+
+                /*
+                 * DATOS DE LA FACTURA
+                 */
+
+                model.addAttribute(
+                                "factura",
+                                factura);
+
+                model.addAttribute(
+                                "idFactura",
+                                factura.getIdFactura());
+
+                model.addAttribute(
+                                "totalFactura",
+                                totalFactura);
+
+                model.addAttribute(
+                                "totalPagado",
+                                totalPagado);
+
+                model.addAttribute(
+                                "saldoPendiente",
+                                montoPagar);
+
+                model.addAttribute(
+                                "montoPagar",
+                                montoPagar);
+
+                model.addAttribute(
+                                "moneda",
+                                "CRC");
+
+                model.addAttribute(
+                                "puedePagar",
+                                true);
+
+                /*
+                 * METODOS PRESENTADOS EN LA INTERFAZ.
+                 *
+                 * LOS IDENTIFICADORES REALES DE ORACLE
+                 * SE INTEGRARAN MEDIANTE PAGO SERVICE.
+                 */
+
+                model.addAttribute(
+                                "metodosPago",
+                                List.of(
+                                                "SINPE MOVIL",
+                                                "TRANSFERENCIA",
+                                                "TARJETA",
+                                                "EFECTIVO"));
+
+                /*
+                 * DATOS INICIALES DEL FORMULARIO
+                 */
+
+                model.addAttribute(
+                                "correoFactura",
+                                "");
+
+                model.addAttribute(
+                                "modoSimulacion",
+                                true);
+
+                /*
+                 * EL REGISTRO DE PAGOS SE HABILITARA
+                 * CUANDO SE INTEGRE EL SERVICIO.
+                 */
+
+                model.addAttribute(
+                                "procesamientoDisponible",
+                                false);
+
+                /*
+                 * RUTAS DE NAVEGACION
+                 */
+
+                model.addAttribute(
+                                "urlFacturaPdf",
+                                "/cliente/facturas/"
+                                                + factura.getIdFactura()
+                                                + "/pdf");
+
+                model.addAttribute(
+                                "urlVolver",
+                                "/cliente/inicio#mis-facturas");
+
+                /*
+                 * REGISTRAR CONSULTA
+                 */
+
+                LOGGER.info(
+                                "PANTALLA DE PAGO | "
+                                                + "FACTURA: {} | "
+                                                + "CLIENTE: {} | "
+                                                + "MONTO: {}",
+                                factura.getIdFactura(),
+                                cliente.getId(),
+                                montoPagar);
+
+                /*
+                 * MOSTRAR UNICAMENTE
+                 * LA PANTALLA DE PAGO.
+                 */
+
+                return "cliente/pagar";
+        }
+
+
+
 }
