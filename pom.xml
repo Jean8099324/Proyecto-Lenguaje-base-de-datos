@@ -45,6 +45,11 @@
     <!-- DEPENDENCIAS DEL PROYECTO -->
     <dependencies>
 
+        <dependency>
+            <groupId>org.thymeleaf.extras</groupId>
+            <artifactId>thymeleaf-extras-springsecurity6</artifactId>
+        </dependency>
+
         <!-- SPRING BOOT ACTUATOR -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

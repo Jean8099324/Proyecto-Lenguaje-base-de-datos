@@ -39,6 +39,17 @@ public class UsuarioService {
     }
 
     @Transactional(readOnly = true)
+    public List<Usuario> tecnicosActivos() {
+        Long tipoTecnicoId = tipoUsuarioService.listarActivos().stream()
+                .filter(tipo -> "TECNICO VIAL".equalsIgnoreCase(tipo.getNombreTipoUsuario()))
+                .map(tipo -> tipo.getId())
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException(
+                        "No existe un tipo de usuario TECNICO VIAL activo."));
+        return usuarioRepository.findActivosPorTipo(tipoTecnicoId);
+    }
+
+    @Transactional(readOnly = true)
     public UsuarioRepository.PaginaUsuarios getUsuariosPaginados(int numeroPagina, int tamanioPagina) {
         if (numeroPagina < 1 || tamanioPagina < 1) {
             throw new IllegalArgumentException("La página y su tamaño deben ser mayores que cero.");

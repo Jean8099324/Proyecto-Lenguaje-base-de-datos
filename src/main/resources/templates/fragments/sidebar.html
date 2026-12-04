@@ -1,6 +1,6 @@
 
 <!doctype html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <body>
 <aside th:fragment="sidebar" class="sidebar" id="sidebar">
     <div class="sidebar-header">
@@ -37,6 +37,7 @@
         </div>
         <div class="nav-section">
             <a href="/inspecciones" class="nav-link"><i class="bi bi-clipboard-check"></i><span>Inspecciones</span></a>
+            <a th:href="@{/tecnico/inicio}" class="nav-link" sec:authorize="hasAnyRole('ADMIN', 'INSPECTOR')"><i class="bi bi-person-badge"></i><span>Portal técnico</span></a>
             <a href="/reparaciones/listado" class="nav-link"><i class="bi bi-wrench-adjustable"></i><span>Reparaciones</span></a>
             <a href="/detalle-reparaciones/listado" class="nav-link"><i class="bi bi-list-check"></i><span>Detalle de reparaciones</span></a>
             <a href="/repuestos/listado" class="nav-link"><i class="bi bi-box-seam"></i><span>Repuestos</span></a>

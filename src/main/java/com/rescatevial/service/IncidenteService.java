@@ -64,6 +64,22 @@ public class IncidenteService {
         }
 
         /*
+         * LISTAR LOS INCIDENTES ASIGNADOS A UN RESPONSABLE
+         */
+
+        @Transactional(readOnly = true)
+        public List<Incidente> listarAsignadosA(Long responsableId) {
+
+                if (responsableId == null || responsableId <= 0) {
+
+                        throw new IllegalArgumentException(
+                                        "Se requiere un responsable válido para consultar sus asignaciones.");
+                }
+
+                return repository.findAssignedToResponsible(responsableId);
+        }
+
+        /*
          * LISTAR INCIDENTES PAGINADOS
          */
 

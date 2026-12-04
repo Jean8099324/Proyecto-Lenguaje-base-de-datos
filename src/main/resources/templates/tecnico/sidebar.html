@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<aside th:fragment="sidebar" class="sidebar" id="sidebar" sec:authorize="hasAnyRole('ADMIN', 'INSPECTOR')">
+    <div class="sidebar-header">
+        <a class="sidebar-brand-link" th:href="@{/tecnico/inicio}" aria-label="Ir al inicio del técnico">
+            <div class="brand-icon"><img class="brand-logo" th:src="@{/img/grua.svg}" alt="" aria-hidden="true"></div>
+            <div class="brand-text"><h1>Rescate Vial CR</h1><span>Portal del técnico vial</span></div>
+        </a>
+        <button class="close-sidebar" id="closeSidebar" type="button" aria-label="Cerrar menú"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <nav class="sidebar-nav" aria-label="Menú del técnico">
+        <div class="nav-section">
+            <a th:href="@{/tecnico/inicio}" class="nav-link"><i class="bi bi-house"></i><span>Mi inicio</span></a>
+            <a th:href="@{/tecnico/incidentes}" class="nav-link"><i class="bi bi-clipboard2-check"></i><span>Incidentes asignados</span></a>
+        </div>
+        <div class="nav-section" sec:authorize="hasRole('ADMIN')">
+            <a th:href="@{/dashboard}" class="nav-link"><i class="bi bi-grid-1x2-fill"></i><span>Panel administrativo</span></a>
+        </div>
+    </nav>
+</aside>
+</body>
+</html>

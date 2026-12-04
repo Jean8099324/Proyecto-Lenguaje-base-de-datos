@@ -102,6 +102,7 @@ public class SecurityConfig {
                 .requestMatchers("/incidentes/clientes/asociar/**").hasRole("ADMIN")
                 .requestMatchers("/acerca-de").hasAnyRole("ADMIN", "CLIENT")
                 .requestMatchers("/cliente/**").hasAnyRole("ADMIN", "CLIENT")
+                .requestMatchers("/tecnico", "/tecnico/**").hasAnyRole("ADMIN", "INSPECTOR")
                 .requestMatchers("/incidentes/clientes/**", "/incidentes/clientes").hasRole("ADMIN")
                 .requestMatchers("/usuarios/**").hasRole("ADMIN")
                 .requestMatchers("/clientes/**").hasRole("ADMIN")
@@ -208,6 +209,9 @@ public class SecurityConfig {
         }
         if (authentication.getAuthorities().stream().anyMatch(authority -> "ROLE_CLIENT".equals(authority.getAuthority()))) {
             return "/cliente/inicio";
+        }
+        if (authentication.getAuthorities().stream().anyMatch(authority -> "ROLE_INSPECTOR".equals(authority.getAuthority()))) {
+            return "/tecnico/inicio";
         }
         return "/error/403";
     }

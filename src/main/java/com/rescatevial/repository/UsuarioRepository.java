@@ -156,6 +156,31 @@ public class UsuarioRepository {
         return cursor(call.execute(new MapSqlParameterSource()));
     }
 
+    public List<Usuario> findActivosPorTipo(Long tipoUsuarioId) {
+        if (tipoUsuarioId == null || tipoUsuarioId <= 0) {
+            throw new IllegalArgumentException("El tipo de usuario debe ser válido.");
+        }
+
+        var call = new SimpleJdbcCall(jdbc)
+                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
+                .withProcedureName("FIDE_OBTENER_USUARIOS_POR_TIPO_SP")
+                .withoutProcedureColumnMetaDataAccess()
+                .declareParameters(
+                        new SqlParameter("P_ID_TIPO_USUARIO", Types.NUMERIC),
+                        new SqlOutParameter("P_RESULTADO", Types.REF_CURSOR, (rs, row) -> {
+                            Usuario usuario = new Usuario();
+                            usuario.setId(rs.getLong("ID_TECNICO"));
+                            usuario.setNombre(rs.getString("NOMBRE"));
+                            usuario.setPrimerApellido(rs.getString("PRIMER_APELLIDO"));
+                            usuario.setSegundoApellido(rs.getString("SEGUNDO_APELLIDO"));
+                            usuario.setTipoUsuario(tipoUsuarioId);
+                            usuario.setEstado(1L);
+                            return usuario;
+                        }));
+        return cursor(call.execute(
+                new MapSqlParameterSource("P_ID_TIPO_USUARIO", tipoUsuarioId)));
+    }
+
     public List<Usuario> findAll() {
         var call = new SimpleJdbcCall(jdbc)
                 .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)

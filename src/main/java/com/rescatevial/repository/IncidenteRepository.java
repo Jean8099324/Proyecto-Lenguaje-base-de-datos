@@ -142,6 +142,42 @@ public class IncidenteRepository {
         }
 
         /*
+         * CONSULTAR INCIDENTES ASIGNADOS A UN RESPONSABLE
+         */
+
+        public List<Incidente> findAssignedToResponsible(Long responsableId) {
+
+                if (responsableId == null || responsableId <= 0) {
+
+                        throw new IllegalArgumentException(
+                                        "Se requiere un responsable válido para consultar sus asignaciones.");
+                }
+
+                var call = new SimpleJdbcCall(jdbc)
+                                .withCatalogName(
+                                                OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
+                                .withProcedureName(
+                                                "FIDE_OBTENER_INCIDENTES_ASIGNADOS_A_RESPONSABLE_SP")
+                                .withoutProcedureColumnMetaDataAccess()
+                                .declareParameters(
+                                                new SqlParameter(
+                                                                "P_ID_RESPONSABLE",
+                                                                Types.NUMERIC),
+                                                new SqlOutParameter(
+                                                                "P_RESULTADO",
+                                                                Types.REF_CURSOR,
+                                                                (rs, row) -> mapIncidenteListado(rs)));
+
+                return medir(
+                                "FIDE_OBTENER_INCIDENTES_ASIGNADOS_A_RESPONSABLE_SP",
+                                () -> cursor(
+                                                call.execute(
+                                                                new MapSqlParameterSource(
+                                                                                "P_ID_RESPONSABLE",
+                                                                                responsableId))));
+        }
+
+        /*
          * MAPEAR INCIDENTES DEL LISTADO
          */
 

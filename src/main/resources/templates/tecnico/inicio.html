@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/head :: head('Portal del técnico', true)}"></head>
+<body>
+<div class="app-layout">
+    <aside th:replace="~{tecnico/sidebar :: sidebar}"></aside>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    <div class="main-content">
+        <header class="topbar">
+            <div class="topbar-left"><button class="menu-button" id="menuButton" type="button" aria-label="Abrir menú"><i class="bi bi-list"></i></button></div>
+            <div th:replace="~{fragments/perfil-topbar :: perfil}"></div>
+        </header>
+        <main class="page-content tecnico-home" sec:authorize="hasAnyRole('ADMIN', 'INSPECTOR')">
+            <section class="page-heading tecnico-heading">
+                <div>
+                    <p class="tecnico-eyebrow"><i class="bi bi-speedometer2" aria-hidden="true"></i> Espacio de trabajo</p>
+                    <h2>Panel del técnico</h2>
+                    <p class="tecnico-heading-description">Todo lo que necesitas para tu jornada en carretera.</p>
+                </div>
+                <div class="tecnico-session-status">
+                    <span class="tecnico-status-dot" aria-hidden="true"></span>
+                    <span>Sesión activa</span>
+                </div>
+            </section>
+
+            <section class="tecnico-welcome" aria-labelledby="tecnico-welcome-title">
+                <div class="tecnico-welcome-content">
+                    <span class="tecnico-welcome-label">Portal del técnico vial</span>
+                    <h3 id="tecnico-welcome-title">
+                        Bienvenido, <span th:text="${#strings.isEmpty(session.nombreUsuario) ? #authentication.name : session.nombreUsuario}">técnico</span>
+                    </h3>
+                    <p>Consulta los incidentes que despacho te asignó y revisa su estado.</p>
+                    <div class="tecnico-welcome-note">
+                        <i class="bi bi-info-circle" aria-hidden="true"></i>
+                        <span>Aquí aparecen tus asignaciones actuales y anteriores.</span>
+                    </div>
+                </div>
+                <div class="tecnico-welcome-visual" aria-hidden="true">
+                    <div class="tecnico-visual-ring"></div>
+                    <div class="tecnico-visual-icon"><i class="bi bi-truck-front-fill"></i></div>
+                    <span class="tecnico-visual-tag"><i class="bi bi-shield-check"></i> Atención vial</span>
+                </div>
+            </section>
+
+            <section class="tecnico-modules" aria-labelledby="tecnico-modules-title">
+                <div class="tecnico-section-heading">
+                    <div>
+                        <span class="tecnico-section-eyebrow">Acceso rápido</span>
+                        <h3 id="tecnico-modules-title">Mis asignaciones</h3>
+                    </div>
+                    <p>Consulta las incidencias asignadas por despacho.</p>
+                </div>
+                <div class="tecnico-module-grid tecnico-module-grid-single">
+                    <a class="tecnico-module-card" th:href="@{/tecnico/incidentes}">
+                        <div class="tecnico-module-heading">
+                            <span class="tecnico-module-icon tecnico-module-icon-inspections"><i class="bi bi-clipboard2-pulse" aria-hidden="true"></i></span>
+                            <span class="tecnico-module-state tecnico-module-state-active">Asignados</span>
+                        </div>
+                        <h4>Incidentes asignados</h4>
+                        <p>Consulta las asignaciones actuales y anteriores relacionadas con tu usuario.</p>
+                        <span class="tecnico-module-link">Ver asignaciones <i class="bi bi-arrow-up-right" aria-hidden="true"></i></span>
+                    </a>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+<script th:src="@{/js/sidebar.js}"></script>
+</body>
+</html>

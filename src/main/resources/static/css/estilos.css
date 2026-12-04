@@ -13494,3 +13494,536 @@ body.cliente-inicio.incident-modal-open {
     background: url("/img/tarjetas/ornamento-oro.svg") 0 0 / 100% 100% no-repeat, #c7ad66;
 }
 .rv-selector-circulo[data-diseno="ornamento"] { background: radial-gradient(circle at 38% 45%, #8d7838 0 18%, transparent 20%), linear-gradient(100deg, #d8c383 0 62%, #f7a020 63%); }
+
+/* MÓDULO: PORTAL DEL TÉCNICO */
+.tecnico-home {
+    padding: 26px clamp(22px, 3.2vw, 48px) 28px;
+}
+
+.tecnico-heading {
+    align-items: flex-end;
+    margin-bottom: 20px;
+}
+
+.tecnico-eyebrow,
+.tecnico-section-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0 0 9px;
+    color: var(--accent-dark);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+}
+
+.tecnico-heading h2 {
+    font-size: clamp(26px, 2.2vw, 32px);
+    letter-spacing: -.035em;
+}
+
+.tecnico-heading-description {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.tecnico-session-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 13px;
+    border: 1px solid #dcebe3;
+    border-radius: 999px;
+    background: #f3faf6;
+    color: #28714b;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.tecnico-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #2e9b64;
+    box-shadow: 0 0 0 3px rgba(46, 155, 100, .12);
+}
+
+.tecnico-welcome {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(220px, .6fr);
+    align-items: center;
+    min-height: 210px;
+    margin-bottom: 24px;
+    padding: 24px clamp(28px, 4vw, 54px);
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, .1);
+    border-radius: 20px;
+    background:
+        radial-gradient(circle at 82% 20%, rgba(230, 57, 70, .2), transparent 28%),
+        linear-gradient(115deg, #0b1f33 0%, #123a59 72%, #174667 100%);
+    box-shadow: 0 16px 36px rgba(11, 31, 51, .12);
+    color: #fff;
+}
+
+.tecnico-welcome::after {
+    position: absolute;
+    z-index: -1;
+    top: -150px;
+    right: 12%;
+    width: 400px;
+    height: 400px;
+    border: 1px solid rgba(255, 255, 255, .08);
+    border-radius: 50%;
+    content: "";
+}
+
+.tecnico-welcome-content {
+    position: relative;
+    z-index: 1;
+    max-width: 720px;
+}
+
+.tecnico-welcome-label {
+    color: #ff9aa1;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+
+.tecnico-welcome h3 {
+    margin: 8px 0;
+    color: #fff;
+    font-size: clamp(25px, 2.4vw, 34px);
+    font-weight: 700;
+    letter-spacing: -.035em;
+}
+
+.tecnico-welcome h3 span {
+    text-transform: capitalize;
+}
+
+.tecnico-welcome-content > p {
+    max-width: 610px;
+    margin: 0;
+    color: rgba(255, 255, 255, .76);
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.tecnico-welcome-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin-top: 16px;
+    padding: 9px 12px;
+    border: 1px solid rgba(255, 255, 255, .16);
+    border-radius: 9px;
+    background: rgba(255, 255, 255, .08);
+    color: rgba(255, 255, 255, .88);
+    font-size: 12px;
+}
+
+.tecnico-welcome-note i {
+    color: #ff9aa1;
+}
+
+.tecnico-welcome-visual {
+    position: relative;
+    display: grid;
+    min-height: 180px;
+    place-items: center;
+}
+
+.tecnico-visual-ring {
+    position: absolute;
+    width: 190px;
+    height: 190px;
+    border: 1px solid rgba(255, 255, 255, .13);
+    border-radius: 50%;
+    box-shadow: 0 0 0 24px rgba(255, 255, 255, .035), 0 0 0 48px rgba(255, 255, 255, .025);
+}
+
+.tecnico-visual-icon {
+    display: grid;
+    width: 108px;
+    height: 108px;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, .2);
+    border-radius: 30px;
+    background: rgba(255, 255, 255, .1);
+    box-shadow: 0 16px 32px rgba(0, 0, 0, .14), inset 0 1px 0 rgba(255, 255, 255, .12);
+    color: #fff;
+    font-size: 48px;
+    transform: rotate(-7deg);
+}
+
+.tecnico-visual-tag {
+    position: absolute;
+    right: 3%;
+    bottom: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 11px;
+    border: 1px solid rgba(255, 255, 255, .15);
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, .14);
+    color: var(--primary);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.tecnico-visual-tag i {
+    color: var(--accent);
+}
+
+.tecnico-section-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 15px;
+}
+
+.tecnico-section-eyebrow {
+    margin-bottom: 5px;
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.tecnico-section-heading h3 {
+    margin: 0;
+    color: var(--primary);
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+}
+
+.tecnico-section-heading > p {
+    margin: 0 0 2px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.tecnico-module-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.tecnico-module-grid-single {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 720px;
+}
+
+.tecnico-module-card {
+    min-height: 150px;
+    padding: 18px 20px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 5px 16px rgba(16, 42, 67, .035);
+    transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+
+.tecnico-module-card:hover {
+    transform: translateY(-2px);
+    border-color: #cbd9e5;
+    box-shadow: 0 12px 24px rgba(16, 42, 67, .08);
+}
+
+a.tecnico-module-card {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+}
+
+a.tecnico-module-card:focus-visible {
+    outline: 3px solid rgba(37, 100, 147, .45);
+    outline-offset: 3px;
+}
+
+.tecnico-module-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.tecnico-module-icon {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    border-radius: 12px;
+    font-size: 19px;
+}
+
+.tecnico-module-icon-assignments {
+    background: #fff0f1;
+    color: var(--accent-dark);
+}
+
+.tecnico-module-icon-inspections {
+    background: #eaf3fb;
+    color: #27628e;
+}
+
+.tecnico-module-state {
+    padding: 6px 9px;
+    border: 1px solid #e8edf1;
+    border-radius: 999px;
+    background: #f7f9fb;
+    color: #64748b;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.tecnico-module-state-active {
+    border-color: #dcebe3;
+    background: #f3faf6;
+    color: #28714b;
+}
+
+.tecnico-module-card h4 {
+    margin: 0 0 6px;
+    color: var(--primary);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.tecnico-module-card p {
+    max-width: 460px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.tecnico-module-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 12px;
+    color: var(--link);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.tecnico-incidents-page {
+    padding: 30px clamp(22px, 3.2vw, 48px) 48px;
+}
+
+.tecnico-incidents-heading {
+    align-items: flex-end;
+    margin-bottom: 24px;
+}
+
+.tecnico-incidents-heading h2 {
+    color: var(--primary);
+    font-size: clamp(26px, 2.2vw, 32px);
+    letter-spacing: -.035em;
+}
+
+.tecnico-owned-incidents {
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(16, 42, 67, .045);
+}
+
+.tecnico-empty-state {
+    display: flex;
+    min-height: 310px;
+    padding: 35px 22px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+.tecnico-empty-icon {
+    display: grid;
+    width: 58px;
+    height: 58px;
+    margin-bottom: 15px;
+    place-items: center;
+    border-radius: 16px;
+    background: #eef4f8;
+    color: var(--primary-light);
+    font-size: 25px;
+}
+
+.tecnico-empty-state h3 {
+    margin: 0 0 7px;
+    color: var(--primary);
+    font-size: 17px;
+}
+
+.tecnico-empty-state p {
+    max-width: 430px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.tecnico-owned-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+    padding: 18px;
+}
+
+.tecnico-owned-card {
+    min-width: 0;
+    padding: 19px;
+    border: 1px solid #e8edf1;
+    border-radius: 13px;
+    background: #fff;
+}
+
+.tecnico-owned-card-top,
+.tecnico-owned-meta,
+.tecnico-owned-meta span,
+.tecnico-owned-location {
+    display: flex;
+    align-items: center;
+}
+
+.tecnico-owned-card-top {
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 13px;
+}
+
+.tecnico-owned-type {
+    color: var(--accent-dark);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+.tecnico-owned-state {
+    padding: 5px 9px;
+    border: 1px solid #e8edf1;
+    border-radius: 999px;
+    background: #f7f9fb;
+    color: #526579;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.tecnico-owned-card h3 {
+    margin: 0;
+    color: var(--primary);
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.tecnico-owned-meta {
+    flex-wrap: wrap;
+    gap: 7px 15px;
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.tecnico-owned-meta span {
+    gap: 5px;
+}
+
+.tecnico-owned-meta i,
+.tecnico-owned-location i {
+    color: var(--icon-muted);
+}
+
+.tecnico-owned-location {
+    gap: 7px;
+    margin: 16px 0 7px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.tecnico-owned-details {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 850px) {
+    .tecnico-welcome {
+        grid-template-columns: minmax(0, 1fr) 190px;
+        padding: 30px;
+    }
+
+    .tecnico-section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 6px;
+    }
+}
+
+@media (max-width: 650px) {
+    .tecnico-home {
+        padding: 24px 18px 36px;
+    }
+
+    .tecnico-heading {
+        gap: 14px;
+    }
+
+    .tecnico-welcome {
+        grid-template-columns: 1fr;
+        min-height: auto;
+        padding: 28px 24px;
+    }
+
+    .tecnico-welcome-visual {
+        display: none;
+    }
+
+    .tecnico-welcome h3 {
+        font-size: 25px;
+    }
+
+    .tecnico-module-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .tecnico-module-card {
+        min-height: 0;
+    }
+
+    .tecnico-incidents-page {
+        padding: 24px 18px 36px;
+    }
+
+    .tecnico-incidents-heading {
+        align-items: flex-start;
+    }
+
+    .tecnico-owned-list {
+        grid-template-columns: 1fr;
+        padding: 12px;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tecnico-module-card {
+        transition: none;
+    }
+}

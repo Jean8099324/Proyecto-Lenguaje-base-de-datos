@@ -2,7 +2,7 @@ package com.rescatevial.controller;
 
 import com.rescatevial.service.DespachoService;
 import com.rescatevial.service.UsuarioService;
-import org.springframework.security.core.Authentication;
+import java.util.Objects;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -36,6 +36,7 @@ public class DespachoController {
         var unidades = despachoService.unidadesDisponibles();
         model.addAttribute("incidentesPendientes", resultado.incidentes());
         model.addAttribute("unidadesDisponibles", unidades);
+        model.addAttribute("tecnicos", usuarioService.tecnicosActivos());
         model.addAttribute("totalPendientes", totalPendientes);
         model.addAttribute("paginaActual", paginaActual);
         model.addAttribute("totalPaginas", totalPaginas);
@@ -48,13 +49,18 @@ public class DespachoController {
     @PostMapping("/asignar")
     public String asignar(@RequestParam Long idIncidente,
                           @RequestParam Long idUnidad,
+                          @RequestParam Long idResponsable,
                           @RequestParam(required = false) String observaciones,
-                          Authentication authentication,
                           RedirectAttributes redirect) {
         try {
-            var responsible = usuarioService.getUsuarioPorUsername(authentication.getName())
-                    .orElseThrow(() -> new IllegalStateException("No fue posible identificar al responsable del despacho."));
-            despachoService.asignar(idIncidente, idUnidad, responsible.getId(), observaciones);
+            boolean tecnicoActivo = usuarioService.tecnicosActivos().stream()
+                    .anyMatch(tecnico -> Objects.equals(tecnico.getId(), idResponsable));
+            if (!tecnicoActivo) {
+                throw new IllegalArgumentException(
+                        "Seleccione un técnico activo válido para el incidente.");
+            }
+
+            despachoService.asignar(idIncidente, idUnidad, idResponsable, observaciones);
             redirect.addFlashAttribute("mensajeExito", "Unidad asignada correctamente al incidente #"
                     + String.format("%06d", idIncidente) + ".");
         } catch (Exception ex) {
