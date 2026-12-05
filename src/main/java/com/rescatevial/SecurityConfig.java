@@ -109,6 +109,7 @@ public class SecurityConfig {
                 .hasAnyRole("ADMIN", "INSPECTOR", "OPERADOR_DE_GRUA")
                 .requestMatchers("/incidentes/clientes/**", "/incidentes/clientes")
                 .hasAnyRole("ADMIN", "SERVICIO_CLIENTE")
+                .requestMatchers("/historial", "/historial/**").hasAnyRole("ADMIN", "SERVICIO_CLIENTE")
                 .requestMatchers("/usuarios/**").hasRole("ADMIN")
                 .requestMatchers("/clientes/**").hasAnyRole("ADMIN", "SERVICIO_CLIENTE")
                 .requestMatchers("/vehiculos/**").hasAnyRole("ADMIN", "SERVICIO_CLIENTE")

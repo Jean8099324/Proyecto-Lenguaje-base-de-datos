@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Historial', true)}"></head>
+<body>
+<div class="app-layout">
+  <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+  <div class="main-content">
+    <header class="topbar">
+      <div class="topbar-left"><button type="button" class="menu-button" id="menuButton" aria-label="Abrir menú"><i class="bi bi-list"></i></button></div>
+      <div th:replace="~{fragments/perfil-topbar :: perfil}"></div>
+    </header>
+    <main class="page-content">
+      <section class="page-heading"><div><h2>Historial</h2><p>Consulta de incidentes y servicios registrados en Oracle por cliente o vehículo.</p></div></section>
+      <div th:if="${mensajeError}" class="alert alert-danger" role="alert" th:text="${mensajeError}"></div>
+      <section class="content-card card-section" aria-label="Filtros de historial">
+        <div class="content-card-header"><h3><i class="bi bi-funnel"></i> Buscar en el historial</h3></div>
+        <form method="get" th:action="@{/historial}" class="row g-3 align-items-end">
+          <div class="col-lg-4 col-md-6"><label for="buscar" class="form-label">Incidente, cliente o placa</label>
+            <input id="buscar" name="buscar" type="search" maxlength="100" class="form-control"
+                   placeholder="Ej.: 241, ABC123 o nombre" th:value="${buscar}"></div>
+          <div class="col-lg-2 col-md-6"><label for="estado" class="form-label">Estado</label>
+            <input id="estado" name="estado" type="text" maxlength="100" class="form-control"
+                   placeholder="Todos los estados" th:value="${estado}"></div>
+          <div class="col-lg-2 col-md-6"><label for="desde" class="form-label">Desde</label>
+            <input id="desde" name="desde" type="date" class="form-control" th:value="${desde}"></div>
+          <div class="col-lg-2 col-md-6"><label for="hasta" class="form-label">Hasta</label>
+            <input id="hasta" name="hasta" type="date" class="form-control" th:value="${hasta}"></div>
+          <div class="col-lg-2 col-md-12 d-flex gap-2">
+            <button type="submit" class="btn btn-danger flex-fill"><i class="bi bi-search"></i> Buscar</button>
+            <a th:href="@{/historial}" class="btn btn-outline-secondary" aria-label="Quitar filtros" title="Quitar filtros"><i class="bi bi-x-lg"></i></a>
+          </div>
+        </form>
+      </section>
+      <section class="content-card card-section mt-3" aria-label="Resultados de historial">
+        <div class="content-card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+          <h3>Incidentes registrados</h3>
+          <span class="text-muted" th:text="|${total} resultado(s)|">0 resultados</span>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle">
+            <thead><tr><th>Incidente</th><th>Cliente</th><th>Placa</th><th>Servicio</th><th>Reporte</th><th>Estado</th><th>Detalle</th></tr></thead>
+            <tbody>
+              <tr th:each="fila : ${incidentes}">
+                <td><strong th:text="|#${fila['ID_INCIDENTE']}|">#241</strong></td>
+                <td th:text="${fila['CLIENTE']}">Cliente</td>
+                <td th:text="${fila['PLACA']}">ABC123</td>
+                <td th:text="${fila['TIPO']}">Avería mecánica</td>
+                <td><span th:if="${fila['FECHA_REPORTE'] != null}" th:text="${#dates.format(fila['FECHA_REPORTE'], 'dd/MM/yyyy')}"></span>
+                    <span th:if="${fila['FECHA_REPORTE'] == null}">Sin fecha</span></td>
+                <td><span class="badge text-bg-light" th:text="${fila['ESTADO']}">Reportado</span></td>
+                <td><a class="btn btn-outline-primary btn-sm" th:href="@{/historial/{id}(id=${fila['ID_INCIDENTE']})}">Ver historial</a></td>
+              </tr>
+              <tr th:if="${#lists.isEmpty(incidentes)}"><td colspan="7" class="text-center py-4 text-muted">No hay incidentes que coincidan con los filtros.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pt-3">
+          <span class="text-muted" th:text="|Página ${paginaActual} de ${totalPaginas}|"></span>
+          <nav aria-label="Paginación del historial" class="d-flex gap-2">
+            <a class="btn btn-outline-secondary btn-sm" th:if="${paginaActual > 1}"
+               th:href="@{/historial(buscar=${buscar},estado=${estado},desde=${desde},hasta=${hasta},pagina=${paginaActual - 1})}">Anterior</a>
+            <a class="btn btn-outline-secondary btn-sm" th:if="${paginaActual < totalPaginas}"
+               th:href="@{/historial(buscar=${buscar},estado=${estado},desde=${desde},hasta=${hasta},pagina=${paginaActual + 1})}">Siguiente</a>
+          </nav>
+        </div>
+      </section>
+      <p class="text-muted mt-3 small"><i class="bi bi-shield-check"></i> Consulta de solo lectura. Los cambios se realizan desde cada módulo operativo.</p>
+    </main>
+  </div>
+</div>
+<script src="/js/sidebar.js"></script>
+</body>
+</html>
