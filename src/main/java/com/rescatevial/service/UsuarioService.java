@@ -50,14 +50,14 @@ public class UsuarioService {
     }
 
     /*
-     * Operadores de grúa: usuarios activos de tipo OPERADOR DE GRUA, igual que los inspectores (TECNICO VIAL).
+     * Operadores de grúa: usuarios activos de tipo OPERADOR_DE_GRUA (u OPERADOR DE GRUA), igual que los inspectores (TECNICO VIAL).
      * El rol OPERADOR_GRUA solo da acceso al portal de grúa. Sin ese tipo en el catálogo no hay operadores.
      */
     @Transactional(readOnly = true)
     public List<Usuario> operadoresGruaActivos() {
         return tipoUsuarioService.listarActivos().stream()
                 .filter(tipo -> tipo.getNombreTipoUsuario() != null
-                        && "OPERADOR DE GRUA".equalsIgnoreCase(tipo.getNombreTipoUsuario().trim()))
+                        && "OPERADOR DE GRUA".equalsIgnoreCase(tipo.getNombreTipoUsuario().replace('_', ' ').trim()))
                 .map(tipo -> tipo.getId())
                 .findFirst()
                 .map(usuarioRepository::findActivosPorTipo)

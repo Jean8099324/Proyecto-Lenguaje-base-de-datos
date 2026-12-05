@@ -70,7 +70,8 @@ class PortalTecnicoWebTest {
 
     @Test void inicioRespetaElRolYConservaLaPrioridadExistente() throws Exception {
         String[][] casos = {{"INSPECTOR", "/tecnico/inicio"}, {"ADMIN", "/dashboard"},
-                {"CLIENT", "/cliente/inicio"}, {"OPERADOR_GRUA", "/grua/servicios"}, {"GUEST", "/error/403"}};
+                {"CLIENT", "/cliente/inicio"}, {"OPERADOR_GRUA", "/grua/servicios"},
+                {"SERVICIO_CLIENTE", "/despacho"}, {"GUEST", "/error/403"}};
         for (String[] caso : casos) {
             mvc.perform(get("/login").session(sesion(caso[0])))
                     .andExpect(redirectedUrl(caso[1]));
@@ -80,5 +81,12 @@ class PortalTecnicoWebTest {
         assertEquals("/dashboard", SecurityConfig.paginaInicio(auth));
         mvc.perform(get("/tecnico").session(sesion("INSPECTOR")))
                 .andExpect(redirectedUrl("/tecnico/inicio"));
+    }
+
+    @Test void servicioAlClienteNoEntraAAdministracion() throws Exception {
+        for (String ruta : new String[]{"/dashboard", "/usuarios/listado", "/usuarios/roles", "/personal",
+                "/configuracion", "/talleres", "/unidades", "/facturas/listado", "/tecnico/inicio"}) {
+            mvc.perform(get(ruta).session(sesion("SERVICIO_CLIENTE"))).andExpect(status().isForbidden());
+        }
     }
 }
