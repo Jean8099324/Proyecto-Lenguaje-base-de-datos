@@ -55,8 +55,8 @@
             </details>
             <a href="#" aria-disabled="true" onclick="return false;" class="nav-link under-construction" title="En construcción"><i class="bi bi-credit-card"></i><span>Pagos</span><i class="bi bi-cone-striped construction-marker"></i></a>
         </div>
-        <div class="nav-section" sec:authorize="hasRole('ADMIN')">
-            <a href="#" aria-disabled="true" onclick="return false;" class="nav-link under-construction" title="En construcción"><i class="bi bi-clock-history"></i><span>Historial</span><i class="bi bi-cone-striped construction-marker"></i></a>
+        <div class="nav-section" sec:authorize="hasAnyRole('ADMIN', 'SERVICIO_CLIENTE')">
+            <a th:href="@{/historial}" href="/historial" class="nav-link"><i class="bi bi-clock-history"></i><span>Historial</span></a>
         </div>
         <div class="nav-section">
             <a href="/acerca-de" class="nav-link"><i class="bi bi-info-circle"></i><span>Acerca de</span></a>
