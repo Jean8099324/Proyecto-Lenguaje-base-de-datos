@@ -14113,3 +14113,25 @@ a.tecnico-module-card:focus-visible {
 .sim-paso-falta code { color: #b02a37; }
 .sim-popover-final { border-top: 1px solid #d8e1ea; padding-top: .55rem; }
 .sim-popover-nota { color: #6c7a89; font-size: .78rem; }
+
+/* SELECTOR DE PLACA DEL MODAL DE INCIDENTES
+   (reglas de incidentes.css que no pasaron a este archivo al unificar los CSS el 29/11) */
+.vehicle-picker { position: relative; }
+.plate-input-row { display: flex; align-items: center; gap: 10px; }
+.plate-input-row input { flex: 1; min-width: 0; }
+.plate-confirmed { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 30px; width: 30px; height: 30px; border: 2px solid #198754; border-radius: 50%; color: #198754; font-size: 18px; }
+.plate-confirmed[hidden] { display: none; }
+.vehicle-suggestions { position: absolute; z-index: 5; top: calc(100% - 22px); left: 0; right: 0; max-height: 210px; overflow-y: auto; padding: 5px; border: 1px solid var(--border); border-radius: 9px; background: #fff; box-shadow: 0 12px 28px rgba(11,31,51,.16); }
+.vehicle-suggestions[hidden] { display: none; }
+.vehicle-picker .vehicle-suggestions { position: static; margin-top: 8px; }
+.vehicle-suggestion { display: block; width: 100%; border: 0; border-radius: 6px; padding: 9px 10px; background: #fff; color: var(--text); text-align: left; }
+.vehicle-suggestion:hover { background: #f1f5f8; }
+.add-vehicle-link { margin-top: 8px; border: 0; padding: 0; background: transparent; color: var(--accent); font-size: 13px; font-weight: 700; }
+.add-vehicle-link[hidden] { display: none; }
+.picker-message { display: block; margin-top: 6px; color: var(--muted); font-size: 11px; }
+.picker-message.selected { color: var(--success); font-weight: 700; }
+.owner-picker-message { margin-top: 2px; color: var(--muted); font-weight: 500; }
+.picker-message.occupied { display: flex; align-items: flex-start; gap: 6px; color: #a96b00; font-weight: 700; }
+.picker-message.occupied::before { content: "⚠"; flex: 0 0 auto; font-size: 14px; line-height: 1; }
+/* Textos de ayuda bajo los campos del modal (ej. «Opcional: seleccione la sucursal…»), mismo tamaño que los anteriores */
+.incident-modal-panel .form-group-custom > small:not(.picker-message) { display: block; margin-top: 6px; color: var(--muted); font-size: 11px; }
