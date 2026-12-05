@@ -50,7 +50,8 @@ public class SecurityConfig {
             UserDetailsService userDetailsService,
             @Qualifier("applicationSecurityKey") String key,
             @Value("${app.cookies.secure:true}") boolean cookiesSeguras) {
-        // Una clave fija permite reconocer las cookies después de reiniciar el servidor.
+        // Una clave fija permite reconocer las cookies después de reiniciar el
+        // servidor.
         var services = new TokenBasedRememberMeServices(key, userDetailsService);
         services.setParameter("recordar");
         services.setTokenValiditySeconds(TokenBasedRememberMeServices.TWO_WEEKS_S);
@@ -88,13 +89,15 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
-                                                   RequestTimingFilter requestTimingFilter,
-                                                   TokenBasedRememberMeServices rememberMeServices,
-                                                   UserDetailsService userDetailsService,
-                                                   GitHubOAuth2UserService githubOAuth2UserService,
-                                                   ObjectProvider<ClientRegistrationRepository> clientesOAuth) throws Exception {
+            RequestTimingFilter requestTimingFilter,
+            TokenBasedRememberMeServices rememberMeServices,
+            UserDetailsService userDetailsService,
+            GitHubOAuth2UserService githubOAuth2UserService,
+            ObjectProvider<ClientRegistrationRepository> clientesOAuth) throws Exception {
         http.authorizeHttpRequests(authorize -> authorize
-                .requestMatchers("/", "/login", "/registro", "/registro/verificar", "/registro/reenviar", "/registro/cancelar", "/recuperar-contrasena", "/restablecer-contrasena", "/error", "/api/certificate-status", "/api/deployment-info", "/css/**", "/js/**", "/img/**", "/fav/**",
+                .requestMatchers("/", "/login", "/registro", "/registro/verificar", "/registro/reenviar",
+                        "/registro/cancelar", "/recuperar-contrasena", "/restablecer-contrasena", "/error",
+                        "/api/certificate-status", "/api/deployment-info", "/css/**", "/js/**", "/img/**", "/fav/**",
                         "/webjars/**", "/favicon.ico", "/error/**", "/oauth2/**", "/login/oauth2/**")
                 .permitAll()
                 // Incluye las rutas internas del registro (enviar-codigo y verificar).
@@ -102,8 +105,10 @@ public class SecurityConfig {
                 .requestMatchers("/incidentes/clientes/asociar/**").hasAnyRole("ADMIN", "SERVICIO_CLIENTE")
                 .requestMatchers("/acerca-de").hasAnyRole("ADMIN", "SERVICIO_CLIENTE", "CLIENT")
                 .requestMatchers("/cliente/**").hasAnyRole("ADMIN", "CLIENT")
-                .requestMatchers("/tecnico", "/tecnico/**", "/grua", "/grua/**").hasAnyRole("ADMIN", "INSPECTOR", "OPERADOR_DE_GRUA")
-                .requestMatchers("/incidentes/clientes/**", "/incidentes/clientes").hasAnyRole("ADMIN", "SERVICIO_CLIENTE")
+                .requestMatchers("/tecnico", "/tecnico/**", "/grua", "/grua/**")
+                .hasAnyRole("ADMIN", "INSPECTOR", "OPERADOR_DE_GRUA")
+                .requestMatchers("/incidentes/clientes/**", "/incidentes/clientes")
+                .hasAnyRole("ADMIN", "SERVICIO_CLIENTE")
                 .requestMatchers("/usuarios/**").hasRole("ADMIN")
                 .requestMatchers("/clientes/**").hasAnyRole("ADMIN", "SERVICIO_CLIENTE")
                 .requestMatchers("/vehiculos/**").hasAnyRole("ADMIN", "SERVICIO_CLIENTE")
@@ -112,17 +117,22 @@ public class SecurityConfig {
                 .requestMatchers("/datos-contacto/**").hasAnyRole("ADMIN", "SERVICIO_CLIENTE")
                 .requestMatchers("/configuracion/**").hasRole("ADMIN")
                 .requestMatchers("/talleres", "/talleres/**").hasRole("ADMIN")
-                // Servicio al cliente: incidentes, despacho, clientes y sus datos, aseguradoras y chat; sin administración.
+                // Servicio al cliente: incidentes, despacho, clientes y sus datos, aseguradoras
+                // y chat; sin administración.
                 .requestMatchers("/incidentes/**", "/despacho", "/despacho/**",
-                        "/aseguradoras", "/aseguradoras/**", "/polizas", "/polizas/**").hasAnyRole("ADMIN", "SERVICIO_CLIENTE")
+                        "/aseguradoras", "/aseguradoras/**", "/polizas", "/polizas/**")
+                .hasAnyRole("ADMIN", "SERVICIO_CLIENTE")
                 .requestMatchers("/dashboard",
                         "/detalle-reparaciones/**",
                         "/facturas/**",
                         "/reparaciones/**",
                         "/repuestos/**",
-                        "/unidades/**").hasRole("ADMIN")
-                .requestMatchers("/api/observacion-temporal/presencia", "/api/observacion-temporal/administradores").hasAnyRole("ADMIN", "CLIENT")
-                .requestMatchers("/api/observacion-temporal/panel", "/api/observacion-temporal/eventos").hasRole("ADMIN")
+                        "/unidades/**")
+                .hasRole("ADMIN")
+                .requestMatchers("/api/observacion-temporal/presencia", "/api/observacion-temporal/administradores")
+                .hasAnyRole("ADMIN", "CLIENT")
+                .requestMatchers("/api/observacion-temporal/panel", "/api/observacion-temporal/eventos")
+                .hasRole("ADMIN")
                 .requestMatchers("/chat", "/api/chat/**").hasAnyRole("ADMIN", "SERVICIO_CLIENTE", "CLIENT")
                 .requestMatchers("/menu/estado").authenticated()
                 .anyRequest().hasRole("ADMIN"))
@@ -131,7 +141,8 @@ public class SecurityConfig {
                         .loginProcessingUrl("/login")
                         .successHandler(authenticationSuccessHandler())
                         .failureHandler((request, response, exception) -> {
-                            authLog.warn("event=authentication-failure traceId={} exceptionType={} redirect=/login?error=true",
+                            authLog.warn(
+                                    "event=authentication-failure traceId={} exceptionType={} redirect=/login?error=true",
                                     request.getAttribute(RequestTimingFilter.TRACE_ID_ATTRIBUTE),
                                     exception.getClass().getSimpleName());
                             response.sendRedirect(request.getContextPath() + "/login?error=true");
@@ -159,7 +170,8 @@ public class SecurityConfig {
                             authLog.warn("event={} traceId={} path={} method={} exceptionType={} redirect={}",
                                     loginCsrf ? "csrf-rejected" : "access-denied",
                                     request.getAttribute(RequestTimingFilter.TRACE_ID_ATTRIBUTE),
-                                    request.getServletPath(), request.getMethod(), denied.getClass().getSimpleName(), destino);
+                                    request.getServletPath(), request.getMethod(), denied.getClass().getSimpleName(),
+                                    destino);
                             if (loginCsrf) {
                                 // El formulario de login vencido se recarga para obtener un token nuevo.
                                 response.sendRedirect(request.getContextPath() + destino);
@@ -169,7 +181,8 @@ public class SecurityConfig {
                                 request.getRequestDispatcher(destino).forward(request, response);
                             }
                         }));
-        // El acceso con GitHub solo existe cuando el perfil "github" registra el cliente OAuth.
+        // El acceso con GitHub solo existe cuando el perfil "github" registra el
+        // cliente OAuth.
         if (clientesOAuth.getIfAvailable() != null) {
             http.oauth2Login(oauth2 -> oauth2
                     .loginPage("/login")
@@ -177,8 +190,10 @@ public class SecurityConfig {
                     .successHandler((request, response, authentication) -> {
                         boolean registroPendiente = authentication.getAuthorities().stream()
                                 .anyMatch(authority -> "ROLE_GITHUB_PENDING".equals(authority.getAuthority()));
-                        if (registroPendiente) response.sendRedirect(request.getContextPath() + "/registro/github");
-                        else authenticationSuccessHandler().onAuthenticationSuccess(request, response, authentication);
+                        if (registroPendiente)
+                            response.sendRedirect(request.getContextPath() + "/registro/github");
+                        else
+                            authenticationSuccessHandler().onAuthenticationSuccess(request, response, authentication);
                     })
                     .failureHandler((request, response, exception) -> {
                         authLog.warn("event=oauth2-authentication-failure traceId={} exceptionType={}",
@@ -199,32 +214,39 @@ public class SecurityConfig {
             authLog.info("event=authentication-success traceId={} roles={} redirect={}",
                     request.getAttribute(RequestTimingFilter.TRACE_ID_ATTRIBUTE),
                     authentication.getAuthorities().stream()
-                            .map(authority -> authority.getAuthority()).sorted().toList(), destino);
+                            .map(authority -> authority.getAuthority()).sorted().toList(),
+                    destino);
             response.sendRedirect(request.getContextPath() + destino);
         };
     }
 
     public static String paginaInicio(Authentication authentication) {
-        if (authentication.getAuthorities().stream().anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()))) {
+        if (authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()))) {
             return "/dashboard";
         }
-        if (authentication.getAuthorities().stream().anyMatch(authority -> "ROLE_SERVICIO_CLIENTE".equals(authority.getAuthority()))) {
+        if (authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_SERVICIO_CLIENTE".equals(authority.getAuthority()))) {
             return "/despacho";
         }
-        if (authentication.getAuthorities().stream().anyMatch(authority -> "ROLE_CLIENT".equals(authority.getAuthority()))) {
+        if (authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_CLIENT".equals(authority.getAuthority()))) {
             return "/cliente/inicio";
         }
-        if (authentication.getAuthorities().stream().anyMatch(authority -> "ROLE_INSPECTOR".equals(authority.getAuthority()))) {
+        if (authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_INSPECTOR".equals(authority.getAuthority()))) {
             return "/tecnico/inicio";
         }
-        if (authentication.getAuthorities().stream().anyMatch(authority -> "ROLE_OPERADOR_DE_GRUA".equals(authority.getAuthority()))) {
+        if (authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_OPERADOR_DE_GRUA".equals(authority.getAuthority()))) {
             return "/grua/servicios";
         }
         return "/error/403";
     }
 
     /**
-     * Los datos iniciales guardan SHA-256 sin prefijo; los registros nuevos usan BCrypt.
+     * Los datos iniciales guardan SHA-256 sin prefijo; los registros nuevos usan
+     * BCrypt.
      * Este encoder permite autenticar ambos formatos durante la transición.
      */
     private static final class LegacyCompatiblePasswordEncoder implements PasswordEncoder {
@@ -238,7 +260,8 @@ public class SecurityConfig {
 
         @Override
         public boolean matches(CharSequence rawPassword, String encodedPassword) {
-            if (encodedPassword == null) return false;
+            if (encodedPassword == null)
+                return false;
             if (encodedPassword.matches(SHA256_HEX)) {
                 try {
                     byte[] digest = MessageDigest.getInstance("SHA-256")

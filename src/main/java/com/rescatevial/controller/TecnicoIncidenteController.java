@@ -32,6 +32,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Controller
 @RequestMapping("/tecnico/incidentes")
 public class TecnicoIncidenteController {
+
     private final IncidenteService incidenteService;
     private final UsuarioService usuarioService;
     private final TecnicoAtencion atencion;
@@ -43,7 +44,10 @@ public class TecnicoIncidenteController {
     private final ServicioGrua servicioGrua;
     private final com.rescatevial.service.PersonalTaller personalTaller;
 
-    /* Estados que cuentan como "en atención": UNIDAD EN CAMINO, EN ATENCIÓN y TRASLADO. */
+    /*
+     * Estados que cuentan como "en atención": UNIDAD EN CAMINO, EN ATENCIÓN y
+     * TRASLADO.
+     */
     private static final Set<Long> EN_ATENCION = Set.of(5L, 6L, 7L);
     private static final long ASIGNADO = 4L;
 
@@ -70,14 +74,17 @@ public class TecnicoIncidenteController {
         this.historial = historial;
     }
 
-    /** Cola del técnico: el que está atendiendo, los pendientes en orden y el resto (anteriores). */
+    /**
+     * Cola del técnico: el que está atendiendo, los pendientes en orden y el resto
+     * (anteriores).
+     */
     public record Cola(List<Incidente> enAtencion, List<Incidente> orden, List<Incidente> anteriores) {
         boolean ocupado(Long excepto) {
             return enAtencion.stream().anyMatch(i -> !i.getId().equals(excepto));
         }
     }
 
-    @GetMapping({"", "/"})
+    @GetMapping({ "", "/" })
     public String listar(Model model, Authentication authentication) {
         model.addAttribute("cola", cola(tecnico(authentication).getId()));
         return "tecnico/incidentes/listado";
@@ -127,7 +134,8 @@ public class TecnicoIncidenteController {
     }
 
     /*
-     * INICIAR (= SALIR): EL TÉCNICO ELIGE LA UNIDAD Y REGISTRA FECHA, HORA Y ODÓMETRO DE SALIDA.
+     * INICIAR (= SALIR): EL TÉCNICO ELIGE LA UNIDAD Y REGISTRA FECHA, HORA Y
+     * ODÓMETRO DE SALIDA.
      * SOLO EL PRIMERO DEL ORDEN DE ATENCIÓN Y SIN OTRO INCIDENTE EN ATENCIÓN.
      */
     @PostMapping("/{id}/salir")
@@ -194,11 +202,13 @@ public class TecnicoIncidenteController {
     }
 
     /*
-     * INCIDENTES DEL TÉCNICO: LOS DE ORACLE MÁS LOS ASIGNADOS EN MEMORIA (ACCIÓN SIMULADA)
+     * INCIDENTES DEL TÉCNICO: LOS DE ORACLE MÁS LOS ASIGNADOS EN MEMORIA (ACCIÓN
+     * SIMULADA)
      */
     private List<Incidente> asignadosA(Long tecnico) {
         var lista = new ArrayList<Incidente>();
-        // FIDE_OBTENER_INCIDENTES_ASIGNADOS_A_RESPONSABLE_SP trae el nombre del estado pero no su ID.
+        // FIDE_OBTENER_INCIDENTES_ASIGNADOS_A_RESPONSABLE_SP trae el nombre del estado
+        // pero no su ID.
         incidenteService.listarAsignadosA(tecnico).forEach(i -> {
             if (i.getIdEstado() == null) {
                 incidenteService.buscar(i.getId()).ifPresent(c -> i.setIdEstado(c.getIdEstado()));
@@ -214,7 +224,8 @@ public class TecnicoIncidenteController {
     }
 
     /*
-     * ACCIÓN SIMULADA: Oracle no conoce lo hecho en memoria; se muestra el estado simulado.
+     * ACCIÓN SIMULADA: Oracle no conoce lo hecho en memoria; se muestra el estado
+     * simulado.
      * Asignado en memoria: 3 → 4. Salida en memoria: → 5. Llegada en memoria: → 6.
      */
     private Incidente conEstadoSimulado(Incidente incidente) {
@@ -245,8 +256,10 @@ public class TecnicoIncidenteController {
     }
 
     /*
-     * COLA DEL TÉCNICO. En modo real saldrá de FIDE_OBTENER_COLA_INSPECTOR_SP (ROW_NUMBER por CLAVE_ORDEN).
-     * Primero que llega, primero que sale: las asignaciones de Oracle del flujo anterior y luego las de memoria por llegada.
+     * COLA DEL TÉCNICO. En modo real saldrá de FIDE_OBTENER_COLA_INSPECTOR_SP
+     * (ROW_NUMBER por CLAVE_ORDEN).
+     * Primero que llega, primero que sale: las asignaciones de Oracle del flujo
+     * anterior y luego las de memoria por llegada.
      */
     private Cola cola(Long tecnico) {
         List<Incidente> todos = asignadosA(tecnico);
@@ -270,7 +283,10 @@ public class TecnicoIncidenteController {
         return new Cola(enAtencion, orden, anteriores);
     }
 
-    /* Motivo por el que el técnico no puede iniciar este incidente, o null si puede. */
+    /*
+     * Motivo por el que el técnico no puede iniciar este incidente, o null si
+     * puede.
+     */
     private static String bloqueo(Long id, Cola cola) {
         if (cola.ocupado(id)) {
             return "Termina primero el incidente #" + String.format("%06d", cola.enAtencion().get(0).getId())
@@ -316,7 +332,8 @@ public class TecnicoIncidenteController {
 
     /*
      * Unidades disponibles en Oracle menos las ocupadas por salidas simuladas.
-     * Las grúas no se ofrecen: la inspección se hace en unidad móvil; la grúa la lleva el operador de turno.
+     * Las grúas no se ofrecen: la inspección se hace en unidad móvil; la grúa la
+     * lleva el operador de turno.
      * Solo unidades del taller del técnico; sin taller asignado no hay unidades.
      */
     private List<UnidadDisponibleDespacho> unidadesLibres(Long tecnico) {

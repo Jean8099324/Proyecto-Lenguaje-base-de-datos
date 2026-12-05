@@ -38,7 +38,7 @@
     }
 
     // DISEÑO FIJO POR MARCA, DETERMINADA POR EL NUMERO INGRESADO.
-    const DISENOS = {visa: 'agua', mastercard: 'oceano', amex: 'platino'};
+    const DISENOS = { visa: 'agua', mastercard: 'oceano', amex: 'platino' };
 
     // ALGUNOS NUMEROS DE PRUEBA COMPLETOS MUESTRAN UN DISEÑO DISTINTO (LOS VERTICALES).
     const DISENOS_POR_NUMERO = {
@@ -71,7 +71,7 @@
         vista.dataset.marca = tipo;
         vista.dataset.numeroLargo = String(digitos.length > 16);
         const estado = document.getElementById('tarjetaMarca');
-        if (estado) estado.textContent = ({visa: 'Visa', mastercard: 'Mastercard', amex: 'American Express'})[tipo]
+        if (estado) estado.textContent = ({ visa: 'Visa', mastercard: 'Mastercard', amex: 'American Express' })[tipo]
             || (digitos.length >= 4 ? 'Marca no reconocida' : 'Visa · Mastercard · American Express');
         poner('numero', digitos.length > 16 ? agrupar(digitos, tipo) : mascara(digitos, tipo));
         poner('ultimos', digitos.length >= 4 ? digitos.slice(-4) : '••••');
@@ -85,12 +85,18 @@
 
     // SELECTOR DE MARCA Y DISEÑO (CIRCULOS AL COSTADO DE LA TARJETA)
     const OPCIONES = [
-        {marca: 'visa', nombre: 'Visa', inicio: '4', disenos: [
-            ['agua', 'Agua'], ['clasico', 'Clásico'], ['ornamento', 'Ornamento'], ['vertical', 'Vertical']]},
-        {marca: 'mastercard', nombre: 'Mastercard', inicio: '55', disenos: [
-            ['oceano', 'Océano'], ['negra', 'Negra'], ['vino', 'Vino']]},
-        {marca: 'amex', nombre: 'American Express', inicio: '37', disenos: [
-            ['platino', 'Platino'], ['vertical-dorso', 'Vertical']]}
+        {
+            marca: 'visa', nombre: 'Visa', inicio: '4', disenos: [
+                ['agua', 'Agua'], ['clasico', 'Clásico'], ['ornamento', 'Ornamento'], ['vertical', 'Vertical']]
+        },
+        {
+            marca: 'mastercard', nombre: 'Mastercard', inicio: '55', disenos: [
+                ['oceano', 'Océano'], ['negra', 'Negra'], ['vino', 'Vino']]
+        },
+        {
+            marca: 'amex', nombre: 'American Express', inicio: '37', disenos: [
+                ['platino', 'Platino'], ['vertical-dorso', 'Vertical']]
+        }
     ];
     const selector = document.getElementById('tarjetaSelector');
 
@@ -105,7 +111,7 @@
     function elegir(opcion, diseno) {
         let digitos = numero.value.replace(/\D/g, '');
         if (marca(digitos) !== opcion.marca) digitos = opcion.inicio; // SE ESCRIBE EL INICIO DE ESA MARCA
-        disenoElegido = {marca: opcion.marca, diseno};
+        disenoElegido = { marca: opcion.marca, diseno };
         numero.value = digitos;
         actualizarNumero();
         numero.focus();
@@ -231,4 +237,31 @@
     actualizarNumero();
     poner('nombre', nombre.value.trim().toUpperCase() || 'NOMBRE DEL TITULAR');
     poner('vence', vence.value || 'MM/AA');
+})();
+
+/* EVITAR ENVIOS DUPLICADOS DEL FORMULARIO DE PAGO. */
+(() => {
+    const formulario = document.querySelector('.rv-pago-formulario');
+    if (!formulario || !formulario.addEventListener || !formulario.querySelector) return;
+    const boton = formulario.querySelector('button[type="submit"]');
+    if (!boton) return;
+    let enviando = false;
+    formulario.addEventListener('submit', evento => {
+        if (enviando || boton.disabled) {
+            evento.preventDefault();
+            return;
+        }
+        enviando = true;
+        boton.disabled = true;
+        boton.setAttribute('aria-busy', 'true');
+    });
+    if (typeof window !== 'undefined' && window.addEventListener) {
+        window.addEventListener('pageshow', evento => {
+            if (evento.persisted && enviando) {
+                enviando = false;
+                boton.disabled = false;
+                boton.removeAttribute('aria-busy');
+            }
+        });
+    }
 })();

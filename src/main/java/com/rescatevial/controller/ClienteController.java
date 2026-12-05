@@ -35,8 +35,8 @@ public class ClienteController {
     private static final String CARACTERES_PASSWORD = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
 
     public ClienteController(ClienteService clienteService, CorreoService correoService,
-                             DatoContactoService datoContactoService, VehiculoService vehiculoService,
-                             IncidenteService incidenteService) {
+            DatoContactoService datoContactoService, VehiculoService vehiculoService,
+            IncidenteService incidenteService) {
         this.clienteService = clienteService;
         this.correoService = correoService;
         this.datoContactoService = datoContactoService;
@@ -123,14 +123,14 @@ public class ClienteController {
 
     @PostMapping("/guardar")
     public String guardar(@Valid @ModelAttribute("clienteForm") Usuario cliente,
-                          BindingResult errores, Model model, RedirectAttributes redireccion,
-                          @RequestParam(required = false) String retorno,
-                          @RequestParam(required = false) List<Long> idProvincia,
-                          @RequestParam(required = false) List<Long> idCanton,
-                          @RequestParam(required = false) List<Long> idDistrito,
-                          @RequestParam(required = false) List<String> otrasSenas,
-                          @RequestParam(name = "contactoCorreo", required = false) List<String> correos,
-                          @RequestParam(name = "telefono", required = false) List<String> telefonos) {
+            BindingResult errores, Model model, RedirectAttributes redireccion,
+            @RequestParam(required = false) String retorno,
+            @RequestParam(required = false) List<Long> idProvincia,
+            @RequestParam(required = false) List<Long> idCanton,
+            @RequestParam(required = false) List<Long> idDistrito,
+            @RequestParam(required = false) List<String> otrasSenas,
+            @RequestParam(name = "contactoCorreo", required = false) List<String> correos,
+            @RequestParam(name = "telefono", required = false) List<String> telefonos) {
         boolean nuevo = cliente.getId() == null;
         if (errores.hasErrors()) {
             model.addAttribute("esNuevo", nuevo);
@@ -140,10 +140,11 @@ public class ClienteController {
             return "clientes/formulario";
         }
         try {
-            List<String> destinatarios = correos == null ? List.of() : correos.stream()
-                    .filter(correo -> correo != null && !correo.isBlank())
-                    .map(correo -> correo.trim())
-                    .collect(Collectors.toList());
+            List<String> destinatarios = correos == null ? List.of()
+                    : correos.stream()
+                            .filter(correo -> correo != null && !correo.isBlank())
+                            .map(correo -> correo.trim())
+                            .collect(Collectors.toList());
             if (nuevo) {
                 if (destinatarios.isEmpty()) {
                     throw new IllegalArgumentException("Ingrese al menos un correo para enviar las credenciales.");
@@ -163,7 +164,8 @@ public class ClienteController {
                 return "redirect:" + retorno + "?clienteId=" + cliente.getId();
             }
             redireccion.addFlashAttribute("mensajeExito", nuevo
-                    ? "Cliente registrado correctamente." : "Cliente actualizado correctamente.");
+                    ? "Cliente registrado correctamente."
+                    : "Cliente actualizado correctamente.");
             return "redirect:/clientes";
         } catch (Exception ex) {
             model.addAttribute("esNuevo", nuevo);
@@ -173,7 +175,7 @@ public class ClienteController {
             String mensaje = ex instanceof IllegalArgumentException || ex instanceof IllegalStateException
                     ? detalle
                     : "No se pudo guardar el cliente. Revisa sus datos."
-                        + (detalle == null || detalle.isBlank() ? "" : " Detalle: " + detalle);
+                            + (detalle == null || detalle.isBlank() ? "" : " Detalle: " + detalle);
             model.addAttribute("mensajeError", mensaje);
             return "clientes/formulario";
         }
@@ -223,7 +225,7 @@ public class ClienteController {
         model.addAttribute("incidentes", incidentes);
         model.addAttribute("incidentesActivos", incidentes.stream()
                 .filter(incidente -> java.util.Set.of("REPORTADO", "ASIGNADO", "UNIDAD EN CAMINO",
-                                "EN ATENCION", "TRASLADO")
+                        "EN ATENCION", "TRASLADO")
                         .contains(incidente.getEstadoEtiqueta() == null ? ""
                                 : incidente.getEstadoEtiqueta().trim().toUpperCase(java.util.Locale.ROOT)))
                 .toList());
@@ -253,7 +255,7 @@ public class ClienteController {
     }
 
     private void guardarDirecciones(Long clienteId, List<Long> provincias, List<Long> cantones,
-                                    List<Long> distritos, List<String> senas) {
+            List<Long> distritos, List<String> senas) {
         int cantidad = Math.max(Math.max(tamano(provincias), tamano(cantones)),
                 Math.max(tamano(distritos), tamano(senas)));
         for (int i = 0; i < cantidad; i++) {

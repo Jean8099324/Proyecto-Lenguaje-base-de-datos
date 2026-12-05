@@ -178,6 +178,55 @@ public class IncidenteRepository {
         }
 
         /*
+         * INICIAR DESPLAZAMIENTO DEL TECNICO VIAL
+         */
+
+        public void iniciarDesplazamiento(
+                        Long idIncidente,
+                        Long idResponsable,
+                        BigDecimal kilometrajeInicial) {
+
+                var call = new SimpleJdbcCall(jdbc)
+                                .withCatalogName(
+                                                OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
+                                .withProcedureName(
+                                                "FIDE_INICIAR_DESPLAZAMIENTO_SP")
+                                .withoutProcedureColumnMetaDataAccess()
+                                .declareParameters(
+                                                new SqlParameter("P_ID_INCIDENTE", Types.NUMERIC),
+                                                new SqlParameter("P_ID_RESPONSABLE", Types.NUMERIC),
+                                                new SqlParameter("P_KILOMETRAJE_INICIAL", Types.NUMERIC));
+
+                call.execute(new MapSqlParameterSource()
+                                .addValue("P_ID_INCIDENTE", idIncidente, Types.NUMERIC)
+                                .addValue("P_ID_RESPONSABLE", idResponsable, Types.NUMERIC)
+                                .addValue("P_KILOMETRAJE_INICIAL", kilometrajeInicial, Types.NUMERIC));
+        }
+
+        /*
+         * CONFIRMAR LLEGADA DEL TECNICO VIAL AL INCIDENTE
+         */
+
+        public void confirmarLlegada(
+                        Long idIncidente,
+                        Long idResponsable) {
+
+                var call = new SimpleJdbcCall(jdbc)
+                                .withCatalogName(
+                                                OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
+                                .withProcedureName(
+                                                "FIDE_CONFIRMAR_LLEGADA_INCIDENTE_SP")
+                                .withoutProcedureColumnMetaDataAccess()
+                                .declareParameters(
+                                                new SqlParameter("P_ID_INCIDENTE", Types.NUMERIC),
+                                                new SqlParameter("P_ID_RESPONSABLE", Types.NUMERIC));
+
+                call.execute(new MapSqlParameterSource()
+                                .addValue("P_ID_INCIDENTE", idIncidente, Types.NUMERIC)
+                                .addValue("P_ID_RESPONSABLE", idResponsable, Types.NUMERIC));
+        }
+
+        /*
          * MAPEAR INCIDENTES DEL LISTADO
          */
 
