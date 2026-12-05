@@ -46,7 +46,7 @@
                     <label for="kilometrajeFinal">Kilometraje del odómetro al llegar</label>
                     <input id="kilometrajeFinal" name="kilometrajeFinal" type="number" step="1" inputmode="numeric"
                            th:min="${salida.kilometrajeInicial}" required>
-                    <button type="submit" class="btn-primary-custom"><i class="bi bi-check2-circle" aria-hidden="true"></i> Llegué</button>
+                    <button type="submit" class="btn-primary-custom"><i class="bi bi-check2-circle" aria-hidden="true"></i> Llegué <span th:replace="~{fragments/simulado :: marcaCorta('atencion')}"></span></button>
                 </form>
             </section>
 
@@ -88,7 +88,7 @@
 
                     <div data-para="D"><p class="alert alert-info">Al finalizar, el caso entra a la bolsa de grúa y lo toma el primer operador disponible.</p></div>
 
-                    <button type="submit" class="btn-primary-custom"><i class="bi bi-check2-all" aria-hidden="true"></i> Finalizar inspección</button>
+                    <button type="submit" class="btn-primary-custom"><i class="bi bi-check2-all" aria-hidden="true"></i> Finalizar inspección <span th:replace="~{fragments/simulado :: marcaCorta('atencion')}"></span></button>
                 </form>
             </section>
 
@@ -126,7 +126,7 @@
                         </select>
                         <label for="kilometrajeInicial">Kilometraje del odómetro al salir</label>
                         <input id="kilometrajeInicial" name="kilometrajeInicial" type="number" min="0" step="1" inputmode="numeric" required>
-                        <button type="submit" class="btn-primary-custom"><i class="bi bi-play-fill" aria-hidden="true"></i> Iniciar</button>
+                        <button type="submit" class="btn-primary-custom"><i class="bi bi-play-fill" aria-hidden="true"></i> Iniciar <span th:replace="~{fragments/simulado :: marcaCorta('atencion')}"></span></button>
                     </form>
                 </th:block>
             </section>

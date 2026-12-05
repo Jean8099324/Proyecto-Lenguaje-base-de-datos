@@ -24,8 +24,8 @@
         </th:block>
     </th:block>
     <th:block th:if="${(esAdministrador == true or esCliente == true) and _csrf != null and param.embebido == null}">
-        <link rel="stylesheet" th:href="@{/css/observacion-temporal.css(v='20261202-presencia-4')}">
-        <script defer th:src="@{/js/observacion-temporal.js(v='20261202-presencia-4')}"
+        <link rel="stylesheet" th:href="@{/css/observacion-temporal.css(v='20261205-pestana-lider')}">
+        <script defer th:src="@{/js/observacion-temporal.js(v='20261205-pestana-lider')}"
                 th:data-presencia="@{/api/observacion-temporal/presencia}"
                 th:data-panel="${esAdministrador == true} ? @{/api/observacion-temporal/panel} : null"
                 th:data-chat="@{/chat}"

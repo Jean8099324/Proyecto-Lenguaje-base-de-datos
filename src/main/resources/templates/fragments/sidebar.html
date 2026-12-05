@@ -15,9 +15,9 @@
             <a href="/dashboard" class="nav-link"><i class="bi bi-grid-1x2-fill"></i><span>Dashboard</span></a>
         </div>
         <div class="nav-section">
-            <a href="/incidentes/listado" class="nav-link"><i class="bi bi-exclamation-triangle"></i><span>Incidentes</span><span th:if="${incidentesRegistrados != null}" class="nav-badge" th:text="${incidentesRegistrados}"></span></a>
-            <a href="/despacho" class="nav-link"><i class="bi bi-send"></i><span>Despacho</span></a>
-            <a href="/unidades" class="nav-link" sec:authorize="hasRole('ADMIN')"><i class="bi bi-truck-front"></i><span>Unidades</span></a>
+            <a href="/incidentes/listado" class="nav-link"><i class="bi bi-exclamation-triangle"></i><span>Incidentes</span><span th:replace="~{fragments/simulado :: marcaCorta('incidentes')}"></span><span th:if="${incidentesRegistrados != null}" class="nav-badge" th:text="${incidentesRegistrados}"></span></a>
+            <a href="/despacho" class="nav-link"><i class="bi bi-send"></i><span>Despacho</span><span th:replace="~{fragments/simulado :: marcaCorta('despacho')}"></span></a>
+            <a href="/unidades" class="nav-link" sec:authorize="hasRole('ADMIN')"><i class="bi bi-truck-front"></i><span>Unidades</span><span th:replace="~{fragments/simulado :: marcaCorta('unidades')}"></span></a>
             <a href="/incidentes/evidencias" class="nav-link"><i class="bi bi-camera"></i><span>Evidencias</span></a>
         </div>
         <!-- Servicio al cliente ve clientes, vehículos, contactos, aseguradoras y pólizas; lo demás es solo de administración. -->
@@ -26,7 +26,7 @@
             <a href="/usuarios/listado" class="nav-link" sec:authorize="hasRole('ADMIN')"><i class="bi bi-person-badge"></i><span>Usuarios</span></a>
             <a href="/usuarios/roles" class="nav-link" sec:authorize="hasRole('ADMIN')"><i class="bi bi-person-lock"></i><span>Roles de usuario</span></a>
             <a href="/vehiculos" class="nav-link"><i class="bi bi-car-front"></i><span>Vehículos</span></a>
-            <a href="/personal" class="nav-link" sec:authorize="hasRole('ADMIN')"><i class="bi bi-person-badge"></i><span>Personal</span></a>
+            <a href="/personal" class="nav-link" sec:authorize="hasRole('ADMIN')"><i class="bi bi-person-badge"></i><span>Personal</span><span th:replace="~{fragments/simulado :: marcaCorta('personal')}"></span></a>
             <a href="/contactos" class="nav-link"><i class="bi bi-person-lines-fill"></i><span>Contactos</span></a>
             <a href="/datos-contacto" class="nav-link"><i class="bi bi-envelope-at"></i><span>Datos de contacto</span></a>
             <a href="/configuracion" class="nav-link" sec:authorize="hasRole('ADMIN')"><i class="bi bi-geo-alt"></i><span>Ubicaciones y configuración</span></a>

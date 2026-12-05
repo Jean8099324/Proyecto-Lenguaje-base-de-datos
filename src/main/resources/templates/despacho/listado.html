@@ -11,7 +11,7 @@
             <div th:replace="~{fragments/perfil-topbar :: perfil}"></div>
         </header>
         <main class="page-content dispatch-page">
-            <section class="page-heading"><div><h2>Centro de despacho</h2></div></section>
+            <section class="page-heading"><div><h2>Centro de despacho <span th:replace="~{fragments/simulado :: marca('despacho')}"></span></h2></div></section>
             <div th:if="${mensajeExito}" class="alert alert-success" th:text="${mensajeExito}"></div>
             <div th:if="${mensajeError}" class="alert alert-danger" th:text="${mensajeError}"></div>
 
@@ -21,7 +21,7 @@
             </section>
 
             <section class="content-card dispatch-card dispatch-tow" th:unless="${#lists.isEmpty(bolsaGrua) and #lists.isEmpty(turnosGrua)}" aria-labelledby="tituloBolsaGrua">
-                <div class="dispatch-card-header"><div><h3 id="tituloBolsaGrua"><i class="bi bi-truck-flatbed" aria-hidden="true"></i> Servicios de grúa</h3>
+                <div class="dispatch-card-header"><div><h3 id="tituloBolsaGrua"><i class="bi bi-truck-flatbed" aria-hidden="true"></i> Servicios de grúa <span th:replace="~{fragments/simulado :: marca('grua')}"></span></h3>
                     <p class="dispatch-queue-help">Cada taller tiene su bolsa: los casos D los toma el primer operador disponible de ese taller, en orden de llegada. Despacho solo consulta.</p></div></div>
                 <span class="alert alert-warning dispatch-queue-sim">Acción simulada: turnos y bolsa están en la memoria de la aplicación, no en Oracle.</span>
                 <p th:each="tallerSinOperador : ${talleresSinOperador}" class="alert alert-danger" role="alert"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
@@ -78,7 +78,7 @@
                             <small th:if="${#lists.isEmpty(tecnicos)}">No hay técnicos activos disponibles.</small>
                             <label th:for="${'observaciones-' + incidente.id}">Indicaciones para el técnico</label>
                             <textarea th:id="${'observaciones-' + incidente.id}" name="observaciones" rows="2" maxlength="500" placeholder="Opcional"></textarea>
-                            <div class="assignment-actions"><a class="btn-secondary-custom btn-detail" th:href="@{/incidentes/detalle/{id}(id=${incidente.id})}"><i class="bi bi-eye"></i> Ver detalle</a><button type="submit" th:disabled="${#lists.isEmpty(tecnicos)}"><i class="bi bi-send-check"></i> Asignar técnico</button></div>
+                            <div class="assignment-actions"><a class="btn-secondary-custom btn-detail" th:href="@{/incidentes/detalle/{id}(id=${incidente.id})}"><i class="bi bi-eye"></i> Ver detalle</a><button type="submit" th:disabled="${#lists.isEmpty(tecnicos)}"><i class="bi bi-send-check"></i> Asignar técnico <span th:replace="~{fragments/simulado :: marcaCorta('despacho')}"></span></button></div>
                         </form>
                     </article>
                 </div>
@@ -94,7 +94,7 @@
                 </div>
             </section>
             <section class="content-card dispatch-card" th:unless="${#lists.isEmpty(colas)}" aria-labelledby="tituloColas">
-                <div class="dispatch-card-header"><div><h3 id="tituloColas">Orden de atención de los técnicos</h3>
+                <div class="dispatch-card-header"><div><h3 id="tituloColas">Orden de atención de los técnicos <span th:replace="~{fragments/simulado :: marca('despacho')}"></span></h3>
                     <p class="dispatch-queue-help">Primero que llega, primero que sale: cada técnico atiende sus incidentes en el orden en que se le asignaron.</p></div></div>
                 <span class="alert alert-warning dispatch-queue-sim">Acción simulada: las asignaciones están en la memoria de la aplicación, no en Oracle.</span>
                 <div class="dispatch-queues">

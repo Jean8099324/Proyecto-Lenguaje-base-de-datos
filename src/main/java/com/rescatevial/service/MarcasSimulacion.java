@@ -1,0 +1,216 @@
+package com.rescatevial.service;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+/**
+ * Catálogo de las marcas 🧪: qué parte está simulada, qué problema causa y qué le falta en Oracle.
+ * Cada requisito se revisa en los scripts (EstadoScriptsSql) para mostrarlo como ✅ o ❌.
+ * Se usa desde fragments/simulado.html: ${@marcasSimulacion.marca('historial')}.
+ */
+@Service
+public class MarcasSimulacion {
+    private static final String IA = "SCRIPTS SQL/IA/PROCEDIMIENTOS_FALTANTES_PROPUESTOS_POR_LA_IA.sql";
+
+    private final EstadoScriptsSql scripts;
+    private final boolean tecnicoSimulado;
+    private final boolean personalReal;
+    private final boolean unidadesReal;
+    private final Map<String, Definicion> catalogo = new LinkedHashMap<>();
+
+    public MarcasSimulacion(EstadoScriptsSql scripts,
+                            @Value("${rescatevial.tecnico.simulacion:true}") boolean tecnicoSimulado,
+                            @Value("${rescatevial.taller.personal.real:false}") boolean personalReal,
+                            @Value("${rescatevial.taller.unidades.real:false}") boolean unidadesReal) {
+        this.scripts = scripts;
+        this.tecnicoSimulado = tecnicoSimulado;
+        this.personalReal = personalReal;
+        this.unidadesReal = unidadesReal;
+
+        definir("historial", "Historial de eventos",
+                "Los eventos se guardan solo en la memoria de la aplicación.",
+                "Cada acción (asignar técnico, iniciar, llegar, finalizar y los pasos de la grúa) anota aquí su evento, "
+                        + "pero Oracle no lo guarda. Al reiniciar la aplicación el historial queda vacío, y los incidentes "
+                        + "atendidos antes del reinicio no muestran eventos.",
+                List.of(tabla("FIDE_EVENTOS_INCIDENTES_TB"),
+                        proc("FIDE_REGISTRAR_EVENTO_INCIDENTE_SP"),
+                        proc("FIDE_OBTENER_EVENTOS_INCIDENTE_SP"),
+                        nota("Cada procedimiento del módulo (asignar, salida, llegada, finalizar, grúa) debe llamar a "
+                                + "FIDE_REGISTRAR_EVENTO_INCIDENTE_SP; si no, el historial real queda vacío.")),
+                List.of());
+
+        definir("despacho", "Asignación de técnicos",
+                "La asignación incidente → técnico se guarda solo en la memoria de la aplicación.",
+                "Despacho asigna, pero Oracle no se entera: el incidente sigue sin técnico en la base de datos, "
+                        + "otros módulos lo ven como pendiente y al reiniciar se pierden las asignaciones y el orden de atención.",
+                List.of(tabla("FIDE_INSPECCIONES_TB"),
+                        proc("FIDE_ASIGNAR_INSPECTOR_SP"),
+                        proc("FIDE_OBTENER_COLA_INSPECTOR_SP")),
+                List.of());
+
+        definir("atencion", "Atención del técnico",
+                "Iniciar (salida), Llegué y Finalizar inspección se guardan solo en la memoria de la aplicación.",
+                "El técnico avanza el caso, pero en Oracle el incidente queda en su estado anterior, la unidad no sale "
+                        + "ocupada y no queda registro de kilometraje, hallazgos ni resultado A/B/C/D. Se pierde al reiniciar.",
+                List.of(columna("FIDE_HISTORIALES_UNIDADES_TB", "FECHA_LLEGADA_UNIDAD"),
+                        columna("FIDE_HISTORIALES_UNIDADES_TB", "HORA_LLEGADA_UNIDAD"),
+                        tabla("FIDE_INSPECCIONES_TB"),
+                        proc("FIDE_REGISTRAR_SALIDA_UNIDAD_SP"),
+                        proc("FIDE_REGISTRAR_LLEGADA_UNIDAD_SP"),
+                        proc("FIDE_OBTENER_DETALLE_ASIGNACION_SP"),
+                        proc("FIDE_OBTENER_ULTIMA_UNIDAD_INSPECTOR_FN"),
+                        proc("FIDE_FINALIZAR_INSPECCION_SP")),
+                List.of());
+
+        definir("grua", "Servicios de grúa",
+                "Turnos de los operadores y la bolsa de casos D se guardan solo en la memoria de la aplicación.",
+                "Marcar entrada/salida, tomar el servicio, salir, llegar, cargar y entregar no se escriben en Oracle: "
+                        + "la grúa no queda ocupada en la base de datos, no se cobran los km adicionales y al reiniciar "
+                        + "se pierden los turnos y los servicios en curso.",
+                List.of(tabla("FIDE_TURNOS_GRUA_TB"),
+                        tabla("FIDE_SERVICIOS_GRUA_TB"),
+                        proc("FIDE_MARCAR_ENTRADA_OPERADOR_SP"),
+                        proc("FIDE_MARCAR_SALIDA_OPERADOR_SP"),
+                        proc("FIDE_OBTENER_TURNOS_GRUA_SP"),
+                        proc("FIDE_OBTENER_SERVICIOS_POR_TOMAR_SP"),
+                        proc("FIDE_OBTENER_SERVICIOS_OPERADOR_SP"),
+                        proc("FIDE_OBTENER_SERVICIO_GRUA_SP"),
+                        proc("FIDE_TOMAR_SERVICIO_GRUA_SP"),
+                        proc("FIDE_REGISTRAR_SALIDA_GRUA_SP"),
+                        proc("FIDE_REGISTRAR_LLEGADA_GRUA_SP"),
+                        proc("FIDE_REGISTRAR_CARGA_VEHICULO_SP"),
+                        proc("FIDE_REGISTRAR_ENTREGA_TALLER_SP")),
+                List.of());
+
+        definir("tecnico", "Portal del técnico",
+                "Las asignaciones y el avance del técnico vienen de la memoria de la aplicación.",
+                "Los estados con «(simulado)» no existen en Oracle. Si la aplicación se reinicia, el técnico deja de ver "
+                        + "sus incidentes asignados.",
+                List.of(), List.of("despacho", "atencion"));
+
+        definir("incidentes", "Estados de los incidentes",
+                "Los incidentes vienen de Oracle, pero lo hecho en Despacho, por el técnico y por la grúa no cambia su estado allí.",
+                "Aquí se lee Oracle: un incidente ya asignado, atendido o trasladado en la simulación puede seguir "
+                        + "apareciendo como REPORTADO o pendiente, y los contadores no lo cuentan.",
+                List.of(), List.of("despacho", "atencion", "grua"));
+
+        definir("personal", "Taller del personal",
+                "El taller de cada persona se guarda solo en la memoria de la aplicación.",
+                "Al reiniciar, las personas quedan sin taller y no ven las unidades de su taller.",
+                List.of(columna("FIDE_PERSONAL_TB", "ID_TALLER"),
+                        proc("FIDE_OBTENER_TALLERES_USUARIOS_SP"),
+                        proc("FIDE_ASIGNAR_TALLER_USUARIO_SP"),
+                        propiedad("rescatevial.taller.personal.real=true")),
+                List.of());
+
+        definir("unidades", "Taller de las unidades",
+                "El taller de cada unidad se guarda solo en la memoria de la aplicación.",
+                "Al reiniciar, las unidades quedan sin taller y los técnicos y operadores no pueden usarlas.",
+                List.of(columna("FIDE_UNIDADES_TB", "ID_TALLER"),
+                        proc("FIDE_OBTENER_TALLERES_UNIDADES_SP"),
+                        proc("FIDE_ASIGNAR_TALLER_UNIDAD_SP"),
+                        propiedad("rescatevial.taller.unidades.real=true")),
+                List.of());
+    }
+
+    /** La marca lista para la vista, o null si esa parte ya no está simulada (la marca no se muestra). */
+    public Marca marca(String clave) {
+        Definicion d = catalogo.get(clave);
+        if (d == null) {
+            throw new IllegalArgumentException("Marca 🧪 desconocida: " + clave);
+        }
+        if (!activa(clave)) {
+            return null;
+        }
+        List<Paso> pasos = evaluar(d.requisitos());
+        List<Marca> partes = new ArrayList<>();
+        for (String incluida : d.incluye()) {
+            Marca parte = marca(incluida);
+            if (parte != null) partes.add(parte);
+        }
+        boolean global = !clave.equals("personal") && !clave.equals("unidades");
+        return new Marca(clave, d.titulo(), d.resumen(), d.problema(), pasos, partes,
+                global ? "rescatevial.tecnico.simulacion=false" : null,
+                pasos.stream().filter(p -> p.estado() == Estado.FALTA).count());
+    }
+
+    private boolean activa(String clave) {
+        return switch (clave) {
+            case "personal" -> tecnicoSimulado && !personalReal;
+            case "unidades" -> tecnicoSimulado && !unidadesReal;
+            default -> tecnicoSimulado;
+        };
+    }
+
+    private List<Paso> evaluar(List<Requisito> requisitos) {
+        List<Paso> pasos = new ArrayList<>();
+        for (Requisito r : requisitos) {
+            pasos.add(switch (r.tipo()) {
+                case "TABLA" -> {
+                    boolean ok = scripts.tieneTabla(r.nombre());
+                    yield new Paso(ok ? Estado.LISTO : Estado.FALTA, "tabla " + r.nombre(),
+                            ok ? "TABLAS.sql" : "en TABLAS.sql (propuesta en " + IA + ")");
+                }
+                case "COLUMNA" -> {
+                    boolean ok = scripts.tieneColumna(r.tabla(), r.nombre());
+                    yield new Paso(ok ? Estado.LISTO : Estado.FALTA, "columna " + r.nombre() + " en " + r.tabla(),
+                            ok ? "TABLAS.sql" : "en TABLAS.sql (propuesta en " + IA + ")");
+                }
+                case "PROC" -> {
+                    String faltan = scripts.faltaProcedimiento(r.nombre());
+                    yield new Paso(faltan.isEmpty() ? Estado.LISTO : Estado.FALTA, r.nombre(),
+                            faltan.isEmpty() ? "ENCABEZADO.SQL y CUERPO.SQL" : "en " + faltan);
+                }
+                case "PROPIEDAD" -> new Paso(Estado.FALTA, r.nombre(), "en application.properties (último paso)");
+                default -> new Paso(Estado.NOTA, r.nombre(), null);
+            });
+        }
+        return pasos;
+    }
+
+    private void definir(String clave, String titulo, String resumen, String problema,
+                         List<Requisito> requisitos, List<String> incluye) {
+        catalogo.put(clave, new Definicion(titulo, resumen, problema, requisitos, incluye));
+    }
+
+    private static Requisito tabla(String nombre) { return new Requisito("TABLA", nombre, null); }
+    private static Requisito columna(String tabla, String nombre) { return new Requisito("COLUMNA", nombre, tabla); }
+    private static Requisito proc(String nombre) { return new Requisito("PROC", nombre, null); }
+    private static Requisito propiedad(String texto) { return new Requisito("PROPIEDAD", texto, null); }
+    private static Requisito nota(String texto) { return new Requisito("NOTA", texto, null); }
+
+    private record Definicion(String titulo, String resumen, String problema,
+                              List<Requisito> requisitos, List<String> incluye) { }
+
+    private record Requisito(String tipo, String nombre, String tabla) { }
+
+    public enum Estado { LISTO, FALTA, NOTA }
+
+    /** Un requisito ya revisado: estado, qué es y dónde está o dónde falta. */
+    public record Paso(Estado estado, String que, String donde) {
+        public String icono() {
+            return switch (estado) {
+                case LISTO -> "✅";
+                case FALTA -> "❌";
+                case NOTA -> "ℹ️";
+            };
+        }
+    }
+
+    /** Lo que muestra el 🧪: resumen corto (también para el tooltip), problema, requisitos y partes incluidas. */
+    public record Marca(String clave, String titulo, String resumen, String problema, List<Paso> pasos,
+                        List<Marca> partes, String ultimoPaso, long faltan) {
+        public long faltanTotal() {
+            return faltan + partes.stream().mapToLong(Marca::faltanTotal).sum();
+        }
+
+        public String tooltip() {
+            long n = faltanTotal();
+            return "Simulado: " + resumen + (n > 0 ? " Faltan " + n + " piezas en los scripts SQL." : "");
+        }
+    }
+}

@@ -118,7 +118,7 @@
                             th:href="@{/incidentes/detalle/{id}(id=${incidente.id},seccion='historial')}">
 
                             <i class="bi bi-clock-history"></i>
-                            Historial
+                            Historial <span th:replace="~{fragments/simulado :: marcaCorta('historial')}"></span>
                         </a>
 
                     </nav>

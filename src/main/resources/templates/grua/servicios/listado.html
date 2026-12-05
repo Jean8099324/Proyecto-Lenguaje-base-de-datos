@@ -17,7 +17,7 @@
             <section class="page-heading tecnico-incidents-heading">
                 <div>
                     <p class="tecnico-eyebrow"><i class="bi bi-truck-flatbed" aria-hidden="true"></i> Portal del operador de grúa</p>
-                    <h2>Servicios de grúa</h2>
+                    <h2>Servicios de grúa <span th:replace="~{fragments/simulado :: marca('grua')}"></span></h2>
                     <p class="tecnico-heading-description">Marca entrada con tu grúa; mientras estés disponible, toma el primer servicio de la bolsa.</p>
                 </div>
             </section>
@@ -37,7 +37,7 @@
                             <option value="">Selecciona una grúa</option>
                             <option th:each="g : ${gruas}" th:value="${g.id}" th:text="${g.etiqueta}">GRUA 05</option>
                         </select>
-                        <button type="submit" class="btn-primary-custom"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Marcar entrada</button>
+                        <button type="submit" class="btn-primary-custom"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Marcar entrada <span th:replace="~{fragments/simulado :: marcaCorta('grua')}"></span></button>
                     </form>
                 </th:block>
                 <th:block th:if="${turno != null}">
@@ -45,7 +45,7 @@
                     <p>Grúa: <strong th:text="${turno.gruaEtiqueta}">GRUA 05</strong> · entrada a las <span th:text="${#temporals.format(turno.entrada, 'HH:mm')}">07:00</span></p>
                     <p>Situación: <strong th:text="${disponible ? 'Disponible' : 'Atendiendo un servicio'}">Disponible</strong></p>
                     <form th:if="${disponible}" th:action="@{/grua/servicios/salida-turno}" method="post">
-                        <button type="submit" class="btn-secondary-custom"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Marcar salida</button>
+                        <button type="submit" class="btn-secondary-custom"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Marcar salida <span th:replace="~{fragments/simulado :: marcaCorta('grua')}"></span></button>
                     </form>
                 </th:block>
             </section>
@@ -90,7 +90,7 @@
                         <p class="tecnico-owned-location"><i class="bi bi-geo-alt" aria-hidden="true"></i>
                             <span th:text="${fila.incidente == null or #strings.isEmpty(fila.incidente.ubicacionEtiqueta) ? 'Ubicación no disponible' : fila.incidente.ubicacionEtiqueta}">San José</span></p>
                         <form th:if="${n.first and disponible}" th:action="@{/grua/servicios/{id}/tomar(id=${fila.servicio.incidente})}" method="post">
-                            <button type="submit" class="btn-primary-custom"><i class="bi bi-hand-index" aria-hidden="true"></i> Tomar servicio</button>
+                            <button type="submit" class="btn-primary-custom"><i class="bi bi-hand-index" aria-hidden="true"></i> Tomar servicio <span th:replace="~{fragments/simulado :: marcaCorta('grua')}"></span></button>
                         </form>
                     </article>
                     </th:block>

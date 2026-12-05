@@ -14057,3 +14057,59 @@ a.tecnico-module-card:focus-visible {
 .dispatch-tow { border-left: 4px solid #c0392b; }
 .dispatch-tow-item { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: space-between; padding: .75rem 0; border-top: 1px solid #d8e1ea; }
 .dispatch-tow-form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+
+/* 🧪 Marca de función simulada (fragments/simulado.html) */
+.sim-tubito {
+    margin-left: .35em;
+    font-size: .85em;
+    line-height: 1;
+    cursor: help;
+}
+
+/* 🧪 en títulos: botón que abre el detalle de lo simulado (fragments/simulado.html :: marca) */
+.sim-tubito-boton {
+    background: none;
+    border: 0;
+    padding: 0 .1em;
+    font: inherit;
+    border-radius: 6px;
+}
+.sim-tubito-boton:hover,
+.sim-tubito-boton:focus-visible {
+    background: #fff3cd;
+    outline: 2px solid #e0a800;
+}
+.sim-popover {
+    width: min(36rem, calc(100vw - 2rem));
+    max-height: min(80vh, 40rem);
+    overflow: auto;
+    padding: 1rem 1.15rem;
+    border: 1px solid #e0a800;
+    border-left: 5px solid #e0a800;
+    border-radius: 10px;
+    background: #fff;
+    color: #1f2d3d;
+    box-shadow: 0 12px 36px rgba(15, 30, 50, .25);
+    font-size: .9rem;
+    font-weight: 400;
+    line-height: 1.45;
+    text-align: left;
+    text-transform: none;
+    letter-spacing: normal;
+}
+.sim-popover::backdrop { background: rgba(15, 30, 50, .25); }
+.sim-popover:popover-open { display: flex; flex-direction: column; gap: .6rem; }
+.sim-popover > span { display: block; }
+.sim-popover-cabecera { display: flex !important; justify-content: space-between; align-items: center; gap: 1rem; font-size: 1rem; }
+.sim-popover-cerrar { background: none; border: 0; font-size: 1.4rem; line-height: 1; cursor: pointer; color: #5a6b7d; }
+.sim-popover-problema { background: #fff8e1; border-radius: 6px; padding: .5rem .65rem; }
+.sim-popover-subtitulo { display: block; font-weight: 600; margin-top: .25rem; }
+.sim-popover-parte { display: block; }
+.sim-popover-lista { display: flex; flex-direction: column; gap: .3rem; margin-top: .3rem; }
+.sim-paso { display: flex; gap: .45rem; align-items: baseline; }
+.sim-paso small { display: block; color: #5a6b7d; }
+.sim-paso code, .sim-popover-final code { font-size: .82rem; word-break: break-all; }
+.sim-paso-listo code { color: #1e7e34; }
+.sim-paso-falta code { color: #b02a37; }
+.sim-popover-final { border-top: 1px solid #d8e1ea; padding-top: .55rem; }
+.sim-popover-nota { color: #6c7a89; font-size: .78rem; }

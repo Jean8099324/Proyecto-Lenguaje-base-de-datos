@@ -11,9 +11,9 @@
     </div>
     <nav class="sidebar-nav" aria-label="Menú del técnico">
         <div class="nav-section">
-            <a th:href="@{/tecnico/inicio}" class="nav-link"><i class="bi bi-house"></i><span>Mi inicio</span></a>
-            <a th:href="@{/tecnico/incidentes}" class="nav-link"><i class="bi bi-clipboard2-check"></i><span>Incidentes asignados</span></a>
-            <a th:href="@{/grua/servicios}" class="nav-link"><i class="bi bi-truck-flatbed"></i><span>Servicios de grúa</span></a>
+            <a th:href="@{/tecnico/inicio}" class="nav-link"><i class="bi bi-house"></i><span>Mi inicio</span><span th:replace="~{fragments/simulado :: marcaCorta('tecnico')}"></span></a>
+            <a th:href="@{/tecnico/incidentes}" class="nav-link"><i class="bi bi-clipboard2-check"></i><span>Incidentes asignados</span><span th:replace="~{fragments/simulado :: marcaCorta('tecnico')}"></span></a>
+            <a th:href="@{/grua/servicios}" class="nav-link"><i class="bi bi-truck-flatbed"></i><span>Servicios de grúa</span><span th:replace="~{fragments/simulado :: marcaCorta('grua')}"></span></a>
         </div>
         <div class="nav-section" sec:authorize="hasRole('ADMIN')">
             <a th:href="@{/dashboard}" class="nav-link"><i class="bi bi-grid-1x2-fill"></i><span>Panel administrativo</span></a>

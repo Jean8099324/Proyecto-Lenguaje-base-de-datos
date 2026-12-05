@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- 🧪 Marca de función simulada (en memoria). El texto y la lista ✅/❌ salen de MarcasSimulacion.
+     Claves: historial, despacho, atencion, grua, tecnico, incidentes, personal, unidades.
+     La marca desaparece sola cuando esa parte ya va a Oracle. -->
+
+<!-- En títulos: 🧪 que se puede pulsar y abre el detalle (qué está simulado, qué problema causa y qué falta). -->
+<th:block th:fragment="marca(clave)"
+          th:with="m=${@marcasSimulacion.marca(clave)}, pid=${'sim-' + clave + '-' + #strings.randomAlphanumeric(6)}">
+<span th:if="${m != null}" class="sim-marca"><button type="button" class="sim-tubito sim-tubito-boton"
+        th:attr="popovertarget=${pid}" th:title="|${m.tooltip()} Pulse para ver qué falta.|"
+        aria-label="Simulado: ver qué falta">🧪</button><span popover th:id="${pid}" class="sim-popover" role="dialog"
+        th:aria-label="|${m.titulo}: simulado|">
+    <span class="sim-popover-cabecera">
+        <strong>🧪 <span th:text="${m.titulo}">Historial de eventos</span>: simulado</strong>
+        <button type="button" class="sim-popover-cerrar" th:attr="popovertarget=${pid}" popovertargetaction="hide"
+                aria-label="Cerrar">&times;</button>
+    </span>
+    <span class="sim-popover-resumen" th:text="${m.resumen}">Se guarda solo en memoria.</span>
+    <span class="sim-popover-problema"><strong>Problema:</strong> <span th:text="${m.problema}">...</span></span>
+    <span th:unless="${#lists.isEmpty(m.pasos)}" class="sim-popover-subtitulo">Qué falta para pasarlo a Oracle</span>
+    <span th:unless="${#lists.isEmpty(m.pasos)}" class="sim-popover-lista">
+        <span th:each="p : ${m.pasos}" class="sim-paso" th:classappend="${'sim-paso-' + #strings.toLowerCase(p.estado)}">
+            <span th:text="${p.icono()}">❌</span>
+            <span><code th:if="${p.estado.name() != 'NOTA'}" th:text="${p.que}">TABLA</code><span
+                    th:if="${p.estado.name() == 'NOTA'}" th:text="${p.que}">Nota</span>
+                <small th:if="${p.donde != null}" th:text="${p.donde}">en CUERPO.SQL</small></span>
+        </span>
+    </span>
+    <span th:each="parte : ${m.partes}" class="sim-popover-parte">
+        <span class="sim-popover-subtitulo" th:text="|${parte.titulo}: ${parte.resumen}|">Parte</span>
+        <span class="sim-popover-lista">
+            <span th:each="p : ${parte.pasos}" class="sim-paso" th:classappend="${'sim-paso-' + #strings.toLowerCase(p.estado)}">
+                <span th:text="${p.icono()}">❌</span>
+                <span><code th:if="${p.estado.name() != 'NOTA'}" th:text="${p.que}">TABLA</code><span
+                        th:if="${p.estado.name() == 'NOTA'}" th:text="${p.que}">Nota</span>
+                    <small th:if="${p.donde != null}" th:text="${p.donde}">en CUERPO.SQL</small></span>
+            </span>
+        </span>
+    </span>
+    <span th:if="${m.ultimoPaso != null}" class="sim-popover-final">
+        Último paso, cuando todo lo anterior esté ✅ y compilado en Oracle:
+        <code th:text="${m.ultimoPaso}">rescatevial.tecnico.simulacion=false</code> en application.properties
+        (cambia todo el módulo técnico a la vez).
+    </span>
+    <span class="sim-popover-nota">✅/❌ revisa el texto de los scripts SQL, no si ya se compilaron en la base de datos.</span>
+</span></span>
+</th:block>
+
+<!-- Dentro de enlaces, botones o el menú: solo el 🧪 con el resumen al pasar el mouse (un clic ahí navega). -->
+<th:block th:fragment="marcaCorta(clave)" th:with="m=${@marcasSimulacion.marca(clave)}">
+<span th:if="${m != null}" class="sim-tubito" th:title="${m.tooltip()}" th:aria-label="${m.tooltip()}">🧪</span>
+</th:block>
+</body>
+</html>

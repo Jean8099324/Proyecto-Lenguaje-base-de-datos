@@ -48,7 +48,7 @@
                 <h3 id="tituloTomar"><i class="bi bi-hand-index" aria-hidden="true"></i> Tomar servicio</h3>
                 <p th:if="${bloqueo != null}" class="alert alert-warning" role="status"><i class="bi bi-lock" aria-hidden="true"></i> <span th:text="${bloqueo}">Bloqueado</span></p>
                 <form th:if="${bloqueo == null}" th:action="@{/grua/servicios/{id}/tomar(id=${incidente.id})}" method="post">
-                    <button type="submit" class="btn-primary-custom"><i class="bi bi-hand-index" aria-hidden="true"></i> Tomar servicio</button>
+                    <button type="submit" class="btn-primary-custom"><i class="bi bi-hand-index" aria-hidden="true"></i> Tomar servicio <span th:replace="~{fragments/simulado :: marcaCorta('grua')}"></span></button>
                 </form>
             </section>
 
@@ -56,7 +56,7 @@
                 <h3 id="tituloSalir"><i class="bi bi-play-circle" aria-hidden="true"></i> Salir</h3>
                 <p>Sales con tu grúa del turno: se guardan la fecha y la hora y el incidente pasa a <strong>Grúa en camino</strong>.</p>
                 <form th:action="@{/grua/servicios/{id}/salir(id=${incidente.id})}" method="post">
-                    <button type="submit" class="btn-primary-custom"><i class="bi bi-play-fill" aria-hidden="true"></i> Salir</button>
+                    <button type="submit" class="btn-primary-custom"><i class="bi bi-play-fill" aria-hidden="true"></i> Salir <span th:replace="~{fragments/simulado :: marcaCorta('grua')}"></span></button>
                 </form>
             </section>
 
@@ -79,7 +79,7 @@
             <section th:if="${servicio.estado() == 15}" class="tecnico-owned-card" aria-labelledby="tituloLlegar">
                 <h3 id="tituloLlegar"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> Llegué al sitio</h3>
                 <form th:action="@{/grua/servicios/{id}/llegar(id=${incidente.id})}" method="post">
-                    <button type="submit" class="btn-primary-custom"><i class="bi bi-check2-circle" aria-hidden="true"></i> Llegué</button>
+                    <button type="submit" class="btn-primary-custom"><i class="bi bi-check2-circle" aria-hidden="true"></i> Llegué <span th:replace="~{fragments/simulado :: marcaCorta('grua')}"></span></button>
                 </form>
             </section>
 
@@ -88,7 +88,7 @@
                 <form th:action="@{/grua/servicios/{id}/cargar(id=${incidente.id})}" method="post">
                     <label for="kilometrajeInicial">Odómetro de la grúa al cargar</label>
                     <input id="kilometrajeInicial" name="kilometrajeInicial" type="number" min="0" step="1" inputmode="numeric" required>
-                    <button type="submit" class="btn-primary-custom"><i class="bi bi-check2-all" aria-hidden="true"></i> Vehículo cargado</button>
+                    <button type="submit" class="btn-primary-custom"><i class="bi bi-check2-all" aria-hidden="true"></i> Vehículo cargado <span th:replace="~{fragments/simulado :: marcaCorta('grua')}"></span></button>
                 </form>
             </section>
 
@@ -98,7 +98,7 @@
                 <form th:action="@{/grua/servicios/{id}/entregar(id=${incidente.id})}" method="post">
                     <label for="kilometrajeFinal">Odómetro de la grúa al entregar</label>
                     <input id="kilometrajeFinal" name="kilometrajeFinal" type="number" step="1" inputmode="numeric" th:min="${servicio.kilometrajeInicial}" required>
-                    <button type="submit" class="btn-primary-custom"><i class="bi bi-flag" aria-hidden="true"></i> Entregado</button>
+                    <button type="submit" class="btn-primary-custom"><i class="bi bi-flag" aria-hidden="true"></i> Entregado <span th:replace="~{fragments/simulado :: marcaCorta('grua')}"></span></button>
                 </form>
             </section>
 
