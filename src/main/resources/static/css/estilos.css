@@ -14135,3 +14135,6 @@ a.tecnico-module-card:focus-visible {
 .picker-message.occupied::before { content: "⚠"; flex: 0 0 auto; font-size: 14px; line-height: 1; }
 /* Textos de ayuda bajo los campos del modal (ej. «Opcional: seleccione la sucursal…»), mismo tamaño que los anteriores */
 .incident-modal-panel .form-group-custom > small:not(.picker-message) { display: block; margin-top: 6px; color: var(--muted); font-size: 11px; }
+/* Margen interno del formulario del modal (también se perdió al unificar los CSS) */
+.incident-modal-panel > form { padding: 24px 25px; }
+@media (max-width: 700px) { .incident-modal-panel > form { padding: 20px 18px; } }
