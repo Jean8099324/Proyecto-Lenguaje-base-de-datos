@@ -488,11 +488,14 @@ public class IncidenteService {
 
                 if (incidente.getId() != null) {
 
-                        tallerActual = repository
+                        Incidente actual = repository
                                         .findById(incidente.getId())
                                         .orElseThrow(() -> new IllegalArgumentException(
-                                                        "El incidente no existe."))
-                                        .getIdTaller();
+                                                        "El incidente no existe."));
+                        tallerActual = actual.getIdTaller();
+
+                        // LA PRIORIDAD YA NO SE USA EN LA APP: SE CONSERVA LA DE ORACLE
+                        incidente.setIdPrioridad(actual.getIdPrioridad());
                 }
 
                 tallerService.validarAsignacion(
@@ -512,6 +515,11 @@ public class IncidenteService {
 
                         throw new IllegalStateException(
                                         "El vehículo seleccionado ya tiene un incidente en proceso.");
+                }
+
+                // ORACLE TODAVIA EXIGE P_ID_PRIORIDAD: SE ENVIA MEDIA AL CREAR
+                if (incidente.getIdPrioridad() == null) {
+                        incidente.setIdPrioridad(prioridadPorDefecto());
                 }
 
                 // INSERTAR O MODIFICAR INCIDENTE
@@ -1330,6 +1338,20 @@ public class IncidenteService {
         public List<OpcionIncidente> tipos() {
 
                 return repository.findIncidentTypes();
+        }
+
+        /*
+         * PRIORIDAD QUE EXIGE ORACLE (MEDIA). LA APP YA NO LA MUESTRA NI LA PIDE.
+         */
+
+        private Long prioridadPorDefecto() {
+
+                return repository.findPriorities().stream()
+                                .filter(p -> p.getEtiqueta() != null
+                                                && "MEDIA".equalsIgnoreCase(p.getEtiqueta().trim()))
+                                .map(p -> p.getId())
+                                .findFirst()
+                                .orElse(null);
         }
 
         /*

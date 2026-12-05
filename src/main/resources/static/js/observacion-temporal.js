@@ -298,25 +298,107 @@
     }, 8_000);
 
     // Tiempo real: la app avisa en el instante en que cambian las conexiones SSH o la presencia de los usuarios.
+    // Una sola pestaña (la líder) mantiene la conexión y reparte los eventos a las demás: Chrome admite
+    // 6 conexiones por servidor y, con una conexión por pestaña, las páginas se quedaban cargando.
+    // El sonido suena una sola vez, en la última pestaña que se mostró; si ninguna está a la vista, en la líder.
     if (window.EventSource) {
-        const eventos = new EventSource(panel.replace(/\/panel$/, '/eventos'));
-        // SSH: solo se actualiza el panel, sin sonido.
-        eventos.addEventListener('conexiones', () => actualizar());
-        // Usuarios de la app: la puerta se abre al iniciar sesión y se cierra al salir o cortarse la conexión.
-        eventos.addEventListener('usuarios', evento => {
+        const url = panel.replace(/\/panel$/, '/eventos');
+        const miId = Math.random().toString(36).slice(2);
+        const visibles = new Map(); // id de pestaña → momento en que se mostró
+
+        const aplicar = (tipo, datos, sonidoEn) => {
+            // SSH: solo se actualiza el panel, sin sonido.
+            if (tipo === 'conexiones') {
+                actualizar();
+                return;
+            }
+            // Usuarios de la app: la puerta se abre al iniciar sesión y se cierra al salir o cortarse la conexión.
             let cambio = {};
             try {
-                cambio = JSON.parse(evento.data);
+                cambio = JSON.parse(datos);
             } catch {
                 cambio = {};
             }
-            const otros = lista => (lista || []).some(cuenta => cuenta !== cuentaActual);
-            const efectos = window.rescatevialChatEfectos;
-            const entra = otros(cambio.entradas);
-            if (entra) efectos?.entrada?.();
-            if (otros(cambio.salidas)) window.setTimeout(() => efectos?.salida?.(), entra ? 700 : 0);
+            if (sonidoEn === miId) {
+                const otros = lista => (lista || []).some(cuenta => cuenta !== cuentaActual);
+                const efectos = window.rescatevialChatEfectos;
+                const entra = otros(cambio.entradas);
+                if (entra) efectos?.entrada?.();
+                if (otros(cambio.salidas)) window.setTimeout(() => efectos?.salida?.(), entra ? 700 : 0);
+            }
             actualizar();
             actualizarAdministradores();
-        });
+        };
+
+        const canal = window.BroadcastChannel && navigator.locks ? new BroadcastChannel('rescatevial-eventos') : null;
+        if (canal) {
+            const registrar = aviso => {
+                if (aviso.tipo === 'visible') visibles.set(aviso.id, aviso.momento);
+                else visibles.delete(aviso.id);
+            };
+            const avisarVisibilidad = tipo => {
+                const aviso = { tipo: tipo || (document.hidden ? 'oculta' : 'visible'), id: miId, momento: Date.now() };
+                registrar(aviso);
+                canal.postMessage(aviso);
+            };
+            const pestanaSonido = () => {
+                let elegida = miId;
+                let momento = -1;
+                visibles.forEach((cuando, id) => {
+                    if (cuando > momento) {
+                        momento = cuando;
+                        elegida = id;
+                    }
+                });
+                return elegida;
+            };
+            canal.onmessage = ({ data }) => {
+                if (data.tipo === 'evento') aplicar(data.evento, data.datos, data.sonidoEn);
+                else if (data.tipo === 'visible' || data.tipo === 'oculta') registrar(data);
+                else if (data.tipo === 'quien-visible' && !document.hidden) avisarVisibilidad('visible');
+            };
+            document.addEventListener('visibilitychange', () => {
+                avisarVisibilidad();
+                if (!document.hidden) actualizar();
+            });
+            window.addEventListener('pagehide', () => avisarVisibilidad('oculta'));
+            avisarVisibilidad();
+
+            // El candado lo conserva la pestaña líder mientras siga abierta; al cerrarla, lo toma otra.
+            navigator.locks.request('rescatevial-eventos', () => new Promise(() => {
+                canal.postMessage({ tipo: 'quien-visible' });
+                const eventos = new EventSource(url);
+                const repartir = tipo => evento => {
+                    const sonidoEn = tipo === 'usuarios' ? pestanaSonido() : null;
+                    canal.postMessage({ tipo: 'evento', evento: tipo, datos: evento.data, sonidoEn });
+                    aplicar(tipo, evento.data, sonidoEn);
+                };
+                eventos.addEventListener('conexiones', repartir('conexiones'));
+                eventos.addEventListener('usuarios', repartir('usuarios'));
+            }));
+        } else {
+            // Navegadores sin BroadcastChannel o Web Locks: solo la pestaña visible se conecta.
+            let eventos = null;
+            const abrirEventos = () => {
+                if (eventos) return;
+                eventos = new EventSource(url);
+                eventos.addEventListener('conexiones', evento => aplicar('conexiones', evento.data, miId));
+                eventos.addEventListener('usuarios', evento => aplicar('usuarios', evento.data, miId));
+            };
+            const cerrarEventos = () => {
+                eventos?.close();
+                eventos = null;
+            };
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) {
+                    cerrarEventos();
+                } else {
+                    abrirEventos();
+                    actualizar();
+                }
+            });
+            window.addEventListener('pagehide', cerrarEventos);
+            if (!document.hidden) abrirEventos();
+        }
     }
 })();

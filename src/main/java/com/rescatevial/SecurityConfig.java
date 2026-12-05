@@ -102,22 +102,27 @@ public class SecurityConfig {
                 .permitAll()
                 // Incluye las rutas internas del registro (enviar-codigo y verificar).
                 .requestMatchers("/registro/github", "/registro/github/**").hasAuthority("ROLE_GITHUB_PENDING")
-                .requestMatchers("/incidentes/clientes/asociar/**").hasRole("ADMIN")
-                .requestMatchers("/acerca-de").hasAnyRole("ADMIN", "CLIENT")
+                .requestMatchers("/incidentes/clientes/asociar/**").hasAnyRole("ADMIN", "SERVICIO_CLIENTE")
+                .requestMatchers("/acerca-de").hasAnyRole("ADMIN", "SERVICIO_CLIENTE", "CLIENT")
                 .requestMatchers("/cliente/**").hasAnyRole("ADMIN", "CLIENT")
-                .requestMatchers("/tecnico", "/tecnico/**").hasAnyRole("ADMIN", "INSPECTOR")
-                .requestMatchers("/incidentes/clientes/**", "/incidentes/clientes").hasRole("ADMIN")
+                .requestMatchers("/tecnico", "/tecnico/**", "/grua", "/grua/**")
+                .hasAnyRole("ADMIN", "INSPECTOR", "OPERADOR_DE_GRUA")
+                .requestMatchers("/incidentes/clientes/**", "/incidentes/clientes")
+                .hasAnyRole("ADMIN", "SERVICIO_CLIENTE")
                 .requestMatchers("/usuarios/**").hasRole("ADMIN")
-                .requestMatchers("/clientes/**").hasRole("ADMIN")
-                .requestMatchers("/vehiculos/**").hasRole("ADMIN")
+                .requestMatchers("/clientes/**").hasAnyRole("ADMIN", "SERVICIO_CLIENTE")
+                .requestMatchers("/vehiculos/**").hasAnyRole("ADMIN", "SERVICIO_CLIENTE")
                 .requestMatchers("/personal/**").hasRole("ADMIN")
-                .requestMatchers("/contactos/**").hasRole("ADMIN")
-                .requestMatchers("/datos-contacto/**").hasRole("ADMIN")
+                .requestMatchers("/contactos/**").hasAnyRole("ADMIN", "SERVICIO_CLIENTE")
+                .requestMatchers("/datos-contacto/**").hasAnyRole("ADMIN", "SERVICIO_CLIENTE")
                 .requestMatchers("/configuracion/**").hasRole("ADMIN")
                 .requestMatchers("/talleres", "/talleres/**").hasRole("ADMIN")
+                // Servicio al cliente: incidentes, despacho, clientes y sus datos, aseguradoras
+                // y chat; sin administración.
+                .requestMatchers("/incidentes/**", "/despacho", "/despacho/**",
+                        "/aseguradoras", "/aseguradoras/**", "/polizas", "/polizas/**")
+                .hasAnyRole("ADMIN", "SERVICIO_CLIENTE")
                 .requestMatchers("/dashboard",
-                        "/incidentes/**",
-                        "/despacho/**",
                         "/detalle-reparaciones/**",
                         "/facturas/**",
                         "/reparaciones/**",
@@ -128,7 +133,7 @@ public class SecurityConfig {
                 .hasAnyRole("ADMIN", "CLIENT")
                 .requestMatchers("/api/observacion-temporal/panel", "/api/observacion-temporal/eventos")
                 .hasRole("ADMIN")
-                .requestMatchers("/chat", "/api/chat/**").hasAnyRole("ADMIN", "CLIENT")
+                .requestMatchers("/chat", "/api/chat/**").hasAnyRole("ADMIN", "SERVICIO_CLIENTE", "CLIENT")
                 .requestMatchers("/menu/estado").authenticated()
                 .anyRequest().hasRole("ADMIN"))
                 .formLogin(form -> form
@@ -221,12 +226,20 @@ public class SecurityConfig {
             return "/dashboard";
         }
         if (authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_SERVICIO_CLIENTE".equals(authority.getAuthority()))) {
+            return "/despacho";
+        }
+        if (authentication.getAuthorities().stream()
                 .anyMatch(authority -> "ROLE_CLIENT".equals(authority.getAuthority()))) {
             return "/cliente/inicio";
         }
         if (authentication.getAuthorities().stream()
                 .anyMatch(authority -> "ROLE_INSPECTOR".equals(authority.getAuthority()))) {
             return "/tecnico/inicio";
+        }
+        if (authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_OPERADOR_DE_GRUA".equals(authority.getAuthority()))) {
+            return "/grua/servicios";
         }
         return "/error/403";
     }

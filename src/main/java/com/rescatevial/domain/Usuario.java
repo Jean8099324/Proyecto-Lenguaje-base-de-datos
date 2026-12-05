@@ -48,6 +48,9 @@ public class Usuario implements Serializable {
 
     private Set<Rol> roles = new HashSet<>();
 
+    /* Taller de la persona de campo; se guarda aparte con PersonalTaller (no viaja en los SP de usuario). */
+    private Long idTaller;
+
     /** Username visible; oculta el identificador técnico usado para clientes sin cuenta. */
     public String usernameParaMostrar() {
         if (username == null || username.isBlank()) return "No registrado";

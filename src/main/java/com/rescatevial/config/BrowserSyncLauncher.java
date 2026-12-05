@@ -30,10 +30,28 @@ public class BrowserSyncLauncher {
 
     @EventListener(ApplicationReadyEvent.class)
     public void iniciar() {
-        if (!habilitado || ejecutandoDesdeJar() || puertoOcupado()) {
+        if (!habilitado || ejecutandoDesdeJar()) {
             return;
         }
         boolean windows = System.getProperty("os.name").toLowerCase().contains("win");
+        File iniciadorLocal = new File(System.getProperty("user.home"),
+                ".rescate-vial/desarrollo-local/Iniciar.ps1");
+        if (windows && iniciadorLocal.isFile()) {
+            try {
+                new ProcessBuilder("powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass",
+                        "-WindowStyle", "Hidden", "-File", iniciadorLocal.getAbsolutePath(), "-IDE")
+                        .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                        .redirectError(ProcessBuilder.Redirect.DISCARD)
+                        .start();
+                log.info("Entorno En vivo iniciándose en http://localhost:{}", PUERTO);
+            } catch (Exception e) {
+                log.warn("No se pudo iniciar el entorno En vivo: {}", e.getMessage());
+            }
+            return;
+        }
+        if (puertoOcupado()) {
+            return;
+        }
         List<String> comando = List.of(
                 windows ? "npx.cmd" : "npx", "--yes", "browser-sync@3.0.4", "start",
                 "--proxy", "localhost:" + puertoApp, "--port", String.valueOf(PUERTO),

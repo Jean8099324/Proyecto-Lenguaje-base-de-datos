@@ -7,15 +7,29 @@ se compruebe y se inicie BrowserSync automáticamente, sin pedir confirmación.
 Informar brevemente cuando esté disponible en http://localhost:3000.
 
 - La aplicación Spring Boot debe estar disponible en localhost:8080.
-- Si BrowserSync ya funciona en el puerto 3000, reutilizarlo sin iniciar otro proceso.
-- Verificar http://localhost:3000/login con la cabecera `Accept: text/html` y
-  comprobar que el HTML contiene `__bs_script__` o `browser-sync-client`.
-- Si hace falta iniciarlo, ejecutar desde la raíz del proyecto en segundo plano
-  (en Windows, con ventana oculta):
+- Comprobar primero si algo escucha en el puerto 3000 (por ejemplo con
+  `Get-NetTCPConnection -LocalPort 3000 -State Listen`). Si escucha, reutilizarlo
+  sin iniciar otro proceso. No usar /login para decidirlo: si Spring Boot no
+  responde, el proxy devuelve error aunque BrowserSync esté funcionando.
+- Orden de inicio (el mismo que usan `.vscode/iniciar-browsersync.ps1` y
+  `BrowserSyncLauncher`):
+  1. Si existe `%USERPROFILE%\.rescate-vial\desarrollo-local\Iniciar.ps1`, ejecutar
+     solo ese script. Inicia el entorno local (compilación, DevTools e indicador
+     «En vivo») y su propio BrowserSync en el puerto 3000. No lanzar `npx` además,
+     porque ocuparía el puerto 3000 sin el indicador.
 
-```powershell
-npx.cmd --yes browser-sync@3.0.4 start --proxy "localhost:8080" --port 3000 --no-open --no-notify --no-ui --reload-delay 300 --files "target/classes/static/**/*.css" "target/classes/static/**/*.js" "target/classes/templates/**/*.html"
-```
+     ```powershell
+     powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.rescate-vial\desarrollo-local\Iniciar.ps1"
+     ```
+  2. Solo si ese script no existe, ejecutar desde la raíz del proyecto, en segundo
+     plano y con ventana oculta:
+
+     ```powershell
+     npx.cmd --yes browser-sync@3.0.4 start --proxy "localhost:8080" --port 3000 --no-open --no-notify --no-ui --reload-delay 300 --files "target/classes/static/**/*.css" "target/classes/static/**/*.js" "target/classes/templates/**/*.html"
+     ```
+- Para verificarlo: con el entorno local, `http://localhost:3000/_rv-preview/status`
+  devuelve `phase: ready`. Con `npx`, `/login` (cabecera `Accept: text/html`)
+  contiene `__bs_script__`.
 
 - Iniciarlo siempre, aunque la aplicación no responda en 8080: funcionará en
   cuanto Spring Boot arranque. En ese caso informar que falta iniciar Spring Boot.

@@ -4,45 +4,46 @@
 <body>
 <aside th:fragment="sidebar" class="sidebar" id="sidebar">
     <div class="sidebar-header">
-        <a class="sidebar-brand-link" href="/dashboard" aria-label="Ir al inicio">
+        <a class="sidebar-brand-link" th:href="${#authorization.expression('hasRole(''ADMIN'')')} ? '/dashboard' : '/despacho'" href="/dashboard" aria-label="Ir al inicio">
             <div class="brand-icon"><img class="brand-logo" th:src="@{/img/grua.svg}" src="/img/grua.svg" alt="" aria-hidden="true"></div>
             <div class="brand-text"><h1>Rescate Vial CR</h1><span>Gestión de Asistencia Vial</span></div>
         </a>
         <button class="close-sidebar" id="closeSidebar" type="button" aria-label="Cerrar menú"><i class="bi bi-x-lg"></i></button>
     </div>
     <nav class="sidebar-nav">
-        <div class="nav-section">
+        <div class="nav-section" sec:authorize="hasRole('ADMIN')">
             <a href="/dashboard" class="nav-link"><i class="bi bi-grid-1x2-fill"></i><span>Dashboard</span></a>
         </div>
         <div class="nav-section">
-            <a href="/incidentes/listado" class="nav-link"><i class="bi bi-exclamation-triangle"></i><span>Incidentes</span><span th:if="${incidentesRegistrados != null}" class="nav-badge" th:text="${incidentesRegistrados}"></span></a>
-            <a href="/despacho" class="nav-link"><i class="bi bi-send"></i><span>Despacho</span></a>
-            <a href="/unidades" class="nav-link"><i class="bi bi-truck-front"></i><span>Unidades</span></a>
+            <a href="/incidentes/listado" class="nav-link"><i class="bi bi-exclamation-triangle"></i><span>Incidentes</span><span th:replace="~{fragments/simulado :: marcaCorta('incidentes')}"></span><span th:if="${incidentesRegistrados != null}" class="nav-badge" th:text="${incidentesRegistrados}"></span></a>
+            <a href="/despacho" class="nav-link"><i class="bi bi-send"></i><span>Despacho</span><span th:replace="~{fragments/simulado :: marcaCorta('despacho')}"></span></a>
+            <a href="/unidades" class="nav-link" sec:authorize="hasRole('ADMIN')"><i class="bi bi-truck-front"></i><span>Unidades</span><span th:replace="~{fragments/simulado :: marcaCorta('unidades')}"></span></a>
             <a href="/incidentes/evidencias" class="nav-link"><i class="bi bi-camera"></i><span>Evidencias</span></a>
         </div>
-        <div class="nav-section" th:if="${esAdministrador}">
+        <!-- Servicio al cliente ve clientes, vehículos, contactos, aseguradoras y pólizas; lo demás es solo de administración. -->
+        <div class="nav-section" th:if="${esAdministrador} or ${#authorization.expression('hasRole(''SERVICIO_CLIENTE'')')}">
             <a href="/clientes" class="nav-link"><i class="bi bi-people"></i><span>Clientes</span></a>
-            <a href="/usuarios/listado" class="nav-link"><i class="bi bi-person-badge"></i><span>Usuarios</span></a>
-            <a href="/usuarios/roles" class="nav-link"><i class="bi bi-person-lock"></i><span>Roles de usuario</span></a>
+            <a href="/usuarios/listado" class="nav-link" sec:authorize="hasRole('ADMIN')"><i class="bi bi-person-badge"></i><span>Usuarios</span></a>
+            <a href="/usuarios/roles" class="nav-link" sec:authorize="hasRole('ADMIN')"><i class="bi bi-person-lock"></i><span>Roles de usuario</span></a>
             <a href="/vehiculos" class="nav-link"><i class="bi bi-car-front"></i><span>Vehículos</span></a>
-            <a href="/personal" class="nav-link"><i class="bi bi-person-badge"></i><span>Personal</span></a>
+            <a href="/personal" class="nav-link" sec:authorize="hasRole('ADMIN')"><i class="bi bi-person-badge"></i><span>Personal</span><span th:replace="~{fragments/simulado :: marcaCorta('personal')}"></span></a>
             <a href="/contactos" class="nav-link"><i class="bi bi-person-lines-fill"></i><span>Contactos</span></a>
             <a href="/datos-contacto" class="nav-link"><i class="bi bi-envelope-at"></i><span>Datos de contacto</span></a>
-            <a href="/configuracion" class="nav-link"><i class="bi bi-geo-alt"></i><span>Ubicaciones y configuración</span></a>
-            <a href="/talleres" class="nav-link"><i class="bi bi-tools"></i><span>Talleres</span></a>
+            <a href="/configuracion" class="nav-link" sec:authorize="hasRole('ADMIN')"><i class="bi bi-geo-alt"></i><span>Ubicaciones y configuración</span></a>
+            <a href="/talleres" class="nav-link" sec:authorize="hasRole('ADMIN')"><i class="bi bi-tools"></i><span>Talleres</span></a>
 
             <!-- ASEGURADORAS Y POLIZAS -->
             <a href="/aseguradoras" class="nav-link"><i class="bi bi-building-check"></i><span>Aseguradoras</span></a>
             <a href="/polizas" class="nav-link"><i class="bi bi-shield-check"></i><span>Pólizas</span></a>
         </div>
-        <div class="nav-section">
-            <a href="/inspecciones" class="nav-link"><i class="bi bi-clipboard-check"></i><span>Inspecciones</span></a>
+        <div class="nav-section" sec:authorize="hasAnyRole('ADMIN', 'INSPECTOR')">
+            <a href="/inspecciones" class="nav-link" sec:authorize="hasRole('ADMIN')"><i class="bi bi-clipboard-check"></i><span>Inspecciones</span></a>
             <a th:href="@{/tecnico/inicio}" class="nav-link" sec:authorize="hasAnyRole('ADMIN', 'INSPECTOR')"><i class="bi bi-person-badge"></i><span>Portal técnico</span></a>
-            <a href="/reparaciones/listado" class="nav-link"><i class="bi bi-wrench-adjustable"></i><span>Reparaciones</span></a>
-            <a href="/detalle-reparaciones/listado" class="nav-link"><i class="bi bi-list-check"></i><span>Detalle de reparaciones</span></a>
-            <a href="/repuestos/listado" class="nav-link"><i class="bi bi-box-seam"></i><span>Repuestos</span></a>
+            <a href="/reparaciones/listado" class="nav-link" sec:authorize="hasRole('ADMIN')"><i class="bi bi-wrench-adjustable"></i><span>Reparaciones</span></a>
+            <a href="/detalle-reparaciones/listado" class="nav-link" sec:authorize="hasRole('ADMIN')"><i class="bi bi-list-check"></i><span>Detalle de reparaciones</span></a>
+            <a href="/repuestos/listado" class="nav-link" sec:authorize="hasRole('ADMIN')"><i class="bi bi-box-seam"></i><span>Repuestos</span></a>
         </div>
-        <div class="nav-section">
+        <div class="nav-section" sec:authorize="hasRole('ADMIN')">
             <details class="facturacion-menu">
                 <summary class="nav-link"><i class="bi bi-receipt"></i><span>Facturación</span><i class="bi bi-chevron-down submenu-chevron"></i></summary>
                 <div class="facturacion-submenu">
@@ -54,7 +55,7 @@
             </details>
             <a href="#" aria-disabled="true" onclick="return false;" class="nav-link under-construction" title="En construcción"><i class="bi bi-credit-card"></i><span>Pagos</span><i class="bi bi-cone-striped construction-marker"></i></a>
         </div>
-        <div class="nav-section">
+        <div class="nav-section" sec:authorize="hasRole('ADMIN')">
             <a href="#" aria-disabled="true" onclick="return false;" class="nav-link under-construction" title="En construcción"><i class="bi bi-clock-history"></i><span>Historial</span><i class="bi bi-cone-striped construction-marker"></i></a>
         </div>
         <div class="nav-section">

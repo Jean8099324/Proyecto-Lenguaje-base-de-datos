@@ -38,7 +38,7 @@
                 <section class="page-heading">
 
                     <div>
-                        <h2>Incidentes</h2>
+                        <h2>Incidentes <span th:replace="~{fragments/simulado :: marca('incidentes')}"></span></h2>
                     </div>
 
                     <button type="button" class="btn-primary-custom" id="btnNuevoIncidente">
@@ -109,18 +109,6 @@
 
                                 </select>
 
-                                <!-- FILTRO POR PRIORIDAD -->
-
-                                <select id="filtroPrioridad" aria-label="Filtrar por prioridad">
-
-                                    <option value="">
-                                        Todas las prioridades
-                                    </option>
-
-                                    <option th:each="o : ${prioridades}" th:value="${o.id}" th:text="${o.etiqueta}">
-                                    </option>
-
-                                </select>
 
                                 <!-- FILTRO POR ESTADO -->
 
@@ -228,18 +216,6 @@
 
                                     </th>
 
-                                    <th>
-
-                                        <button class="sort-button" type="button" data-sort="prioridad">
-
-                                            PRIORIDAD
-
-                                            <i class="bi bi-arrow-down-up" aria-hidden="true">
-                                            </i>
-
-                                        </button>
-
-                                    </th>
 
                                     <th>
 
@@ -271,10 +247,9 @@
                                 <tr th:each="i : ${incidentes}" class="incident-row"
                                     title="Doble clic para ver el detalle"
                                     th:data-detalle-url="@{/incidentes/detalle/{id}(id=${i.id})}"
-                                    th:data-tipo="${i.tipoEtiqueta}" th:data-prioridad="${i.prioridadEtiqueta}"
+                                    th:data-tipo="${i.tipoEtiqueta}"
                                     th:data-estado="${i.estadoEtiqueta}" th:data-fecha="${i.fechaReporte}"
                                     th:data-hora="${i.horaReporte}" th:data-tipo-etiqueta="${i.tipoEtiqueta}"
-                                    th:data-prioridad-etiqueta="${i.prioridadEtiqueta}"
                                     th:data-estado-etiqueta="${i.estadoEtiqueta}">
 
                                     <!-- CONSECUTIVO DEL INCIDENTE -->
@@ -334,26 +309,6 @@
                                         Tipo
                                     </td>
 
-                                    <!-- PRIORIDAD -->
-
-                                    <td>
-
-                                        <span class="priority-label" th:classappend="${i.prioridadEtiqueta != null
-                                            and i.prioridadEtiqueta.equalsIgnoreCase('BAJA')
-                                            ? ' priority-low'
-                                            : (i.prioridadEtiqueta != null
-                                            and i.prioridadEtiqueta.equalsIgnoreCase('MEDIA')
-                                            ? ' priority-medium'
-                                            : (i.prioridadEtiqueta != null
-                                            and i.prioridadEtiqueta.equalsIgnoreCase('ALTA')
-                                            ? ' priority-high'
-                                            : ' priority-urgent'))}" th:text="${i.prioridadEtiqueta}">
-
-                                            Prioridad
-
-                                        </span>
-
-                                    </td>
 
                                     <!-- ESTADO DEL INCIDENTE -->
 
@@ -458,7 +413,7 @@
 
                                 <tr id="sinResultados" hidden>
 
-                                    <td colspan="10" class="text-center">
+                                    <td colspan="9" class="text-center">
 
                                         No hay incidentes que coincidan
                                         con la búsqueda.
@@ -471,7 +426,7 @@
 
                                 <tr th:if="${#lists.isEmpty(incidentes)}">
 
-                                    <td colspan="10" class="text-center">
+                                    <td colspan="9" class="text-center">
 
                                         No hay incidentes registrados.
 
@@ -714,28 +669,6 @@
 
                     </div>
 
-                    <!-- PRIORIDAD DEL INCIDENTE -->
-
-                    <div class="form-group-custom">
-
-                        <label class="required-label">
-
-                            Prioridad
-
-                        </label>
-
-                        <select th:field="*{idPrioridad}" required>
-
-                            <option value="">
-                                Seleccione prioridad
-                            </option>
-
-                            <option th:each="o : ${prioridades}" th:value="${o.id}" th:text="${o.etiqueta}">
-                            </option>
-
-                        </select>
-
-                    </div>
 
                     <!-- TALLER DE DESTINO -->
 

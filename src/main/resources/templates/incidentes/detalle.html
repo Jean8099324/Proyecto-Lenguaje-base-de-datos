@@ -118,7 +118,7 @@
                             th:href="@{/incidentes/detalle/{id}(id=${incidente.id},seccion='historial')}">
 
                             <i class="bi bi-clock-history"></i>
-                            Historial
+                            Historial <span th:replace="~{fragments/simulado :: marcaCorta('historial')}"></span>
                         </a>
 
                     </nav>
@@ -194,22 +194,6 @@
                                     </strong>
                                 </div>
 
-                                <div>
-                                    <span>Prioridad</span>
-
-                                    <strong class="priority-label" th:classappend="${incidente.prioridadEtiqueta != null
-                                            and incidente.prioridadEtiqueta.equalsIgnoreCase('BAJA')
-                                            ? ' priority-low'
-                                            : (incidente.prioridadEtiqueta != null
-                                            and incidente.prioridadEtiqueta.equalsIgnoreCase('MEDIA')
-                                            ? ' priority-medium'
-                                            : (incidente.prioridadEtiqueta != null
-                                            and incidente.prioridadEtiqueta.equalsIgnoreCase('ALTA')
-                                            ? ' priority-high'
-                                            : ' priority-urgent'))}" th:text="${incidente.prioridadEtiqueta}">
-                                        Prioridad
-                                    </strong>
-                                </div>
 
                                 <div>
                                     <span>Estado actual</span>
@@ -1747,6 +1731,10 @@
                         <!-- ========================================== -->
                         <!-- HISTORIAL DE SERVICIOS                     -->
                         <!-- ========================================== -->
+
+                        <th:block th:if="${seccionActiva == 'historial'}">
+                            <section th:replace="~{fragments/eventos-incidente :: eventos(${eventosIncidente})}"></section>
+                        </th:block>
 
                         <section class="detail-section incident-history-section"
                             th:if="${seccionActiva == 'historial'}">

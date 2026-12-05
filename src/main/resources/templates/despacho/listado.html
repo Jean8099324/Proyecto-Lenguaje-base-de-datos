@@ -11,7 +11,7 @@
             <div th:replace="~{fragments/perfil-topbar :: perfil}"></div>
         </header>
         <main class="page-content dispatch-page">
-            <section class="page-heading"><div><h2>Centro de despacho</h2></div></section>
+            <section class="page-heading"><div><h2>Centro de despacho <span th:replace="~{fragments/simulado :: marca('despacho')}"></span></h2></div></section>
             <div th:if="${mensajeExito}" class="alert alert-success" th:text="${mensajeExito}"></div>
             <div th:if="${mensajeError}" class="alert alert-danger" th:text="${mensajeError}"></div>
 
@@ -20,17 +20,42 @@
                 <article><div class="summary-icon available"><i class="bi bi-truck-front"></i></div><div><span>Unidades disponibles</span><strong th:text="${totalUnidades}">0</strong></div></article>
             </section>
 
+            <section class="content-card dispatch-card dispatch-tow" th:unless="${#lists.isEmpty(bolsaGrua) and #lists.isEmpty(turnosGrua)}" aria-labelledby="tituloBolsaGrua">
+                <div class="dispatch-card-header"><div><h3 id="tituloBolsaGrua"><i class="bi bi-truck-flatbed" aria-hidden="true"></i> Servicios de grúa <span th:replace="~{fragments/simulado :: marca('grua')}"></span></h3>
+                    <p class="dispatch-queue-help">Cada taller tiene su bolsa: los casos D los toma el primer operador disponible de ese taller, en orden de llegada. Despacho solo consulta.</p></div></div>
+                <span class="alert alert-warning dispatch-queue-sim">Acción simulada: turnos y bolsa están en la memoria de la aplicación, no en Oracle.</span>
+                <p th:each="tallerSinOperador : ${talleresSinOperador}" class="alert alert-danger" role="alert"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                    <span th:text="|${tallerSinOperador}: hay casos esperando grúa y ningún operador de ese taller está disponible.|">Taller: sin operador.</span></p>
+                <h4>Bolsa por tomar</h4>
+                <p th:if="${#lists.isEmpty(bolsaGrua)}">No hay casos esperando grúa.</p>
+                <article class="dispatch-tow-item" th:each="caso : ${bolsaGrua}">
+                    <div class="dispatch-queue-info">
+                        <strong th:text="|${caso.taller}, ${caso.posicion}.|">Taller, 1.</strong>
+                        <a th:href="@{/incidentes/detalle/{id}(id=${caso.incidente})}" th:text="|#${#numbers.formatInteger(caso.incidente, 6)}|">#000121</a>
+                        <span th:if="${caso.placa != null}" th:text="|· ${caso.placa}|">· ABC123</span>
+                        <small th:text="|En la bolsa desde ${caso.desde}. Hallazgos: ${caso.hallazgos}|">Hallazgos</small>
+                    </div>
+                </article>
+                <h4>Operadores en turno</h4>
+                <p th:if="${#lists.isEmpty(turnosGrua)}">Ningún operador ha marcado entrada hoy.</p>
+                <ul th:unless="${#lists.isEmpty(turnosGrua)}">
+                    <li th:each="t : ${turnosGrua}">
+                        <strong th:text="${t.operador}">Operador</strong> · <span th:text="${t.taller}">Taller</span> · <span th:text="${t.grua}">GRUA 05</span> ·
+                        <span th:text="${t.atendiendo == null ? 'Disponible' : 'Atendiendo #' + #numbers.formatInteger(t.atendiendo, 6)}">Disponible</span>
+                    </li>
+                </ul>
+            </section>
+
             <section class="content-card dispatch-card">
                 <div class="dispatch-card-header"><div><h3>Incidentes pendientes</h3></div><div class="search-box"><i class="bi bi-search" aria-hidden="true"></i><input id="buscarDespacho" type="search" placeholder="Buscar placa, ubicación o tipo..." aria-label="Buscar incidentes"></div></div>
 
                 <div class="dispatch-list" id="listaDespacho" th:if="${!#lists.isEmpty(incidentesPendientes)}">
-                    <article class="dispatch-item" th:each="incidente : ${incidentesPendientes}" th:data-search="${incidente.placaVehiculo + ' ' + incidente.ubicacion + ' ' + incidente.tipo + ' ' + incidente.prioridad + ' ' + incidente.detalle}">
+                    <article class="dispatch-item" th:each="incidente : ${incidentesPendientes}" th:data-search="${incidente.placaVehiculo + ' ' + incidente.ubicacion + ' ' + incidente.tipo + ' ' + incidente.detalle}">
                         <div class="dispatch-incident">
                             <div class="incident-number"><span>Incidente</span><strong th:text="${incidente.id}">1</strong></div>
                             <div class="incident-facts">
                                 <div><span>Fecha y hora</span><strong><span th:text="${incidente.fechaReporte != null ? #temporals.format(incidente.fechaReporte, 'dd/MM/yyyy') : 'Sin fecha'}">Fecha</span> <span th:text="${incidente.horaReporte}">Hora</span></strong></div>
                                 <div><span>Vehículo</span><strong th:text="${incidente.placaVehiculo}">Placa</strong></div>
-                                <div><span>Prioridad</span><strong th:text="${incidente.prioridad}">Prioridad</strong></div>
                                 <div><span>Tipo</span><strong th:text="${incidente.tipo}">Tipo</strong></div>
                             </div>
                             <div class="incident-location-dispatch"><span>Ubicación y otras señas</span><strong th:text="${incidente.ubicacion != null and !incidente.ubicacion.isBlank() ? incidente.ubicacion : 'Sin ubicación registrada'}">Ubicación y señas</strong></div>
@@ -39,20 +64,21 @@
                         <form class="dispatch-assignment" th:action="@{/despacho/asignar}" method="post">
                             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                             <input type="hidden" name="idIncidente" th:value="${incidente.id}">
-                            <label th:for="${'unidad-' + incidente.id}">Unidad disponible</label>
-                            <select th:id="${'unidad-' + incidente.id}" name="idUnidad" required th:disabled="${#lists.isEmpty(unidadesDisponibles)}">
-                                <option value="">Seleccione una unidad</option>
-                                <option th:each="unidad : ${unidadesDisponibles}" th:value="${unidad.id}" th:text="${unidad.etiqueta}"></option>
+                            <label th:for="${'taller-' + incidente.id}">Taller</label>
+                            <select th:id="${'taller-' + incidente.id}" name="idTaller" required class="dispatch-taller" th:attr="data-responsable=${'responsable-' + incidente.id}" th:disabled="${#lists.isEmpty(tecnicos)}">
+                                <option value="">Seleccione un taller</option>
+                                <option th:each="taller : ${talleresDespacho}" th:value="${taller.id}" th:text="${taller.nombreTaller}"></option>
                             </select>
                             <label th:for="${'responsable-' + incidente.id}">Técnico responsable</label>
                             <select th:id="${'responsable-' + incidente.id}" name="idResponsable" required th:disabled="${#lists.isEmpty(tecnicos)}">
-                                <option value="">Seleccione un técnico</option>
-                                <option th:each="tecnico : ${tecnicos}" th:value="${tecnico.id}" th:text="${tecnico.nombre + ' ' + tecnico.primerApellido + (tecnico.segundoApellido != null ? ' ' + tecnico.segundoApellido : '')}"></option>
+                                <option value="">Seleccione primero el taller</option>
+                                <option th:each="tecnico : ${tecnicos}" th:value="${tecnico.id}" th:attr="data-taller=${tallerDeTecnico[tecnico.id]}" hidden disabled th:text="${tecnico.nombre + ' ' + tecnico.primerApellido + (tecnico.segundoApellido != null ? ' ' + tecnico.segundoApellido : '')}"></option>
                             </select>
+                            <small class="dispatch-sin-tecnico" hidden>Este taller no tiene técnicos activos. Asigna el taller en Personal.</small>
                             <small th:if="${#lists.isEmpty(tecnicos)}">No hay técnicos activos disponibles.</small>
-                            <label th:for="${'observaciones-' + incidente.id}">Indicaciones para la unidad</label>
+                            <label th:for="${'observaciones-' + incidente.id}">Indicaciones para el técnico</label>
                             <textarea th:id="${'observaciones-' + incidente.id}" name="observaciones" rows="2" maxlength="500" placeholder="Opcional"></textarea>
-                            <div class="assignment-actions"><a class="btn-secondary-custom btn-detail" th:href="@{/incidentes/detalle/{id}(id=${incidente.id})}"><i class="bi bi-eye"></i> Ver detalle</a><button type="submit" th:disabled="${#lists.isEmpty(unidadesDisponibles) or #lists.isEmpty(tecnicos)}"><i class="bi bi-send-check"></i> Asignar unidad</button></div>
+                            <div class="assignment-actions"><a class="btn-secondary-custom btn-detail" th:href="@{/incidentes/detalle/{id}(id=${incidente.id})}"><i class="bi bi-eye"></i> Ver detalle</a><button type="submit" th:disabled="${#lists.isEmpty(tecnicos)}"><i class="bi bi-send-check"></i> Asignar técnico <span th:replace="~{fragments/simulado :: marcaCorta('despacho')}"></span></button></div>
                         </form>
                     </article>
                 </div>
@@ -65,6 +91,31 @@
                         <span>Página <strong th:text="${paginaActual}">1</strong> de <strong th:text="${totalPaginas}">1</strong></span>
                         <a class="pagination-custom-link" th:classappend="${paginaActual >= totalPaginas} ? ' disabled'" th:href="@{/despacho(pagina=${paginaActual < totalPaginas ? paginaActual + 1 : totalPaginas})}">Siguiente</a>
                     </div>
+                </div>
+            </section>
+            <section class="content-card dispatch-card" th:unless="${#lists.isEmpty(colas)}" aria-labelledby="tituloColas">
+                <div class="dispatch-card-header"><div><h3 id="tituloColas">Orden de atención de los técnicos <span th:replace="~{fragments/simulado :: marca('despacho')}"></span></h3>
+                    <p class="dispatch-queue-help">Primero que llega, primero que sale: cada técnico atiende sus incidentes en el orden en que se le asignaron.</p></div></div>
+                <span class="alert alert-warning dispatch-queue-sim">Acción simulada: las asignaciones están en la memoria de la aplicación, no en Oracle.</span>
+                <div class="dispatch-queues">
+                    <article class="dispatch-queue" th:each="cola : ${colas}" th:id="|cola-${cola.tecnico.id}|">
+                        <h4><i class="bi bi-person-badge" aria-hidden="true"></i> <span th:text="${cola.nombre()}">Técnico</span></h4>
+                        <p class="dispatch-queue-current" th:unless="${#lists.isEmpty(cola.enAtencion)}">
+                            <i class="bi bi-lightning-charge" aria-hidden="true"></i> En atención:
+                            <a th:each="id, fila : ${cola.enAtencion}" th:href="@{/incidentes/detalle/{id}(id=${id})}" th:text="|#${#numbers.formatInteger(id, 6)}${fila.last ? '' : ', '}|">#000121</a>
+                        </p>
+                        <p class="dispatch-queue-current" th:if="${#lists.isEmpty(cola.pendientes)}">Sin pendientes en el orden de atención.</p>
+                        <ol class="dispatch-queue-list" th:unless="${#lists.isEmpty(cola.pendientes)}">
+                            <li class="dispatch-queue-item" th:each="fila : ${cola.pendientes}">
+                                <strong class="dispatch-queue-pos" th:text="|${fila.posicion}.|">1.</strong>
+                                <span class="dispatch-queue-info">
+                                    <a th:href="@{/incidentes/detalle/{id}(id=${fila.incidente})}" th:text="|#${#numbers.formatInteger(fila.incidente, 6)}|">#000121</a>
+                                    <span th:if="${fila.placa != null}" th:text="|· ${fila.placa}|">· ABC123</span>
+                                    <small th:text="|Asignado ${fila.asignado}${fila.observaciones != null ? ' · ' + fila.observaciones : ''}|">Asignado 04/12 10:30</small>
+                                </span>
+                            </li>
+                        </ol>
+                    </article>
                 </div>
             </section>
         </main>

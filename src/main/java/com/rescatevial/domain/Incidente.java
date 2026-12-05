@@ -32,7 +32,8 @@ public class Incidente implements Serializable {
     private String telefonoReportante;
     @Size(max = 150) private String correoReportante;
     @NotNull private Long idTipoIncidente;
-    @NotNull private Long idPrioridad;
+    /* Ya no se usa en la app; Oracle lo exige: IncidenteService pone MEDIA al crear y conserva el actual al modificar. */
+    private Long idPrioridad;
     @NotNull private Long idEstado;
     private LocalDate fechaCierre;
     private String horaCierre;

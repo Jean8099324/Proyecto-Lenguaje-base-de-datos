@@ -1,5 +1,6 @@
 package com.rescatevial.controller;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -7,6 +8,15 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 /** Comparte con las vistas si el usuario actual puede administrar el sistema. */
 @ControllerAdvice
 public class MenuAdvice {
+    @Value("${rescatevial.tecnico.simulacion:true}")
+    private boolean tecnicoSimulado;
+
+    @Value("${rescatevial.taller.personal.real:false}")
+    private boolean personalTallerReal;
+
+    @Value("${rescatevial.taller.unidades.real:false}")
+    private boolean unidadTallerReal;
+
     @ModelAttribute("esCliente")
     public boolean esCliente(Authentication authentication) {
         return authentication != null && authentication.getAuthorities().stream()
@@ -17,6 +27,24 @@ public class MenuAdvice {
     public boolean sesionAutenticada(Authentication authentication) {
         return authentication != null && authentication.isAuthenticated()
                 && !(authentication instanceof org.springframework.security.authentication.AnonymousAuthenticationToken);
+    }
+
+    /* true mientras el taller de personas y unidades se guarda en memoria (PersonalTallerSimulado). */
+    @ModelAttribute("tallerEnMemoria")
+    public boolean tallerEnMemoria() {
+        return tecnicoSimulado;
+    }
+
+    /* true mientras el taller de las PERSONAS se guarda en memoria (módulo Personal). */
+    @ModelAttribute("personalTallerEnMemoria")
+    public boolean personalTallerEnMemoria() {
+        return tecnicoSimulado && !personalTallerReal;
+    }
+
+    /* true mientras el taller de las UNIDADES se guarda en memoria (módulo Unidades). */
+    @ModelAttribute("unidadTallerEnMemoria")
+    public boolean unidadTallerEnMemoria() {
+        return tecnicoSimulado && !unidadTallerReal;
     }
 
     @ModelAttribute("esAdministrador")

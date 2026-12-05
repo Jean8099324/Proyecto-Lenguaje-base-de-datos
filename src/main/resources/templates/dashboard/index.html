@@ -76,7 +76,7 @@
 
                         <div class="stat-content">
 
-                            <span>Incidentes registrados</span>
+                            <span>Incidentes registrados</span><span th:replace="~{fragments/simulado :: marcaCorta('incidentes')}"></span>
 
                             <strong th:text="${incidentesRegistrados}">0</strong>
 
@@ -94,7 +94,7 @@
 
                         <div class="stat-content">
 
-                            <span>Unidades registradas</span>
+                            <span>Unidades registradas</span><span th:replace="~{fragments/simulado :: marcaCorta('unidades')}"></span>
 
                             <strong th:text="${unidadesRegistradas}">0</strong>
 
@@ -112,7 +112,7 @@
 
                         <div class="stat-content">
 
-                            <span>En atención</span>
+                            <span>En atención</span><span th:replace="~{fragments/simulado :: marcaCorta('atencion')}"></span>
 
                             <strong th:text="${incidentesEnAtencion}">0</strong>
 
@@ -224,7 +224,7 @@
 
                             <div>
 
-                                <h3>Estado de unidades</h3>
+                                <h3>Estado de unidades <span th:replace="~{fragments/simulado :: marcaCorta('unidades')}"></span></h3>
 
                             </div>
 
@@ -386,7 +386,7 @@
                             <div>
 
                                 <strong>
-                                    Personal
+                                    Personal <span th:replace="~{fragments/simulado :: marcaCorta('personal')}"></span>
                                 </strong>
 
                                 <span>
