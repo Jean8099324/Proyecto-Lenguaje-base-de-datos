@@ -59,9 +59,9 @@ public class UsuarioService {
                 .filter(tipo -> tipo.getNombreTipoUsuario() != null
                         && "OPERADOR DE GRUA".equalsIgnoreCase(tipo.getNombreTipoUsuario().replace('_', ' ').trim()))
                 .map(tipo -> tipo.getId())
-                .findFirst()
-                .map(usuarioRepository::findActivosPorTipo)
-                .orElse(List.of());
+                .distinct()
+                .flatMap(id -> usuarioRepository.findActivosPorTipo(id).stream())
+                .toList();
     }
 
     @Transactional(readOnly = true)
