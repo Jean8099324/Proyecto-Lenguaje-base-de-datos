@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <body>
-<aside th:fragment="sidebar" class="sidebar" id="sidebar" sec:authorize="hasAnyRole('ADMIN', 'INSPECTOR', 'OPERADOR_GRUA')">
+<aside th:fragment="sidebar" class="sidebar" id="sidebar" sec:authorize="hasAnyRole('ADMIN', 'INSPECTOR', 'OPERADOR_DE_GRUA')">
     <div class="sidebar-header">
         <a class="sidebar-brand-link" th:href="@{/tecnico/inicio}" aria-label="Ir al inicio del técnico">
             <div class="brand-icon"><img class="brand-logo" th:src="@{/img/grua.svg}" alt="" aria-hidden="true"></div>

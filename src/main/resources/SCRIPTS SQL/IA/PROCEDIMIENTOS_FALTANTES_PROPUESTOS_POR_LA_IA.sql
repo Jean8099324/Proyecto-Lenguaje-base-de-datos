@@ -206,7 +206,7 @@ END FIDE_EVENTOS_INCIDENTES_SOLO_AGREGAR_TRG;
 
 -- =====================================================================
 -- 1D. TURNOS DE LOS OPERADORES DE GRUA
---     El operador (rol OPERADOR_GRUA) marca entrada con la grua que manejara ese dia y queda
+--     El operador (rol OPERADOR_DE_GRUA) marca entrada con la grua que manejara ese dia y queda
 --     disponible, salvo mientras atiende un servicio. Turno vigente = FECHA_SALIDA nula y ID_ESTADO 1.
 --     La grua del turno pasa a ASIGNADA (10); en servicio a EN SERVICIO (11); al marcar salida vuelve a 9.
 --     PENDIENTE: cierre automatico de turnos de dias anteriores sin salida (job nocturno).
@@ -368,7 +368,7 @@ END FIDE_SERVICIOS_GRUA_UPDATE_TRG;
 
 -- =====================================================================
 -- 1F. PERSONAL (EXTENSION 1 A 0..1 DE FIDE_USUARIOS_TB)
---     Una fila por cada persona del personal (inspector, operador de grua, mecanico, administrativo).
+--     Una fila por cada persona del personal (inspector, OPERADOR_DE_GRUA, mecanico, administrativo).
 --     Los clientes no tienen fila aqui: FIDE_USUARIOS_TB queda para la cuenta de todos.
 --     ID_USUARIO es PK y FK: cada persona tiene una sola fila y por lo tanto un solo taller.
 --     ID_TALLER nulo = sin taller (p. ej. administrativo). Un taller tiene muchas personas.
@@ -1061,7 +1061,7 @@ IS
 BEGIN
     SAVEPOINT SP_MARCAR_ENTRADA_OPERADOR;
 
-    --- EL USUARIO DEBE ESTAR ACTIVO Y SER DE TIPO OPERADOR DE GRUA (EL ROL OPERADOR_GRUA SOLO DA ACCESO AL PORTAL)
+    --- EL USUARIO DEBE ESTAR ACTIVO Y SER DE TIPO OPERADOR_DE_GRUA (EL ROL OPERADOR_DE_GRUA SOLO DA ACCESO AL PORTAL)
     SELECT COUNT(*)
     INTO V_CANTIDAD
     FROM PROYECTO_FINAL_RESCATE_VIAL_CR.FIDE_USUARIOS_TB U
@@ -1069,12 +1069,12 @@ BEGIN
     WHERE U.ID_USUARIO = P_ID_OPERADOR
       AND U.ID_ESTADO = 1
       AND TU.ID_ESTADO = 1
-      AND UPPER(TRIM(REPLACE(TU.NOMBRE_TIPO_USUARIO, '_', ' '))) = 'OPERADOR DE GRUA';
+      AND UPPER(TRIM(TU.NOMBRE_TIPO_USUARIO)) = 'OPERADOR_DE_GRUA';
 
     IF V_CANTIDAD = 0 THEN
         RAISE_APPLICATION_ERROR(
             -20377,
-            'SOLO UN OPERADOR DE GRUA ACTIVO PUEDE MARCAR ENTRADA'
+            'SOLO UN OPERADOR_DE_GRUA ACTIVO PUEDE MARCAR ENTRADA'
         );
     END IF;
 

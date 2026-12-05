@@ -70,7 +70,7 @@ class PortalTecnicoWebTest {
 
     @Test void inicioRespetaElRolYConservaLaPrioridadExistente() throws Exception {
         String[][] casos = {{"INSPECTOR", "/tecnico/inicio"}, {"ADMIN", "/dashboard"},
-                {"CLIENT", "/cliente/inicio"}, {"OPERADOR_GRUA", "/grua/servicios"},
+                {"CLIENT", "/cliente/inicio"}, {"OPERADOR_DE_GRUA", "/grua/servicios"},
                 {"SERVICIO_CLIENTE", "/despacho"}, {"GUEST", "/error/403"}};
         for (String[] caso : casos) {
             mvc.perform(get("/login").session(sesion(caso[0])))

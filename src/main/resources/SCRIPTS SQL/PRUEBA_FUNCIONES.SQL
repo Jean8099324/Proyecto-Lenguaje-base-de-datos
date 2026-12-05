@@ -132,4 +132,3 @@ EXECUTE :V_TOTAL := PROYECTO_FINAL_RESCATE_VIAL_CR.FIDE_PROYECTO_FINAL_RESCATE_V
 
 -- MOSTRAR RESULTADO
 PRINT V_TOTAL;
->>>>>>> 9e1cd31 (Actualizacion de avances del proyecto en facturacion Rescate Vial CR)
