@@ -1,64 +1,307 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
+
 <head th:replace="~{fragments/head :: head('Incidentes asignados', true)}"></head>
+
 <body>
-<div class="app-layout">
-    <aside th:replace="~{tecnico/sidebar :: sidebar}"></aside>
-    <div class="sidebar-overlay" id="sidebarOverlay"></div>
-    <div class="main-content">
-        <header class="topbar">
-            <div class="topbar-left">
-                <button class="menu-button" id="menuButton" type="button" aria-label="Abrir menú"><i class="bi bi-list"></i></button>
-            </div>
-            <div th:replace="~{fragments/perfil-topbar :: perfil}"></div>
-        </header>
 
-        <main class="page-content tecnico-incidents-page">
-            <section class="page-heading tecnico-incidents-heading">
-                <div>
-                    <p class="tecnico-eyebrow"><i class="bi bi-clipboard2-check" aria-hidden="true"></i> Portal del técnico</p>
-                    <h2>Incidentes asignados</h2>
-                    <p class="tecnico-heading-description">Se muestran las asignaciones actuales y anteriores asociadas a tu usuario.</p>
-                </div>
-            </section>
+    <div class="app-layout">
 
-            <section class="tecnico-owned-incidents" aria-label="Incidentes asignados">
-                <div th:if="${#lists.isEmpty(incidentes)}" class="tecnico-empty-state">
-                    <span class="tecnico-empty-icon"><i class="bi bi-clipboard2" aria-hidden="true"></i></span>
-                    <h3>No tienes incidentes asignados</h3>
-                    <p>Cuando despacho te asigne un incidente, aparecerá aquí junto con tus asignaciones anteriores.</p>
+        <aside th:replace="~{tecnico/sidebar :: sidebar}"></aside>
+
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <div class="main-content">
+
+            <!-- BARRA SUPERIOR -->
+
+            <header class="topbar">
+
+                <div class="topbar-left">
+
+                    <button class="menu-button" id="menuButton" type="button" aria-label="Abrir menú">
+
+                        <i class="bi bi-list"></i>
+
+                    </button>
+
                 </div>
 
-                <div th:unless="${#lists.isEmpty(incidentes)}" class="tecnico-owned-list">
-                    <article class="tecnico-owned-card" th:each="incidente : ${incidentes}">
-                        <div class="tecnico-owned-card-top">
-                            <span class="tecnico-owned-type" th:text="${incidente.tipoEtiqueta}">Asistencia vial</span>
-                            <span class="tecnico-owned-state" th:text="${incidente.estadoEtiqueta}">Reportado</span>
-                        </div>
-                        <div class="tecnico-owned-card-main">
-                            <div>
-                                <h3 th:text="|Incidencia #${incidente.id}|">Incidencia #1</h3>
-                                <p class="tecnico-owned-meta">
-                                    <span><i class="bi bi-car-front" aria-hidden="true"></i> <span th:text="${incidente.placaVehiculo}">ABC123</span></span>
-                                    <span><i class="bi bi-calendar3" aria-hidden="true"></i>
-                                        <span th:text="${incidente.fechaReporte == null ? 'Fecha no disponible' : #temporals.format(incidente.fechaReporte, 'dd/MM/yyyy')}">03/12/2026</span>
-                                        <span th:if="${incidente.horaReporte != null}" th:text="| · ${incidente.horaReporte}|"> · 10:30</span>
-                                    </span>
-                                    <span><i class="bi bi-flag" aria-hidden="true"></i> <span th:text="${incidente.prioridadEtiqueta}">Media</span></span>
-                                </p>
-                            </div>
-                        </div>
-                        <p class="tecnico-owned-location">
-                            <i class="bi bi-geo-alt" aria-hidden="true"></i>
-                            <span th:text="${#strings.isEmpty(incidente.ubicacionEtiqueta) ? 'Ubicación no disponible' : incidente.ubicacionEtiqueta}">San José, Central</span>
+                <div th:replace="~{fragments/perfil-topbar :: perfil}"></div>
+
+            </header>
+
+            <!-- CONTENIDO PRINCIPAL -->
+
+            <main class="page-content tecnico-incidents-page">
+
+                <section class="page-heading tecnico-incidents-heading">
+
+                    <div>
+
+                        <p class="tecnico-eyebrow">
+
+                            <i class="bi bi-clipboard2-check" aria-hidden="true"></i>
+
+                            Portal del técnico
+
                         </p>
-                        <p class="tecnico-owned-details" th:text="${#strings.isEmpty(incidente.detalles) ? 'Sin detalles adicionales.' : incidente.detalles}">Detalles del incidente</p>
-                    </article>
+
+                        <h2>Incidentes asignados</h2>
+
+                        <p class="tecnico-heading-description">
+                            Se muestran las asignaciones actuales y anteriores
+                            asociadas a tu usuario.
+                        </p>
+
+                    </div>
+
+                </section>
+
+                <!-- MENSAJE DE CONFIRMACION -->
+
+                <div th:if="${success != null}" class="alert alert-success" role="status">
+
+                    <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+
+                    <span th:text="${success}">
+                        Operación realizada correctamente.
+                    </span>
+
                 </div>
-            </section>
-        </main>
+
+                <!-- MENSAJE DE ERROR -->
+
+                <div th:if="${error != null}" class="alert alert-danger" role="alert">
+
+                    <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+
+                    <span th:text="${error}">
+                        No fue posible realizar la operación.
+                    </span>
+
+                </div>
+
+                <!-- INCIDENTES ASIGNADOS -->
+
+                <section class="tecnico-owned-incidents" aria-label="Incidentes asignados">
+
+                    <!-- SIN INCIDENTES ASIGNADOS -->
+
+                    <div th:if="${#lists.isEmpty(incidentes)}" class="tecnico-empty-state">
+
+                        <span class="tecnico-empty-icon">
+
+                            <i class="bi bi-clipboard2" aria-hidden="true"></i>
+
+                        </span>
+
+                        <h3>No tienes incidentes asignados</h3>
+
+                        <p>
+                            Cuando despacho te asigne un incidente,
+                            aparecerá aquí junto con tus asignaciones anteriores.
+                        </p>
+
+                    </div>
+
+                    <!-- LISTADO DE INCIDENTES -->
+
+                    <div th:unless="${#lists.isEmpty(incidentes)}" class="tecnico-owned-list">
+
+                        <article class="tecnico-owned-card" th:each="incidente : ${incidentes}">
+
+                            <!-- TIPO Y ESTADO DEL INCIDENTE -->
+
+                            <div class="tecnico-owned-card-top">
+
+                                <span class="tecnico-owned-type" th:text="${incidente.tipoEtiqueta}">
+                                    Asistencia vial
+                                </span>
+
+                                <span class="tecnico-owned-state" th:text="${incidente.estadoEtiqueta}">
+                                    Reportado
+                                </span>
+
+                            </div>
+
+                            <!-- INFORMACION GENERAL -->
+
+                            <div class="tecnico-owned-card-main">
+
+                                <div>
+
+                                    <h3 th:text="|Incidencia #${incidente.id}|">
+                                        Incidencia #1
+                                    </h3>
+
+                                    <p class="tecnico-owned-meta">
+
+                                        <!-- PLACA DEL VEHICULO -->
+
+                                        <span>
+
+                                            <i class="bi bi-car-front" aria-hidden="true"></i>
+
+                                            <span th:text="${incidente.placaVehiculo}">
+                                                ABC123
+                                            </span>
+
+                                        </span>
+
+                                        <!-- FECHA Y HORA DEL REPORTE -->
+
+                                        <span>
+
+                                            <i class="bi bi-calendar3" aria-hidden="true"></i>
+
+                                            <span th:text="${incidente.fechaReporte == null
+                                                ? 'Fecha no disponible'
+                                                : #temporals.format(incidente.fechaReporte, 'dd/MM/yyyy')}">
+                                                03/12/2026
+                                            </span>
+
+                                            <span th:if="${incidente.horaReporte != null}"
+                                                th:text="| · ${incidente.horaReporte}|">
+                                                · 10:30
+                                            </span>
+
+                                        </span>
+
+                                        <!-- PRIORIDAD -->
+
+                                        <span>
+
+                                            <i class="bi bi-flag" aria-hidden="true"></i>
+
+                                            <span th:text="${incidente.prioridadEtiqueta}">
+                                                Media
+                                            </span>
+
+                                        </span>
+
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+                            <!-- UBICACION DEL INCIDENTE -->
+
+                            <p class="tecnico-owned-location">
+
+                                <i class="bi bi-geo-alt" aria-hidden="true"></i>
+
+                                <span th:text="${#strings.isEmpty(incidente.ubicacionEtiqueta)
+                                    ? 'Ubicación no disponible'
+                                    : incidente.ubicacionEtiqueta}">
+                                    San José, Central
+                                </span>
+
+                            </p>
+
+                            <!-- DETALLES DEL INCIDENTE -->
+
+                            <p class="tecnico-owned-details" th:text="${#strings.isEmpty(incidente.detalles)
+                                   ? 'Sin detalles adicionales.'
+                                   : incidente.detalles}">
+                                Detalles del incidente
+                            </p>
+
+                            <!-- INICIAR DESPLAZAMIENTO -->
+
+                            <div class="tecnico-owned-actions mt-3 pt-3 border-top" th:if="${incidente.estadoEtiqueta != null
+                                     and #strings.equalsIgnoreCase(
+                                         #strings.trim(incidente.estadoEtiqueta),
+                                         'ASIGNADO')}">
+
+                                <h4 class="h6">
+
+                                    <i class="bi bi-speedometer2" aria-hidden="true"></i>
+
+                                    Registro de salida de la unidad
+
+                                </h4>
+
+                                <p class="text-muted small">
+                                    Registra el kilometraje actual de la unidad
+                                    antes de iniciar el desplazamiento hacia
+                                    la ubicación del incidente.
+                                </p>
+
+                                <form th:action="@{/tecnico/incidentes/{id}/iniciar-desplazamiento(id=${incidente.id})}"
+                                    method="post">
+
+                                    <!-- KILOMETRAJE INICIAL -->
+
+                                    <div class="mb-3">
+
+                                        <label class="form-label" th:for="|kilometrajeInicial-${incidente.id}|">
+
+                                            Kilometraje inicial (km)
+
+                                        </label>
+
+                                        <input type="number" class="form-control"
+                                            th:id="|kilometrajeInicial-${incidente.id}|" name="kilometrajeInicial"
+                                            min="0" step="any" placeholder="Ejemplo: 12500" required>
+
+                                    </div>
+
+                                    <!-- BOTON INICIAR DESPLAZAMIENTO -->
+
+                                    <button type="submit" class="btn btn-primary">
+
+                                        <i class="bi bi-truck" aria-hidden="true"></i>
+
+                                        Iniciar desplazamiento
+
+                                    </button>
+
+                                </form>
+
+                            </div>
+
+                            <!-- DESPLAZAMIENTO EN PROCESO -->
+
+                            <div class="tecnico-owned-actions mt-3 pt-3 border-top" th:if="${incidente.estadoEtiqueta != null
+                                     and #strings.equalsIgnoreCase(
+                                         #strings.trim(incidente.estadoEtiqueta),
+                                         'UNIDAD EN CAMINO')}">
+
+                                <div class="alert alert-info mb-0" role="status">
+
+                                    <i class="bi bi-truck" aria-hidden="true"></i>
+
+                                    <strong>
+                                        Desplazamiento en proceso
+                                    </strong>
+
+                                    <p class="mb-0 mt-1">
+                                        La unidad se encuentra en camino
+                                        hacia la ubicación del incidente.
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+                        </article>
+
+                    </div>
+
+                </section>
+
+            </main>
+
+        </div>
+
     </div>
-</div>
-<script th:src="@{/js/sidebar.js}"></script>
+
+    <!-- JAVASCRIPT GLOBAL DEL MENU LATERAL -->
+
+    <script th:src="@{/js/sidebar.js}"></script>
+
 </body>
+
 </html>

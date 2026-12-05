@@ -80,6 +80,32 @@ public class IncidenteService {
         }
 
         /*
+         * INICIAR DESPLAZAMIENTO DEL TECNICO VIAL
+         * EL RESPONSABLE DEBE PROVENIR DE LA SESION AUTENTICADA.
+         */
+
+        @Transactional
+        public void iniciarDesplazamiento(
+                        Long idIncidente,
+                        Long idResponsable,
+                        BigDecimal kilometrajeInicial) {
+
+                validarIdentificador(idIncidente, "incidente");
+                validarIdentificador(idResponsable, "responsable");
+
+                if (kilometrajeInicial == null
+                                || kilometrajeInicial.signum() < 0) {
+                        throw new IllegalArgumentException(
+                                        "El kilometraje inicial no es válido.");
+                }
+
+                repository.iniciarDesplazamiento(
+                                idIncidente,
+                                idResponsable,
+                                kilometrajeInicial);
+        }
+
+        /*
          * LISTAR INCIDENTES PAGINADOS
          */
 

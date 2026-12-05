@@ -6,6 +6,7 @@
 <!-- DESCRIPCION: PAGINA DE PAGO DE UNA FACTURA. LA      -->
 <!-- FACTURA EN SI SE CONSULTA EN PDF.                   -->
 <!-- ================================================== -->
+
 <head th:replace="~{fragments/head :: head('Pagar factura', true)}"></head>
 
 <body class="cliente-inicio cliente-proforma cliente-pago">
@@ -16,16 +17,24 @@
         <div class="main-content">
             <header class="topbar">
                 <div class="topbar-left">
-                    <button class="menu-button" id="menuButton" type="button" aria-label="Abrir menú"><i class="bi bi-list"></i></button>
+                    <button class="menu-button" id="menuButton" type="button" aria-label="Abrir menú"><i
+                            class="bi bi-list"></i></button>
                 </div>
                 <div class="topbar-right">
-                    <a class="topbar-action" th:href="@{/cliente/inicio#mis-proformas}" title="Mis notificaciones" aria-label="Mis notificaciones"><i class="bi bi-bell"></i></a>
+                    <a class="topbar-action" th:href="@{/cliente/inicio#mis-proformas}" title="Mis notificaciones"
+                        aria-label="Mis notificaciones"><i class="bi bi-bell"></i></a>
                     <div class="user-profile">
-                        <div class="user-avatar"><span th:unless="${#strings.isEmpty(session.inicialesUsuario)}" th:text="${session.inicialesUsuario}">U</span><i th:if="${#strings.isEmpty(session.inicialesUsuario)}" class="bi bi-person-fill" aria-hidden="true"></i></div>
-                        <div class="user-info"><strong th:text="${nombreVisible}">Cliente</strong><span th:text="${cliente.username}">Usuario</span></div>
+                        <div class="user-avatar"><span th:unless="${#strings.isEmpty(session.inicialesUsuario)}"
+                                th:text="${session.inicialesUsuario}">U</span><i
+                                th:if="${#strings.isEmpty(session.inicialesUsuario)}" class="bi bi-person-fill"
+                                aria-hidden="true"></i></div>
+                        <div class="user-info"><strong th:text="${nombreVisible}">Cliente</strong><span
+                                th:text="${cliente.username}">Usuario</span></div>
                     </div>
                     <div class="user-divider"></div>
-                    <form th:action="@{/logout}" method="post"><button class="topbar-action" type="submit" title="Cerrar sesión" aria-label="Cerrar sesión"><i class="bi bi-box-arrow-right"></i></button></form>
+                    <form th:action="@{/logout}" method="post"><button class="topbar-action" type="submit"
+                            title="Cerrar sesión" aria-label="Cerrar sesión"><i
+                                class="bi bi-box-arrow-right"></i></button></form>
                 </div>
             </header>
 
@@ -41,15 +50,41 @@
                     <!-- RESUMEN DE LO QUE SE PAGA -->
                     <section class="rv-pago-tarjeta rv-pago-resumen" aria-label="Resumen de la factura">
                         <dl class="rv-pago-datos">
-                            <div><dt>Factura</dt><dd th:text="${'#' + factura.idFactura}">#0</dd></div>
-                            <div><dt>Fecha</dt><dd th:text="${factura.fechaFactura != null ? #temporals.format(factura.fechaFactura, 'dd/MM/yyyy') : 'Sin fecha'}">01/01/2026</dd></div>
-                            <div th:if="${incidente != null and !#strings.isEmpty(incidente.placaVehiculo)}"><dt>Placa</dt><dd th:text="${incidente.placaVehiculo}">ABC123</dd></div>
-                            <div th:if="${factura.idIncidente != null}"><dt>Incidente</dt><dd th:text="${'#' + factura.idIncidente}">#0</dd></div>
+                            <div>
+                                <dt>Factura</dt>
+                                <dd th:text="${'#' + factura.idFactura}">#0</dd>
+                            </div>
+                            <div>
+                                <dt>Fecha</dt>
+                                <dd
+                                    th:text="${factura.fechaFactura != null ? #temporals.format(factura.fechaFactura, 'dd/MM/yyyy') : 'Sin fecha'}">
+                                    01/01/2026</dd>
+                            </div>
+                            <div th:if="${incidente != null and !#strings.isEmpty(incidente.placaVehiculo)}">
+                                <dt>Placa</dt>
+                                <dd th:text="${incidente.placaVehiculo}">ABC123</dd>
+                            </div>
+                            <div th:if="${factura.idIncidente != null}">
+                                <dt>Incidente</dt>
+                                <dd th:text="${'#' + factura.idIncidente}">#0</dd>
+                            </div>
                         </dl>
                         <dl class="rv-pago-importes">
-                            <div><dt>Total</dt><dd th:text="${'₡ ' + #numbers.formatDecimal(totalFactura, 1, 'POINT', 2, 'COMMA')}">₡ 0,00</dd></div>
-                            <div th:if="${totalPagado.signum() > 0}"><dt>Pagado</dt><dd th:text="${'₡ ' + #numbers.formatDecimal(totalPagado, 1, 'POINT', 2, 'COMMA')}">₡ 0,00</dd></div>
-                            <div class="rv-pago-monto"><dt>Monto a pagar</dt><dd th:text="${'₡ ' + #numbers.formatDecimal(saldoPendiente, 1, 'POINT', 2, 'COMMA')}">₡ 0,00</dd></div>
+                            <div>
+                                <dt>Total</dt>
+                                <dd th:text="${'₡ ' + #numbers.formatDecimal(totalFactura, 1, 'POINT', 2, 'COMMA')}">₡
+                                    0,00</dd>
+                            </div>
+                            <div th:if="${totalPagado.signum() > 0}">
+                                <dt>Pagado</dt>
+                                <dd th:text="${'₡ ' + #numbers.formatDecimal(totalPagado, 1, 'POINT', 2, 'COMMA')}">₡
+                                    0,00</dd>
+                            </div>
+                            <div class="rv-pago-monto">
+                                <dt>Monto a pagar</dt>
+                                <dd th:text="${'₡ ' + #numbers.formatDecimal(saldoPendiente, 1, 'POINT', 2, 'COMMA')}">₡
+                                    0,00</dd>
+                            </div>
                         </dl>
                         <a class="rv-pago-enlace" th:href="@{${urlFacturaPdf}}" target="_blank" rel="noopener"
                             th:attr="data-visor-factura=${factura.idFactura}">
@@ -60,12 +95,20 @@
                     <!-- FACTURA SIN SALDO: NO HAY NADA QUE PAGAR -->
                     <section class="rv-pago-tarjeta rv-pago-aviso" th:unless="${puedePagar}">
                         <i class="bi bi-check-circle" aria-hidden="true"></i>
-                        <p th:text="${factura.idEstado == 84 ? 'Esta factura está anulada y no requiere pago.' : 'Esta factura no tiene saldo pendiente.'}"></p>
+                        <p
+                            th:text="${factura.idEstado == 84 ? 'Esta factura está anulada y no requiere pago.' : 'Esta factura no tiene saldo pendiente.'}">
+                        </p>
                     </section>
 
                     <!-- METODO DE PAGO -->
-                    <form class="rv-pago-tarjeta rv-pago-formulario" th:if="${puedePagar}" onsubmit="return false" autocomplete="on">
+                    <form class="rv-pago-tarjeta rv-pago-formulario" th:if="${puedePagar}"
+                        th:action="@{/cliente/facturas/{id}/pagar(id=${factura.idFactura})}" method="post"
+                        autocomplete="off">
                         <h2>Método de pago</h2>
+                        <p class="rv-pago-nota" role="status">Simulación académica: no se realizará ningún cobro real.
+                            Utiliza únicamente datos ficticios.</p>
+                        <p class="rv-pago-nota" role="alert" th:if="${mensajeError != null}" th:text="${mensajeError}">
+                        </p>
 
                         <p class="rv-pago-vacio" th:if="${#lists.isEmpty(metodosPago)}">
                             No se pudieron cargar los métodos de pago. Intenta de nuevo más tarde.
@@ -73,8 +116,8 @@
 
                         <div class="rv-pago-metodos" th:unless="${#lists.isEmpty(metodosPago)}">
                             <label class="rv-pago-metodo" th:each="m, it : ${metodosPago}">
-                                <input type="radio" name="idMetodoPago" th:value="${m.idMetodoPago}" th:checked="${it.first}"
-                                    th:attr="data-tarjeta=${m.tarjeta ? 'si' : null}">
+                                <input type="radio" name="idMetodoPago" th:value="${m.idMetodoPago}"
+                                    th:checked="${it.first}" th:attr="data-tarjeta=${m.tarjeta ? 'si' : null}">
                                 <i class="bi" th:classappend="${m.efectivo ? 'bi-cash-coin'
                                     : (m.tarjeta ? 'bi-credit-card'
                                     : (m.sinpeMovil ? 'bi-phone'
@@ -86,107 +129,136 @@
                         <!-- DATOS DE LA TARJETA: SE MUESTRAN SOLO SI SE ELIGE TARJETA.
                              LOS CAMPOS NO TIENEN NAME: NUNCA SE ENVIAN NI SE GUARDAN EN EL SERVIDOR. -->
                         <fieldset class="rv-pago-datos-tarjeta">
-                            <legend>Datos de la tarjeta</legend>
+                            <legend>Datos ficticios de la tarjeta (vista previa)</legend>
 
                             <div class="rv-tarjeta-zona">
-                            <!-- TARJETA DIBUJADA: SE ACTUALIZA MIENTRAS SE ESCRIBE Y CAMBIA SEGUN LA MARCA -->
-                            <div class="rv-tarjeta" id="tarjetaVista" data-marca="" data-diseno="" aria-hidden="true">
-                                <div class="rv-tarjeta-inclina">
-                                <div class="rv-tarjeta-giro">
-                                    <div class="rv-tarjeta-cara rv-tarjeta-frente">
-                                        <span class="rv-tarjeta-brillo"></span>
-                                        <div class="rv-tarjeta-medio">
-                                            <svg class="rv-tarjeta-chip" viewBox="0 0 50 40">
-                                                <defs>
-                                                    <linearGradient class="chip-placa" id="chipPlaca" x1="0" y1="0" x2="1" y2="1">
-                                                        <stop offset="0" stop-color="#fbfbfb"/><stop offset=".35" stop-color="#cfd2d6"/>
-                                                        <stop offset=".6" stop-color="#eef0f2"/><stop offset="1" stop-color="#a3a8ae"/>
-                                                    </linearGradient>
-                                                    <linearGradient class="chip-ranura" id="chipRanura" x1="0" y1="0" x2="0" y2="1">
-                                                        <stop offset="0" stop-color="#8a8e93"/><stop offset="1" stop-color="#5e6267"/>
-                                                    </linearGradient>
-                                                    <linearGradient id="chipBrillo" x1="0" y1="0" x2="0" y2="1">
-                                                        <stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/>
-                                                    </linearGradient>
-                                                    <clipPath id="chipForma"><rect x=".5" y=".5" width="49" height="39" rx="6.5"/></clipPath>
-                                                </defs>
-                                                <g clip-path="url(#chipForma)">
-                                                    <!-- FONDO: SE VE COMO LAS RANURAS ENTRE LAS PLACAS -->
-                                                    <rect width="50" height="40" fill="url(#chipRanura)"/>
-                                                    <!-- PLACAS DE CONTACTO: TRES A CADA LADO Y LA CENTRAL -->
-                                                    <g fill="url(#chipPlaca)">
-                                                        <path d="M0 0H16.2V12.4H0Z"/>
-                                                        <path d="M0 13.6H14.2C15.4 13.6 16.2 14.4 16.2 15.6V24.4C16.2 25.6 15.4 26.4 14.2 26.4H0Z"/>
-                                                        <path d="M0 27.6H16.2V40H0Z"/>
-                                                        <path d="M33.8 0H50V12.4H33.8Z"/>
-                                                        <path d="M35.8 13.6H50V26.4H35.8C34.6 26.4 33.8 25.6 33.8 24.4V15.6C33.8 14.4 34.6 13.6 35.8 13.6Z"/>
-                                                        <path d="M33.8 27.6H50V40H33.8Z"/>
-                                                        <path d="M17.4 0H32.6V9.2C29.8 10.4 27.6 11 25 11S20.2 10.4 17.4 9.2Z"/>
-                                                        <rect x="19.2" y="12.4" width="11.6" height="15.2" rx="3.4"/>
-                                                        <path d="M17.4 40H32.6V30.8C29.8 29.6 27.6 29 25 29S20.2 29.6 17.4 30.8Z"/>
-                                                    </g>
-                                                    <!-- PUENTES FINOS ENTRE LA PLACA CENTRAL Y LAS LATERALES -->
-                                                    <g fill="url(#chipPlaca)">
-                                                        <rect x="16" y="19.3" width="3.4" height="1.4"/>
-                                                        <rect x="30.6" y="19.3" width="3.4" height="1.4"/>
-                                                    </g>
-                                                    <!-- BRILLO SUPERIOR Y BORDE BISELADO -->
-                                                    <rect width="50" height="40" fill="url(#chipBrillo)"/>
-                                                </g>
-                                                <rect x=".5" y=".5" width="49" height="39" rx="6.5" fill="none" stroke="#6c7076" stroke-width=".8"/>
-                                                <rect x="1.3" y="1.3" width="47.4" height="37.4" rx="5.8" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width=".6"/>
-                                            </svg>
-                                            <svg class="rv-tarjeta-sin-contacto" viewBox="0 0 24 30">
-                                                <path d="M4 9a9 9 0 0 1 0 12M9 5a15 15 0 0 1 0 20M14 1a21 21 0 0 1 0 28"
-                                                    fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
-                                            </svg>
-                                            <span class="rv-tarjeta-cvv-frente" data-ver="cvv">••••</span>
-                                        </div>
-                                        <div class="rv-tarjeta-numero" data-ver="numero">•••• •••• •••• ••••</div>
-                                        <span class="rv-tarjeta-ultimos" data-ver="ultimos">••••</span>
-                                        <div class="rv-tarjeta-pie">
-                                            <div class="rv-tarjeta-titular"><span data-ver="nombre">NOMBRE DEL TITULAR</span></div>
-                                            <div class="rv-tarjeta-vence"><small>Válida<br>hasta</small><i>▶</i><span data-ver="vence">MM/AA</span></div>
-                                            <span class="rv-tarjeta-marca">
-                                                <b class="rv-marca-visa">VISA</b>
-                                                <b class="rv-marca-mastercard"><i></i><i></i><small>mastercard</small></b>
-                                                <b class="rv-marca-amex">AMERICAN<br>EXPRESS</b>
-                                            </span>
-                                        </div>
-                                    </div>
-                                    <div class="rv-tarjeta-cara rv-tarjeta-dorso">
-                                        <span class="rv-tarjeta-brillo"></span>
-                                        <p class="rv-tarjeta-aviso-dorso">En caso de robo o extravío, comuníquese de inmediato con el emisor de su tarjeta.</p>
-                                        <span class="rv-tarjeta-banda"></span>
-                                        <div class="rv-tarjeta-dorso-medio">
-                                            <div class="rv-tarjeta-codigo">
-                                                <small>Código de<br>seguridad</small>
-                                                <span class="rv-tarjeta-cvv-caja" data-ver="cvv">•••</span>
+                                <!-- TARJETA DIBUJADA: SE ACTUALIZA MIENTRAS SE ESCRIBE Y CAMBIA SEGUN LA MARCA -->
+                                <div class="rv-tarjeta" id="tarjetaVista" data-marca="" data-diseno=""
+                                    aria-hidden="true">
+                                    <div class="rv-tarjeta-inclina">
+                                        <div class="rv-tarjeta-giro">
+                                            <div class="rv-tarjeta-cara rv-tarjeta-frente">
+                                                <span class="rv-tarjeta-brillo"></span>
+                                                <div class="rv-tarjeta-medio">
+                                                    <svg class="rv-tarjeta-chip" viewBox="0 0 50 40">
+                                                        <defs>
+                                                            <linearGradient class="chip-placa" id="chipPlaca" x1="0"
+                                                                y1="0" x2="1" y2="1">
+                                                                <stop offset="0" stop-color="#fbfbfb" />
+                                                                <stop offset=".35" stop-color="#cfd2d6" />
+                                                                <stop offset=".6" stop-color="#eef0f2" />
+                                                                <stop offset="1" stop-color="#a3a8ae" />
+                                                            </linearGradient>
+                                                            <linearGradient class="chip-ranura" id="chipRanura" x1="0"
+                                                                y1="0" x2="0" y2="1">
+                                                                <stop offset="0" stop-color="#8a8e93" />
+                                                                <stop offset="1" stop-color="#5e6267" />
+                                                            </linearGradient>
+                                                            <linearGradient id="chipBrillo" x1="0" y1="0" x2="0" y2="1">
+                                                                <stop offset="0" stop-color="#fff" stop-opacity=".7" />
+                                                                <stop offset=".45" stop-color="#fff" stop-opacity="0" />
+                                                            </linearGradient>
+                                                            <clipPath id="chipForma">
+                                                                <rect x=".5" y=".5" width="49" height="39" rx="6.5" />
+                                                            </clipPath>
+                                                        </defs>
+                                                        <g clip-path="url(#chipForma)">
+                                                            <!-- FONDO: SE VE COMO LAS RANURAS ENTRE LAS PLACAS -->
+                                                            <rect width="50" height="40" fill="url(#chipRanura)" />
+                                                            <!-- PLACAS DE CONTACTO: TRES A CADA LADO Y LA CENTRAL -->
+                                                            <g fill="url(#chipPlaca)">
+                                                                <path d="M0 0H16.2V12.4H0Z" />
+                                                                <path
+                                                                    d="M0 13.6H14.2C15.4 13.6 16.2 14.4 16.2 15.6V24.4C16.2 25.6 15.4 26.4 14.2 26.4H0Z" />
+                                                                <path d="M0 27.6H16.2V40H0Z" />
+                                                                <path d="M33.8 0H50V12.4H33.8Z" />
+                                                                <path
+                                                                    d="M35.8 13.6H50V26.4H35.8C34.6 26.4 33.8 25.6 33.8 24.4V15.6C33.8 14.4 34.6 13.6 35.8 13.6Z" />
+                                                                <path d="M33.8 27.6H50V40H33.8Z" />
+                                                                <path
+                                                                    d="M17.4 0H32.6V9.2C29.8 10.4 27.6 11 25 11S20.2 10.4 17.4 9.2Z" />
+                                                                <rect x="19.2" y="12.4" width="11.6" height="15.2"
+                                                                    rx="3.4" />
+                                                                <path
+                                                                    d="M17.4 40H32.6V30.8C29.8 29.6 27.6 29 25 29S20.2 29.6 17.4 30.8Z" />
+                                                            </g>
+                                                            <!-- PUENTES FINOS ENTRE LA PLACA CENTRAL Y LAS LATERALES -->
+                                                            <g fill="url(#chipPlaca)">
+                                                                <rect x="16" y="19.3" width="3.4" height="1.4" />
+                                                                <rect x="30.6" y="19.3" width="3.4" height="1.4" />
+                                                            </g>
+                                                            <!-- BRILLO SUPERIOR Y BORDE BISELADO -->
+                                                            <rect width="50" height="40" fill="url(#chipBrillo)" />
+                                                        </g>
+                                                        <rect x=".5" y=".5" width="49" height="39" rx="6.5" fill="none"
+                                                            stroke="#6c7076" stroke-width=".8" />
+                                                        <rect x="1.3" y="1.3" width="47.4" height="37.4" rx="5.8"
+                                                            fill="none" stroke="#fff" stroke-opacity=".45"
+                                                            stroke-width=".6" />
+                                                    </svg>
+                                                    <svg class="rv-tarjeta-sin-contacto" viewBox="0 0 24 30">
+                                                        <path
+                                                            d="M4 9a9 9 0 0 1 0 12M9 5a15 15 0 0 1 0 20M14 1a21 21 0 0 1 0 28"
+                                                            fill="none" stroke="currentColor" stroke-width="2.4"
+                                                            stroke-linecap="round" />
+                                                    </svg>
+                                                    <span class="rv-tarjeta-cvv-frente" data-ver="cvv">••••</span>
+                                                </div>
+                                                <div class="rv-tarjeta-numero" data-ver="numero">•••• •••• •••• ••••
+                                                </div>
+                                                <span class="rv-tarjeta-ultimos" data-ver="ultimos">••••</span>
+                                                <div class="rv-tarjeta-pie">
+                                                    <div class="rv-tarjeta-titular"><span data-ver="nombre">NOMBRE DEL
+                                                            TITULAR</span></div>
+                                                    <div class="rv-tarjeta-vence">
+                                                        <small>Válida<br>hasta</small><i>▶</i><span
+                                                            data-ver="vence">MM/AA</span></div>
+                                                    <span class="rv-tarjeta-marca">
+                                                        <b class="rv-marca-visa">VISA</b>
+                                                        <b
+                                                            class="rv-marca-mastercard"><i></i><i></i><small>mastercard</small></b>
+                                                        <b class="rv-marca-amex">AMERICAN<br>EXPRESS</b>
+                                                    </span>
+                                                </div>
                                             </div>
-                                            <p class="rv-tarjeta-legal">Tarjeta dibujada solo como vista previa del pago.
-                                                Los datos que escribe no se envían ni se guardan en Rescate Vial CR.</p>
+                                            <div class="rv-tarjeta-cara rv-tarjeta-dorso">
+                                                <span class="rv-tarjeta-brillo"></span>
+                                                <p class="rv-tarjeta-aviso-dorso">En caso de robo o extravío,
+                                                    comuníquese de inmediato con el emisor de su tarjeta.</p>
+                                                <span class="rv-tarjeta-banda"></span>
+                                                <div class="rv-tarjeta-dorso-medio">
+                                                    <div class="rv-tarjeta-codigo">
+                                                        <small>Código de<br>seguridad</small>
+                                                        <span class="rv-tarjeta-cvv-caja" data-ver="cvv">•••</span>
+                                                    </div>
+                                                    <p class="rv-tarjeta-legal">Tarjeta dibujada solo como vista previa
+                                                        del pago.
+                                                        Los datos que escribe no se envían ni se guardan en Rescate Vial
+                                                        CR.</p>
+                                                </div>
+                                                <!-- DISEÑO CON EL NUMERO ATRAS: NUMERO, CVV Y VENCIMIENTO EN EL DORSO -->
+                                                <div class="rv-tarjeta-dorso-datos">
+                                                    <span class="rv-tarjeta-numero-dorso" data-ver="numero">•••• ••••••
+                                                        •••••</span>
+                                                    <span class="rv-tarjeta-cvv-dorso" data-ver="cvv">••••</span>
+                                                    <small>Válida hasta</small>
+                                                    <span class="rv-tarjeta-vence-dorso" data-ver="vence">MM/AA</span>
+                                                </div>
+                                                <span class="rv-tarjeta-holograma"></span>
+                                                <small class="rv-tarjeta-serie">RV VISTA PREVIA · 0000-0000 A1</small>
+                                                <span class="rv-tarjeta-marca rv-tarjeta-marca-dorso">
+                                                    <b class="rv-marca-visa">VISA</b>
+                                                    <b class="rv-marca-mastercard"><i></i><i></i></b>
+                                                    <b class="rv-marca-amex">AMERICAN<br>EXPRESS</b>
+                                                </span>
+                                            </div>
                                         </div>
-                                        <!-- DISEÑO CON EL NUMERO ATRAS: NUMERO, CVV Y VENCIMIENTO EN EL DORSO -->
-                                        <div class="rv-tarjeta-dorso-datos">
-                                            <span class="rv-tarjeta-numero-dorso" data-ver="numero">•••• •••••• •••••</span>
-                                            <span class="rv-tarjeta-cvv-dorso" data-ver="cvv">••••</span>
-                                            <small>Válida hasta</small>
-                                            <span class="rv-tarjeta-vence-dorso" data-ver="vence">MM/AA</span>
-                                        </div>
-                                        <span class="rv-tarjeta-holograma"></span>
-                                        <small class="rv-tarjeta-serie">RV VISTA PREVIA · 0000-0000 A1</small>
-                                        <span class="rv-tarjeta-marca rv-tarjeta-marca-dorso">
-                                            <b class="rv-marca-visa">VISA</b>
-                                            <b class="rv-marca-mastercard"><i></i><i></i></b>
-                                            <b class="rv-marca-amex">AMERICAN<br>EXPRESS</b>
-                                        </span>
                                     </div>
                                 </div>
-                            </div>
-                            </div>
 
-                            <!-- SELECTOR DISCRETO DE MARCA Y DISEÑO: LO ARMA pago-tarjeta.js -->
-                            <div class="rv-tarjeta-selector" id="tarjetaSelector" role="group" aria-label="Elegir marca y diseño de la tarjeta"></div>
+                                <!-- SELECTOR DISCRETO DE MARCA Y DISEÑO: LO ARMA pago-tarjeta.js -->
+                                <div class="rv-tarjeta-selector" id="tarjetaSelector" role="group"
+                                    aria-label="Elegir marca y diseño de la tarjeta"></div>
                             </div>
 
                             <div class="rv-tarjeta-controles">
@@ -194,37 +266,55 @@
                             </div>
                             <label class="rv-pago-campo rv-pago-campo-completo">
                                 <span>Número de tarjeta</span>
-                                <input type="text" inputmode="numeric" autocomplete="cc-number" maxlength="23"
+                                <input type="text" inputmode="numeric" autocomplete="off" maxlength="23"
                                     placeholder="0000 0000 0000 0000" data-campo="numero">
                             </label>
                             <label class="rv-pago-campo rv-pago-campo-completo">
                                 <span>Nombre en la tarjeta</span>
-                                <input type="text" autocomplete="cc-name" placeholder="Como aparece en la tarjeta" data-campo="nombre">
+                                <input type="text" autocomplete="off" placeholder="TITULAR DE PRUEBA"
+                                    data-campo="nombre">
                             </label>
                             <label class="rv-pago-campo">
                                 <span>Vencimiento</span>
-                                <input type="text" inputmode="numeric" autocomplete="cc-exp" maxlength="5"
+                                <input type="text" inputmode="numeric" autocomplete="off" maxlength="5"
                                     placeholder="MM/AA" data-campo="vence">
                             </label>
                             <label class="rv-pago-campo">
                                 <span>CVV</span>
                                 <span class="rv-pago-cvv">
-                                    <input type="password" inputmode="numeric" autocomplete="cc-csc" maxlength="3"
+                                    <input type="password" inputmode="numeric" autocomplete="off" maxlength="3"
                                         placeholder="•••" data-campo="cvv">
-                                    <button type="button" class="rv-pago-ojo" id="cvvOjo"
-                                        aria-label="Mostrar CVV" title="Mostrar CVV" aria-pressed="false">
+                                    <button type="button" class="rv-pago-ojo" id="cvvOjo" aria-label="Mostrar CVV"
+                                        title="Mostrar CVV" aria-pressed="false">
                                         <i class="bi bi-eye" aria-hidden="true"></i>
                                     </button>
                                 </span>
                             </label>
                         </fieldset>
 
-                        <button type="submit" class="rv-pago-confirmar" disabled
-                            title="El registro de pagos en línea estará disponible pronto">
+                        <!-- CORREO OPCIONAL REGISTRADO DEL CLIENTE -->
+                        <label class="rv-pago-campo rv-pago-campo-completo" th:if="${envioFacturaDisponible}">
+                            <span>Enviar factura PDF al correo</span>
+                            <select name="correoFactura">
+                                <option value="" th:selected="${#strings.isEmpty(correoFactura)}">Continuar sin envío
+                                    por correo</option>
+                                <option th:each="correo : ${correosActivos}" th:value="${correo}" th:text="${correo}"
+                                    th:selected="${correo == correoFactura}"></option>
+                            </select>
+                        </label>
+                        <p class="rv-pago-nota" th:unless="${envioFacturaDisponible}">Puedes descargar la factura PDF
+                            después del pago.</p>
+
+                        <button type="submit" class="rv-pago-confirmar"
+                            th:disabled="${!procesamientoDisponible or #lists.isEmpty(metodosPago)}">
                             <i class="bi bi-lock-fill" aria-hidden="true"></i>
-                            <span th:text="${'Pagar ₡ ' + #numbers.formatDecimal(saldoPendiente, 1, 'POINT', 2, 'COMMA')}">Pagar</span>
+                            <span
+                                th:text="${'Pagar ₡ ' + #numbers.formatDecimal(saldoPendiente, 1, 'POINT', 2, 'COMMA')}">Pagar</span>
                         </button>
-                        <p class="rv-pago-nota">El pago en línea estará disponible pronto.</p>
+                        <p class="rv-pago-nota" th:if="${procesamientoDisponible}">Se registrará el saldo completo como
+                            pago simulado. El envío de correo, si lo seleccionas, será real.</p>
+                        <p class="rv-pago-nota" th:unless="${procesamientoDisponible}">El procesamiento de pagos no está
+                            disponible.</p>
                     </form>
                 </div>
             </main>
@@ -232,6 +322,7 @@
     </div>
     <script th:src="@{/js/sidebar.js}"></script>
     <script th:src="@{/js/visor-factura.js}"></script>
-    <script th:src="@{/js/pago-tarjeta.js(v='20261203-34')}"></script>
+    <script th:src="@{/js/pago-tarjeta.js(v='20261205-01')}"></script>
 </body>
+
 </html>

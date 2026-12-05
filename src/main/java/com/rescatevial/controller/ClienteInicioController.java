@@ -63,6 +63,8 @@ import com.rescatevial.service.FacturaPdfService.DatosProformaPdf;
 import com.rescatevial.service.FacturaPdfService.LineaFacturaPdf;
 import com.rescatevial.service.IncidenteService;
 import com.rescatevial.service.PagoService;
+import com.rescatevial.service.TransaccionPagoService;
+import com.rescatevial.service.EnvioFacturaService;
 import com.rescatevial.service.PortalClienteService;
 import com.rescatevial.service.ProformaService;
 import com.rescatevial.service.UsuarioService;
@@ -120,6 +122,29 @@ public class ClienteInicioController {
         void setPagos(PagoService pagos) {
 
                 this.pagos = pagos;
+        }
+        /*
+         * SERVICIOS DE TRANSACCIONES DE PAGO
+         * Y ENVIO DE FACTURAS ELECTRONICAS
+         * EN FORMATO PDF.
+         */
+
+        private TransaccionPagoService transaccionesPago;
+
+        private EnvioFacturaService enviosFactura;
+
+        @Autowired(required = false)
+        void setTransaccionesPago(
+                        TransaccionPagoService transaccionesPago) {
+
+                this.transaccionesPago = transaccionesPago;
+        }
+
+        @Autowired(required = false)
+        void setEnviosFactura(
+                        EnvioFacturaService enviosFactura) {
+
+                this.enviosFactura = enviosFactura;
         }
 
         // ==================================================
@@ -2817,6 +2842,119 @@ public class ClienteInicioController {
          * NO SE GENERA UNA NUEVA FACTURA.
          * NO SE REGISTRA UN PAGO EN ESTA CONSULTA.
          */
+        /*
+         * CONSULTAR CORREOS ACTIVOS DEL CLIENTE
+         *
+         * SOLAMENTE SE PERMITE UTILIZAR
+         * CORREOS REGISTRADOS EN ORACLE
+         * QUE PERTENEZCAN AL CLIENTE.
+         */
+
+        private List<String> obtenerCorreosActivos(
+                        Long idUsuario) {
+
+                validarIdentificador(idUsuario, "usuario");
+
+                return datos.correos(idUsuario)
+                                .stream()
+                                .filter(correo -> correo != null)
+                                .filter(correo -> Long.valueOf(1L)
+                                                .equals(correo.getIdEstado()))
+                                .map(DatoContacto::getValor)
+                                .filter(correo -> correo != null
+                                                && !correo.isBlank())
+                                .map(String::trim)
+                                .distinct()
+                                .sorted()
+                                .toList();
+        }
+
+        /*
+         * PROCESAR PAGO COMPLETO SIMULADO.
+         * EL CLIENTE Y EL MONTO SE VALIDAN EN EL SERVIDOR.
+         * EL ENVIO SE REALIZA DESPUES DE CONFIRMAR EL PAGO.
+         */
+        @PostMapping("/facturas/{id}/pagar")
+        public String procesarPagoFactura(
+                        @PathVariable Long id,
+                        @RequestParam Long idMetodoPago,
+                        @RequestParam(defaultValue = "") String correoFactura,
+                        Authentication auth,
+                        RedirectAttributes redirect) {
+
+                Usuario cliente = portal.actual(auth);
+                validarServiciosFinancieros();
+                FacturacionIncidente factura = buscarFacturaCliente(id, cliente.getId());
+
+                if (factura.isPagada()) {
+                        redirect.addFlashAttribute("mensajeExito", "La factura ya está pagada.");
+                        return "redirect:/cliente/facturas/pagadas";
+                }
+
+                if (!factura.isPendiente() || !factura.isPuedePagar()) {
+                        throw new IllegalStateException("La factura no está disponible para pagar.");
+                }
+
+                if (transaccionesPago == null || !transaccionesPago.simulacionDisponible()) {
+                        throw new IllegalStateException("La simulación no está disponible.");
+                }
+
+                // VALIDAR DESTINATARIO ANTES DE REGISTRAR EL PAGO.
+                String correoDestino = correoFactura.trim();
+                if (!correoDestino.isEmpty()) {
+                        if (enviosFactura == null
+                                        || !obtenerCorreosActivos(cliente.getId()).contains(correoDestino)) {
+                                redirect.addFlashAttribute("mensajeError",
+                                                "Selecciona un correo activo de tu cuenta o continúa sin envío.");
+                                return "redirect:/cliente/facturas/" + id + "/pagar";
+                        }
+                }
+
+                // ORACLE CALCULA EL SALDO Y REGISTRA EL PAGO EN UNA SOLA TRANSACCION.
+                Long idTransaccion = transaccionesPago.procesarPagoSimuladoCompleto(
+                                id, idMetodoPago, cliente.getId());
+
+                String mensaje = "Pago simulado completo confirmado. Puedes consultar tu factura PDF.";
+
+                // EL PAGO YA FUE CONFIRMADO. NO REVERTIRLO SI FALLA EL CORREO.
+                if (!correoDestino.isEmpty()) {
+                        try {
+                                IncidenteService.DocumentoFactura documento = facturacion
+                                                .obtenerDocumentoFacturaCliente(id, cliente.getId());
+                                FacturacionIncidente pagada = documento.factura();
+                                if (!id.equals(pagada.getIdFactura()) || !pagada.isPagada()) {
+                                        throw new IllegalStateException("Documento de factura no confirmado.");
+                                }
+                                Incidente incidente = obtenerIncidenteConEtiquetas(
+                                                auth, cliente.getId(), pagada.getIdIncidente());
+                                DatosFacturaPdf datosPdf = new DatosFacturaPdf(
+                                                nombreCompletoFactura(auth, cliente),
+                                                null, correoDestino, null, null,
+                                                incidente.getPlacaVehiculo(),
+                                                incidente.getVehiculoEtiqueta(),
+                                                pagada.getIdIncidente(), pagada.getIdProforma(),
+                                                null, null,
+                                                "PAGO SIMULADO ACADEMICO - SIN COBRO BANCARIO REAL",
+                                                pagada.getTotalPagado());
+
+                                EnvioFacturaService.ResultadoEnvio resultado = enviosFactura.enviarFactura(
+                                                idTransaccion, id, correoDestino, datosPdf,
+                                                construirLineasFacturaPdf(documento.detalles()));
+                                if (resultado.exitoso()) {
+                                        mensaje += " La factura fue enviada al correo seleccionado.";
+                                } else {
+                                        mensaje += " No se pudo confirmar el envío del correo.";
+                                }
+                        } catch (Exception ex) {
+                                LOGGER.warn("PAGO CONFIRMADO SIN CONFIRMACION DE ENVIO | FACTURA: {} | TIPO: {}",
+                                                id, ex.getClass().getSimpleName());
+                                mensaje += " No se pudo confirmar el envío del correo.";
+                        }
+                }
+
+                redirect.addFlashAttribute("mensajeExito", mensaje);
+                return "redirect:/cliente/facturas/pagadas";
+        }
 
         @GetMapping("/facturas/{id}/pagar")
         public String pagarFactura(
@@ -2952,7 +3090,6 @@ public class ClienteInicioController {
                 /*
                  * DATOS DE LA FACTURA
                  */
-
                 model.addAttribute(
                                 "factura",
                                 factura);
@@ -3005,26 +3142,30 @@ public class ClienteInicioController {
                 model.addAttribute("incidente", obtenerIncidenteConEtiquetas(
                                 auth, cliente.getId(), factura.getIdIncidente()));
 
-                /*
-                 * DATOS INICIALES DEL FORMULARIO
-                 */
+                /* CONSULTAR CORREOS ACTIVOS DEL CLIENTE */
+                List<String> correosActivos = List.of();
 
-                model.addAttribute(
-                                "correoFactura",
-                                "");
+                try {
+                        correosActivos = obtenerCorreosActivos(cliente.getId());
+                } catch (RuntimeException ex) {
+                        LOGGER.warn(
+                                        "NO SE PUDIERON CONSULTAR LOS CORREOS DEL CLIENTE: {}",
+                                        cliente.getId(), ex);
+                }
 
-                model.addAttribute(
-                                "modoSimulacion",
-                                true);
+                String correoFactura = correosActivos.size() == 1
+                                ? correosActivos.get(0)
+                                : "";
 
-                /*
-                 * EL REGISTRO DE PAGOS SE HABILITARA
-                 * CUANDO SE INTEGRE EL SERVICIO.
-                 */
-
-                model.addAttribute(
-                                "procesamientoDisponible",
-                                false);
+                model.addAttribute("correosActivos", correosActivos);
+                model.addAttribute("correoFactura", correoFactura);
+                model.addAttribute("envioFacturaDisponible",
+                                enviosFactura != null && !correosActivos.isEmpty());
+                model.addAttribute("modoSimulacion", true);
+                model.addAttribute("procesamientoDisponible",
+                                transaccionesPago != null
+                                                && transaccionesPago.simulacionDisponible()
+                                                && !metodosPago.isEmpty());
 
                 /*
                  * RUTAS DE NAVEGACION
