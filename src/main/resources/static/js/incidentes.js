@@ -71,7 +71,6 @@ document.addEventListener("DOMContentLoaded", () => {
     configurarDireccion("cliente");
     [
         ['#modalIncidente select[name="idTipoIncidente"]', "tipos", "Seleccione tipo"],
-        ['#modalIncidente select[name="idPrioridad"]', "prioridades", "Seleccione prioridad"],
         ['#modalIncidente select[name="idEstado"]', "estados", "Seleccione estado"]
     ].forEach(([selector, catalog, prompt]) => {
         const select = document.querySelector(selector);
@@ -204,13 +203,12 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("modalBackdrop")?.addEventListener("click", close);
 
     const search = document.getElementById("buscarIncidente");
-    const filters = ["filtroTipo", "filtroPrioridad", "filtroEstado"]
+    const filters = ["filtroTipo", "filtroEstado"]
         .map(id => document.getElementById(id)).filter(Boolean);
     const rows = [...document.querySelectorAll("#tablaIncidentes tr[data-tipo]")];
     const optionLabels = [
         {filter: filters[0], key: "tipoEtiqueta", prompt: "Todos los tipos"},
-        {filter: filters[1], key: "prioridadEtiqueta", prompt: "Todas las prioridades"},
-        {filter: filters[2], key: "estadoEtiqueta", prompt: "Todos los estados"}
+        {filter: filters[1], key: "estadoEtiqueta", prompt: "Todos los estados"}
     ];
     optionLabels.forEach(({filter, key, prompt}) => {
         if (!filter) return;
@@ -223,7 +221,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const dateTo = document.getElementById("filtroFechaHasta");
     const applyFilters = () => {
         const query = search?.value.trim().toLocaleLowerCase("es") ?? "";
-        const [type, priority, status] = filters.map(filter => filter.value);
+        const [type, status] = filters.map(filter => filter.value);
         const from = dateFrom?.value ?? "";
         const to = dateTo?.value ?? "";
         // Fecha vacía en gris, igual que los placeholders de los demás filtros.
@@ -233,7 +231,6 @@ document.addEventListener("DOMContentLoaded", () => {
             const reportDate = row.dataset.fecha || "";
             const matches = row.textContent.toLocaleLowerCase("es").includes(query)
                 && (!type || row.dataset.tipoEtiqueta === type)
-                && (!priority || row.dataset.prioridadEtiqueta === priority)
                 && (!status || row.dataset.estadoEtiqueta === status)
                 && (!from || (reportDate && reportDate >= from))
                 && (!to || (reportDate && reportDate <= to));

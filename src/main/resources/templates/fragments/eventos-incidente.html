@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Historial de eventos del incidente (solo se agregan eventos). Recibe la lista de HistorialIncidente.Evento. -->
+<section th:fragment="eventos(eventos)" class="tecnico-owned-card incident-events" aria-labelledby="tituloEventos">
+    <h3 id="tituloEventos"><i class="bi bi-clock-history" aria-hidden="true"></i> Historial de eventos</h3>
+    <p th:if="${#lists.isEmpty(eventos)}" class="detail-empty">Todavía no hay eventos registrados para este incidente.</p>
+    <p th:if="${!#lists.isEmpty(eventos) and eventos[0].simulado}">
+        <span class="alert alert-warning">Acción simulada: estos eventos están en la memoria de la aplicación, no en Oracle.</span>
+    </p>
+    <ol th:unless="${#lists.isEmpty(eventos)}" class="incident-events-list">
+        <li th:each="evento : ${eventos}">
+            <i class="bi" th:classappend="${evento.icono()}" aria-hidden="true"></i>
+            <div>
+                <strong th:text="${evento.titulo()}">Técnico asignado</strong>
+                <p th:if="${evento.detalle != null}" th:text="${evento.detalle}">Asignado a Juan Pérez.</p>
+                <small>
+                    <span th:text="${evento.fecha == null ? 'Sin fecha' : #temporals.format(evento.fecha, 'dd/MM/yyyy HH:mm:ss')}">04/12/2026 10:30:00</span>
+                    · <span th:text="${evento.usuario ?: 'sistema'}">despacho</span>
+                </small>
+            </div>
+        </li>
+    </ol>
+</section>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Servicios de grúa', true)}"></head>
+<body>
+<div class="app-layout">
+    <aside th:replace="~{tecnico/sidebar :: sidebar}"></aside>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    <div class="main-content">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button class="menu-button" id="menuButton" type="button" aria-label="Abrir menú"><i class="bi bi-list"></i></button>
+            </div>
+            <div th:replace="~{fragments/perfil-topbar :: perfil}"></div>
+        </header>
+
+        <main class="page-content tecnico-incidents-page">
+            <section class="page-heading tecnico-incidents-heading">
+                <div>
+                    <p class="tecnico-eyebrow"><i class="bi bi-truck-flatbed" aria-hidden="true"></i> Portal del operador de grúa</p>
+                    <h2>Servicios de grúa</h2>
+                    <p class="tecnico-heading-description">Marca entrada con tu grúa; mientras estés disponible, toma el primer servicio de la bolsa.</p>
+                </div>
+            </section>
+
+            <div th:if="${mensajeExito}" class="alert alert-success" role="status" th:text="${mensajeExito}"></div>
+            <div th:if="${mensajeError}" class="alert alert-danger" role="alert" th:text="${mensajeError}"></div>
+
+            <section class="tecnico-owned-card" aria-labelledby="tituloTurno">
+                <h3 id="tituloTurno"><i class="bi bi-clock" aria-hidden="true"></i> Mi turno</h3>
+                <p th:if="${miTaller != null}" th:text="|Taller: ${miTaller}|">Taller</p>
+                <th:block th:if="${turno == null}">
+                    <p>No has marcado entrada hoy.</p>
+                    <p th:if="${#lists.isEmpty(gruas)}" class="alert alert-warning" role="status" th:text="${sinTaller ? 'Tu usuario no tiene taller asignado. Pide al administrador que lo asigne en Personal.' : 'No hay grúas disponibles de tu taller en este momento.'}">No hay grúas disponibles en este momento.</p>
+                    <form th:unless="${#lists.isEmpty(gruas)}" th:action="@{/grua/servicios/entrada}" method="post">
+                        <label for="idGrua">Grúa con la que trabajarás hoy</label>
+                        <select id="idGrua" name="idGrua" required>
+                            <option value="">Selecciona una grúa</option>
+                            <option th:each="g : ${gruas}" th:value="${g.id}" th:text="${g.etiqueta}">GRUA 05</option>
+                        </select>
+                        <button type="submit" class="btn-primary-custom"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Marcar entrada</button>
+                    </form>
+                </th:block>
+                <th:block th:if="${turno != null}">
+                    <p th:if="${turno.simulado}"><span class="alert alert-warning">Acción simulada: no se guarda en Oracle</span></p>
+                    <p>Grúa: <strong th:text="${turno.gruaEtiqueta}">GRUA 05</strong> · entrada a las <span th:text="${#temporals.format(turno.entrada, 'HH:mm')}">07:00</span></p>
+                    <p>Situación: <strong th:text="${disponible ? 'Disponible' : 'Atendiendo un servicio'}">Disponible</strong></p>
+                    <form th:if="${disponible}" th:action="@{/grua/servicios/salida-turno}" method="post">
+                        <button type="submit" class="btn-secondary-custom"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Marcar salida</button>
+                    </form>
+                </th:block>
+            </section>
+
+            <section th:if="${enCurso != null}" class="tecnico-owned-incidents" aria-labelledby="tituloEnCurso">
+                <h3 id="tituloEnCurso"><i class="bi bi-lightning-charge" aria-hidden="true"></i> En curso</h3>
+                <div class="tecnico-owned-list">
+                    <th:block th:with="fila=${enCurso}">
+                    <article class="tecnico-owned-card">
+                        <div class="tecnico-owned-card-top">
+                            <span class="tecnico-owned-type"><span th:text="${fila.incidente?.tipoEtiqueta}">Asistencia vial</span></span>
+                            <span class="tecnico-owned-state" th:text="|${fila.servicio.etiquetaEstado()}${fila.servicio.simulado ? ' (simulado)' : ''}|">ESPERANDO GRÚA</span>
+                        </div>
+                        <h3><a th:href="@{/grua/servicios/{id}(id=${fila.servicio.incidente})}" th:text="|Incidencia #${fila.servicio.incidente}|">Incidencia #1</a></h3>
+                        <p class="tecnico-owned-meta">
+                            <span><i class="bi bi-car-front" aria-hidden="true"></i> <span th:text="${fila.incidente?.placaVehiculo}">ABC123</span></span>
+                            <span th:if="${fila.taller != null}"><i class="bi bi-tools" aria-hidden="true"></i> <span th:text="${fila.taller}">Taller</span></span>
+                        </p>
+                        <p class="tecnico-owned-location"><i class="bi bi-geo-alt" aria-hidden="true"></i>
+                            <span th:text="${fila.incidente == null or #strings.isEmpty(fila.incidente.ubicacionEtiqueta) ? 'Ubicación no disponible' : fila.incidente.ubicacionEtiqueta}">San José</span></p>
+                    </article>
+                    </th:block>
+                </div>
+            </section>
+
+            <section class="tecnico-owned-incidents" aria-labelledby="tituloBolsa">
+                <h3 id="tituloBolsa"><i class="bi bi-inbox" aria-hidden="true"></i> Bolsa de servicios por tomar</h3>
+                <p class="tecnico-heading-description">Casos de tu taller. Primero que llega, primero que sale: se toma siempre el primero.</p>
+                <p th:if="${#lists.isEmpty(bolsa)}">No hay servicios esperando grúa.</p>
+                <div class="tecnico-owned-list" th:unless="${#lists.isEmpty(bolsa)}">
+                    <th:block th:each="fila, n : ${bolsa}">
+                    <article class="tecnico-owned-card">
+                        <div class="tecnico-owned-card-top">
+                            <span class="tecnico-owned-type"><strong th:text="|${n.count}.|">1.</strong> <span th:text="${fila.incidente?.tipoEtiqueta}">Asistencia vial</span></span>
+                            <span class="tecnico-owned-state" th:text="|${fila.servicio.etiquetaEstado()}${fila.servicio.simulado ? ' (simulado)' : ''}|">ESPERANDO GRÚA</span>
+                        </div>
+                        <h3><a th:href="@{/grua/servicios/{id}(id=${fila.servicio.incidente})}" th:text="|Incidencia #${fila.servicio.incidente}|">Incidencia #1</a></h3>
+                        <p class="tecnico-owned-meta">
+                            <span><i class="bi bi-car-front" aria-hidden="true"></i> <span th:text="${fila.incidente?.placaVehiculo}">ABC123</span></span>
+                            <span th:if="${fila.taller != null}"><i class="bi bi-tools" aria-hidden="true"></i> <span th:text="${fila.taller}">Taller</span></span>
+                        </p>
+                        <p class="tecnico-owned-location"><i class="bi bi-geo-alt" aria-hidden="true"></i>
+                            <span th:text="${fila.incidente == null or #strings.isEmpty(fila.incidente.ubicacionEtiqueta) ? 'Ubicación no disponible' : fila.incidente.ubicacionEtiqueta}">San José</span></p>
+                        <form th:if="${n.first and disponible}" th:action="@{/grua/servicios/{id}/tomar(id=${fila.servicio.incidente})}" method="post">
+                            <button type="submit" class="btn-primary-custom"><i class="bi bi-hand-index" aria-hidden="true"></i> Tomar servicio</button>
+                        </form>
+                    </article>
+                    </th:block>
+                </div>
+            </section>
+
+            <section th:unless="${#lists.isEmpty(entregados)}" class="tecnico-owned-incidents" aria-labelledby="tituloEntregados">
+                <h3 id="tituloEntregados"><i class="bi bi-clock-history" aria-hidden="true"></i> Entregados</h3>
+                <div class="tecnico-owned-list">
+                    <th:block th:each="fila : ${entregados}">
+                    <article class="tecnico-owned-card">
+                        <div class="tecnico-owned-card-top">
+                            <span class="tecnico-owned-type"><span th:text="${fila.incidente?.tipoEtiqueta}">Asistencia vial</span></span>
+                            <span class="tecnico-owned-state" th:text="|${fila.servicio.etiquetaEstado()}${fila.servicio.simulado ? ' (simulado)' : ''}|">ESPERANDO GRÚA</span>
+                        </div>
+                        <h3><a th:href="@{/grua/servicios/{id}(id=${fila.servicio.incidente})}" th:text="|Incidencia #${fila.servicio.incidente}|">Incidencia #1</a></h3>
+                        <p class="tecnico-owned-meta">
+                            <span><i class="bi bi-car-front" aria-hidden="true"></i> <span th:text="${fila.incidente?.placaVehiculo}">ABC123</span></span>
+                            <span th:if="${fila.taller != null}"><i class="bi bi-tools" aria-hidden="true"></i> <span th:text="${fila.taller}">Taller</span></span>
+                        </p>
+                        <p class="tecnico-owned-location"><i class="bi bi-geo-alt" aria-hidden="true"></i>
+                            <span th:text="${fila.incidente == null or #strings.isEmpty(fila.incidente.ubicacionEtiqueta) ? 'Ubicación no disponible' : fila.incidente.ubicacionEtiqueta}">San José</span></p>
+                    </article>
+                    </th:block>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+<script th:src="@{/js/sidebar.js}"></script>
+</body>
+</html>

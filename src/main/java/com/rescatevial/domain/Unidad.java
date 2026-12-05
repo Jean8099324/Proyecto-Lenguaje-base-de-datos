@@ -15,4 +15,6 @@ public class Unidad {
     private String tipoNombre;
     private String estadoNombre;
     private Long incidenteAsignadoId;
+    /* Taller de la unidad; se guarda aparte con PersonalTaller (no viaja en los SP de unidad). */
+    private Long idTaller;
 }

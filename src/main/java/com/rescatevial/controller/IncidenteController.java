@@ -75,6 +75,10 @@ public class IncidenteController {
         private final ServicioIncidenteService servicioIncidenteService;
         private final FacturacionIncidenteService facturacionIncidenteService;
 
+        // HISTORIAL DE EVENTOS DEL INCIDENTE (MODULO DE INSPECCIONES)
+
+        private final com.rescatevial.service.HistorialIncidente historialIncidente;
+
         // INYECCION DE DEPENDENCIAS
 
         public IncidenteController(
@@ -87,6 +91,23 @@ public class IncidenteController {
                         ServicioIncidenteService servicioIncidenteService,
                         FacturacionIncidenteService facturacionIncidenteService) {
 
+                this(incidenteService, estadoService, usuarioService, contactoService,
+                                datoContactoService, evidenciaService, servicioIncidenteService,
+                                facturacionIncidenteService, null);
+        }
+
+        @org.springframework.beans.factory.annotation.Autowired
+        public IncidenteController(
+                        IncidenteService incidenteService,
+                        EstadoService estadoService,
+                        UsuarioService usuarioService,
+                        ContactoService contactoService,
+                        DatoContactoService datoContactoService,
+                        EvidenciaService evidenciaService,
+                        ServicioIncidenteService servicioIncidenteService,
+                        FacturacionIncidenteService facturacionIncidenteService,
+                        com.rescatevial.service.HistorialIncidente historialIncidente) {
+
                 this.incidenteService = incidenteService;
                 this.estadoService = estadoService;
                 this.usuarioService = usuarioService;
@@ -95,6 +116,7 @@ public class IncidenteController {
                 this.evidenciaService = evidenciaService;
                 this.servicioIncidenteService = servicioIncidenteService;
                 this.facturacionIncidenteService = facturacionIncidenteService;
+                this.historialIncidente = historialIncidente;
         }
 
         // ------------------------------------------ LISTADO
@@ -1051,6 +1073,12 @@ public class IncidenteController {
                 model.addAttribute(
                                 "historialServicios",
                                 incidenteService.historialServicios(id));
+
+                model.addAttribute(
+                                "eventosIncidente",
+                                historialIncidente == null
+                                                ? java.util.List.of()
+                                                : historialIncidente.eventos(id));
         }
 
         // ------------------------------------------ ALMACENAMIENTO
@@ -1631,10 +1659,6 @@ public class IncidenteController {
                                 ResponseEntity.ok(
                                                 incidenteService.tipos());
 
-                        case "prioridades" ->
-                                ResponseEntity.ok(
-                                                incidenteService.prioridades());
-
                         case "estados" ->
                                 ResponseEntity.ok(
                                                 estadoService.listar());
@@ -1694,10 +1718,6 @@ public class IncidenteController {
 
                 model.addAttribute(
                                 "tiposIncidente",
-                                List.of());
-
-                model.addAttribute(
-                                "prioridades",
                                 List.of());
 
                 model.addAttribute(
@@ -1770,10 +1790,6 @@ public class IncidenteController {
                 model.addAttribute(
                                 "tiposIncidente",
                                 incidenteService.tipos());
-
-                model.addAttribute(
-                                "prioridades",
-                                incidenteService.prioridades());
 
                 model.addAttribute(
                                 "provincias",

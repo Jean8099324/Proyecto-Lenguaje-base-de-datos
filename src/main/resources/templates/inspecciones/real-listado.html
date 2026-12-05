@@ -16,11 +16,11 @@
       <div class="content-card card-section">
         <div class="content-card-header"><h3>Incidentes</h3></div>
         <div class="table-responsive"><table>
-          <thead><tr><th>ID</th><th>Vehiculo</th><th>Tipo</th><th>Prioridad</th><th>Estado</th><th></th></tr></thead>
+          <thead><tr><th>ID</th><th>Vehiculo</th><th>Tipo</th><th>Estado</th><th></th></tr></thead>
           <tbody>
             <tr th:each="inc : ${incidentes}">
               <td th:text="${inc.id}">1</td><td th:text="${inc.placaVehiculo}">ABC123</td>
-              <td th:text="${inc.tipoEtiqueta}">Tipo</td><td th:text="${inc.prioridadEtiqueta}">Prioridad</td>
+              <td th:text="${inc.tipoEtiqueta}">Tipo</td>
               <td th:text="${inc.estadoEtiqueta}">Estado</td>
               <td><a class="btn-secondary-custom" th:href="@{/inspecciones/{id}(id=${inc.id})}">Ver inspeccion</a></td>
             </tr>

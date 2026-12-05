@@ -49,6 +49,21 @@ public class UsuarioService {
         return usuarioRepository.findActivosPorTipo(tipoTecnicoId);
     }
 
+    /*
+     * Operadores de grúa: usuarios activos de tipo OPERADOR DE GRUA, igual que los inspectores (TECNICO VIAL).
+     * El rol OPERADOR_GRUA solo da acceso al portal de grúa. Sin ese tipo en el catálogo no hay operadores.
+     */
+    @Transactional(readOnly = true)
+    public List<Usuario> operadoresGruaActivos() {
+        return tipoUsuarioService.listarActivos().stream()
+                .filter(tipo -> tipo.getNombreTipoUsuario() != null
+                        && "OPERADOR DE GRUA".equalsIgnoreCase(tipo.getNombreTipoUsuario().trim()))
+                .map(tipo -> tipo.getId())
+                .findFirst()
+                .map(usuarioRepository::findActivosPorTipo)
+                .orElse(List.of());
+    }
+
     @Transactional(readOnly = true)
     public UsuarioRepository.PaginaUsuarios getUsuariosPaginados(int numeroPagina, int tamanioPagina) {
         if (numeroPagina < 1 || tamanioPagina < 1) {

@@ -2,6 +2,9 @@ package com.rescatevial.controller;
 
 import com.rescatevial.domain.Usuario;
 import com.rescatevial.service.PersonalService;
+import com.rescatevial.service.PersonalTaller;
+import com.rescatevial.service.TallerService;
+import com.rescatevial.service.UsuarioService;
 import jakarta.validation.Valid;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -18,15 +21,23 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping("/personal")
 public class PersonalController {
     private final PersonalService personalService;
+    private final PersonalTaller personalTaller;
+    private final TallerService talleres;
+    private final UsuarioService usuarios;
 
-    public PersonalController(PersonalService personalService) {
+    public PersonalController(PersonalService personalService, PersonalTaller personalTaller,
+                              TallerService talleres, UsuarioService usuarios) {
         this.personalService = personalService;
+        this.personalTaller = personalTaller;
+        this.talleres = talleres;
+        this.usuarios = usuarios;
     }
 
     @GetMapping
     public String listado(Model model) {
         var personas = personalService.listar();
         model.addAttribute("personas", personas);
+        model.addAttribute("tallerDePersona", nombresTaller());
         model.addAttribute("totalPersonal", personas.size());
         return "personal/listado";
     }
@@ -38,6 +49,7 @@ public class PersonalController {
         model.addAttribute("personalForm", formulario);
         model.addAttribute("esNuevo", true);
         model.addAttribute("tiposPersonal", personalService.tiposDePersonal());
+        model.addAttribute("talleres", talleres.disponibles(null));
         return "personal/formulario";
     }
 
@@ -50,9 +62,11 @@ public class PersonalController {
         }
         Usuario formulario = persona.get();
         formulario.setPassword(null); // Nunca enviar el hash al navegador.
+        formulario.setIdTaller(personalTaller.tallerDeUsuario(id).orElse(null));
         model.addAttribute("personalForm", formulario);
         model.addAttribute("esNuevo", false);
         model.addAttribute("tiposPersonal", personalService.tiposDePersonal());
+        model.addAttribute("talleres", talleres.disponibles(formulario.getIdTaller()));
         return "personal/formulario";
     }
 
@@ -68,6 +82,9 @@ public class PersonalController {
         }
         try {
             personalService.guardar(persona);
+            Long id = nuevo ? usuarios.getUsuarioPorUsername(persona.getUsername()).map(Usuario::getId).orElse(null)
+                    : persona.getId();
+            personalTaller.asignarUsuario(id, persona.getIdTaller());
             mensajes.addFlashAttribute("mensajeExito", nuevo
                     ? "Personal registrado correctamente." : "Datos del personal actualizados.");
             return "redirect:/personal";
@@ -81,6 +98,7 @@ public class PersonalController {
         persona.setPassword(null);
         model.addAttribute("esNuevo", nuevo);
         model.addAttribute("tiposPersonal", personalService.tiposDePersonal());
+        model.addAttribute("talleres", talleres.disponibles(persona.getIdTaller()));
         model.addAttribute("mensajeError", mensaje);
         return "personal/formulario";
     }
@@ -106,5 +124,14 @@ public class PersonalController {
             mensajes.addFlashAttribute("mensajeError", "No se pudo reactivar la persona.");
         }
         return "redirect:/personal";
+    }
+
+    /* id de la persona → nombre de su taller, para la columna Taller del listado. */
+    private java.util.Map<Long, String> nombresTaller() {
+        var nombres = new java.util.HashMap<Long, String>();
+        talleres.listar().forEach(t -> nombres.put(t.getId(), t.getNombreTaller()));
+        var resultado = new java.util.HashMap<Long, String>();
+        personalTaller.usuarios().forEach((usuario, taller) -> resultado.put(usuario, nombres.get(taller)));
+        return resultado;
     }
 }

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Servicio de grúa', true)}"></head>
+<body>
+<div class="app-layout">
+    <aside th:replace="~{tecnico/sidebar :: sidebar}"></aside>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    <div class="main-content">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button class="menu-button" id="menuButton" type="button" aria-label="Abrir menú"><i class="bi bi-list"></i></button>
+            </div>
+            <div th:replace="~{fragments/perfil-topbar :: perfil}"></div>
+        </header>
+
+        <main class="page-content tecnico-incidents-page">
+            <section class="page-heading tecnico-incidents-heading">
+                <div>
+                    <p class="tecnico-eyebrow"><a th:href="@{/grua/servicios}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Servicios de grúa</a></p>
+                    <h2 th:text="|Incidencia #${incidente.id}|">Incidencia #1</h2>
+                    <p class="tecnico-heading-description">
+                        <span th:text="${incidente.tipoEtiqueta}">Asistencia vial</span> ·
+                        <span th:text="|${servicio.etiquetaEstado()}${servicio.simulado ? ' (simulado)' : ''}|">GRÚA ASIGNADA</span>
+                    </p>
+                </div>
+            </section>
+
+            <div th:if="${mensajeExito}" class="alert alert-success" role="status" th:text="${mensajeExito}"></div>
+            <div th:if="${mensajeError}" class="alert alert-danger" role="alert" th:text="${mensajeError}"></div>
+            <p th:if="${servicio.simulado}"><span class="alert alert-warning">Acción simulada: no se guarda en Oracle</span></p>
+
+            <section class="tecnico-owned-card" aria-labelledby="tituloTraslado">
+                <h3 id="tituloTraslado"><i class="bi bi-signpost-split" aria-hidden="true"></i> Traslado</h3>
+                <p>Recoger en: <strong th:text="${#strings.isEmpty(incidente.ubicacionEtiqueta) ? 'Ubicación no disponible' : incidente.ubicacionEtiqueta}">San José</strong></p>
+                <p>Llevar a: <strong th:text="${taller != null ? taller : 'Taller no indicado'}">Taller</strong></p>
+                <p>Vehículo: <strong th:text="${incidente.placaVehiculo}">ABC123</strong></p>
+                <th:block th:if="${inspeccion != null}">
+                    <p>Hallazgos del inspector:</p>
+                    <p class="inspeccion-hallazgos" th:text="${inspeccion.hallazgos}">Hallazgos</p>
+                </th:block>
+                <p th:text="|En la bolsa desde ${#temporals.format(servicio.solicitud, 'dd/MM/yyyy HH:mm')}|">Solicitud</p>
+                <p th:unless="${servicio.porTomar()}">Tomado por <strong th:text="${servicio.operadorNombre}">Operador</strong>
+                    con la grúa <strong th:text="${servicio.gruaEtiqueta}">GRUA 05</strong>
+                    a las <span th:text="${#temporals.format(servicio.toma, 'HH:mm')}">10:00</span></p>
+            </section>
+
+            <section th:if="${servicio.porTomar()}" class="tecnico-owned-card" aria-labelledby="tituloTomar">
+                <h3 id="tituloTomar"><i class="bi bi-hand-index" aria-hidden="true"></i> Tomar servicio</h3>
+                <p th:if="${bloqueo != null}" class="alert alert-warning" role="status"><i class="bi bi-lock" aria-hidden="true"></i> <span th:text="${bloqueo}">Bloqueado</span></p>
+                <form th:if="${bloqueo == null}" th:action="@{/grua/servicios/{id}/tomar(id=${incidente.id})}" method="post">
+                    <button type="submit" class="btn-primary-custom"><i class="bi bi-hand-index" aria-hidden="true"></i> Tomar servicio</button>
+                </form>
+            </section>
+
+            <section th:if="${servicio.estado() == 14}" class="tecnico-owned-card" aria-labelledby="tituloSalir">
+                <h3 id="tituloSalir"><i class="bi bi-play-circle" aria-hidden="true"></i> Salir</h3>
+                <p>Sales con tu grúa del turno: se guardan la fecha y la hora y el incidente pasa a <strong>Grúa en camino</strong>.</p>
+                <form th:action="@{/grua/servicios/{id}/salir(id=${incidente.id})}" method="post">
+                    <button type="submit" class="btn-primary-custom"><i class="bi bi-play-fill" aria-hidden="true"></i> Salir</button>
+                </form>
+            </section>
+
+            <section th:if="${servicio.salida != null}" class="tecnico-owned-card" aria-labelledby="tituloRecorrido">
+                <h3 id="tituloRecorrido"><i class="bi bi-truck-flatbed" aria-hidden="true"></i> Recorrido</h3>
+                <p>Salida: <span th:text="${#temporals.format(servicio.salida, 'dd/MM/yyyy · HH:mm:ss')}">10:00</span></p>
+                <p th:if="${servicio.llegada != null}">Llegada al sitio: <span th:text="${#temporals.format(servicio.llegada, 'dd/MM/yyyy · HH:mm:ss')}">10:30</span></p>
+                <p th:if="${servicio.carga != null}">Cargado: <span th:text="${#temporals.format(servicio.carga, 'dd/MM/yyyy · HH:mm:ss')}">10:45</span>
+                    · odómetro <strong th:text="${#numbers.formatInteger(servicio.kilometrajeInicial, 1, 'POINT')} + ' km'">1.000 km</strong></p>
+                <th:block th:if="${servicio.entrega != null}">
+                    <p>Entregado en el taller: <span th:text="${#temporals.format(servicio.entrega, 'dd/MM/yyyy · HH:mm:ss')}">11:30</span>
+                        · odómetro <strong th:text="${#numbers.formatInteger(servicio.kilometrajeFinal, 1, 'POINT')} + ' km'">1.020 km</strong>
+                        · recorrido <strong th:text="${servicio.kmRecorridos} + ' km'">20 km</strong></p>
+                    <p th:if="${servicio.kmAdicionales > 0}">Km adicionales: <strong th:text="${servicio.kmAdicionales}">10</strong>
+                        (<span th:text="'₡' + ${#numbers.formatInteger(servicio.montoPendiente, 1, 'POINT')}">₡8.000</span>), pendiente de aprobación.</p>
+                    <p th:unless="${servicio.kmAdicionales > 0}">Sin kilómetros adicionales: el traslado está dentro de los incluidos.</p>
+                </th:block>
+            </section>
+
+            <section th:if="${servicio.estado() == 15}" class="tecnico-owned-card" aria-labelledby="tituloLlegar">
+                <h3 id="tituloLlegar"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> Llegué al sitio</h3>
+                <form th:action="@{/grua/servicios/{id}/llegar(id=${incidente.id})}" method="post">
+                    <button type="submit" class="btn-primary-custom"><i class="bi bi-check2-circle" aria-hidden="true"></i> Llegué</button>
+                </form>
+            </section>
+
+            <section th:if="${servicio.estado() == 16}" class="tecnico-owned-card" aria-labelledby="tituloCargar">
+                <h3 id="tituloCargar"><i class="bi bi-box-arrow-in-up" aria-hidden="true"></i> Vehículo cargado</h3>
+                <form th:action="@{/grua/servicios/{id}/cargar(id=${incidente.id})}" method="post">
+                    <label for="kilometrajeInicial">Odómetro de la grúa al cargar</label>
+                    <input id="kilometrajeInicial" name="kilometrajeInicial" type="number" min="0" step="1" inputmode="numeric" required>
+                    <button type="submit" class="btn-primary-custom"><i class="bi bi-check2-all" aria-hidden="true"></i> Vehículo cargado</button>
+                </form>
+            </section>
+
+            <section th:if="${servicio.estado() == 7}" class="tecnico-owned-card" aria-labelledby="tituloEntregar">
+                <h3 id="tituloEntregar"><i class="bi bi-tools" aria-hidden="true"></i> Entrega en taller</h3>
+                <p>Los primeros 10 km están incluidos; el resto se cobra a ₡800/km, pendiente de aprobación.</p>
+                <form th:action="@{/grua/servicios/{id}/entregar(id=${incidente.id})}" method="post">
+                    <label for="kilometrajeFinal">Odómetro de la grúa al entregar</label>
+                    <input id="kilometrajeFinal" name="kilometrajeFinal" type="number" step="1" inputmode="numeric" th:min="${servicio.kilometrajeInicial}" required>
+                    <button type="submit" class="btn-primary-custom"><i class="bi bi-flag" aria-hidden="true"></i> Entregado</button>
+                </form>
+            </section>
+
+            <th:block th:replace="~{fragments/eventos-incidente :: eventos(${eventos})}"></th:block>
+        </main>
+    </div>
+</div>
+<script th:src="@{/js/sidebar.js}"></script>
+</body>
+</html>

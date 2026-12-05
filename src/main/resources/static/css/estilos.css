@@ -14027,3 +14027,33 @@ a.tecnico-module-card:focus-visible {
         transition: none;
     }
 }
+
+/* Despacho · orden de atención de los técnicos (solo consulta) */
+.dispatch-queue-help { margin: .25rem 0 0; color: #5b6b7b; font-size: .9rem; }
+.dispatch-queue-sim { display: inline-block; margin: 0 0 1rem; padding: .35rem .7rem; font-size: .85rem; }
+.dispatch-queues { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 1rem; }
+.dispatch-queue { padding: 1rem; border: 1px solid #d8e1ea; border-radius: .75rem; background: #fff; }
+.dispatch-queue h4 { margin: 0 0 .5rem; font-size: 1rem; }
+.dispatch-queue-current { margin: 0 0 .5rem; color: #5b6b7b; font-size: .9rem; }
+.dispatch-queue-list { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.dispatch-queue-item { display: flex; align-items: center; gap: .5rem; padding: .5rem .6rem; border: 1px solid #d8e1ea; border-radius: .5rem; background: #f8fafc; }
+.dispatch-queue-pos { min-width: 1.5rem; }
+.dispatch-queue-info { display: flex; flex-wrap: wrap; gap: .25rem; flex: 1; min-width: 0; }
+.dispatch-queue-info small { flex-basis: 100%; color: #5b6b7b; overflow-wrap: anywhere; }
+
+/* Historial de eventos del incidente */
+.incident-events { margin-top: 1rem; }
+.incident-events-list { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.incident-events-list li { display: flex; gap: .75rem; align-items: flex-start; padding-left: .25rem; border-left: 3px solid #d8e1ea; }
+.incident-events-list li > i { margin-left: .5rem; color: #174f76; font-size: 1.1rem; }
+.incident-events-list p { margin: .15rem 0; overflow-wrap: anywhere; }
+.incident-events-list small { color: #5b6b7b; }
+
+/* Inspección: finalizar y casos sin grúa */
+.inspeccion-finalizar { display: grid; gap: .6rem; }
+.inspeccion-finalizar fieldset { display: grid; gap: .4rem; margin: 0; padding: .6rem .8rem; border: 1px solid #d8e1ea; border-radius: .5rem; }
+.inspeccion-finalizar fieldset label { display: block; font-weight: normal; }
+.inspeccion-hallazgos { white-space: pre-line; overflow-wrap: anywhere; }
+.dispatch-tow { border-left: 4px solid #c0392b; }
+.dispatch-tow-item { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: space-between; padding: .75rem 0; border-top: 1px solid #d8e1ea; }
+.dispatch-tow-form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }

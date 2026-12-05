@@ -55,7 +55,7 @@ class PortalTecnicoWebTest {
     }
 
     @Test void otrosRolesNoAccedenAlPortalTecnico() throws Exception {
-        for (String rol : new String[]{"CLIENT", "GUEST", "OPERADOR_GRUA", "MECANICO"}) {
+        for (String rol : new String[]{"CLIENT", "GUEST", "MECANICO"}) {
             mvc.perform(get("/tecnico/inicio").session(sesion(rol))).andExpect(status().isForbidden());
         }
         mvc.perform(get("/tecnico/inicio")).andExpect(status().is3xxRedirection());
@@ -70,7 +70,7 @@ class PortalTecnicoWebTest {
 
     @Test void inicioRespetaElRolYConservaLaPrioridadExistente() throws Exception {
         String[][] casos = {{"INSPECTOR", "/tecnico/inicio"}, {"ADMIN", "/dashboard"},
-                {"CLIENT", "/cliente/inicio"}, {"GUEST", "/error/403"}};
+                {"CLIENT", "/cliente/inicio"}, {"OPERADOR_GRUA", "/grua/servicios"}, {"GUEST", "/error/403"}};
         for (String[] caso : casos) {
             mvc.perform(get("/login").session(sesion(caso[0])))
                     .andExpect(redirectedUrl(caso[1]));
