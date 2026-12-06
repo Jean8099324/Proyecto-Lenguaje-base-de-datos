@@ -16,18 +16,15 @@ import org.springframework.stereotype.Service;
 /**
  * ACCIÓN SIMULADA: guarda las acciones del técnico en la memoria de la aplicación, sin escribir en Oracle.
  * Se pierde al reiniciar la aplicación. El SQL real está en SCRIPTS SQL/IA.
- * Reemplazar por TecnicoAtencionRepository cuando FIDE_REGISTRAR_SALIDA_UNIDAD_SP exista en Oracle.
+ * Con rescatevial.inspecciones.real=true se usa TecnicoAtencionRepository (Oracle).
  */
 @Service
-@ConditionalOnProperty(name = "rescatevial.tecnico.simulacion", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(name = "rescatevial.inspecciones.real", havingValue = "false", matchIfMissing = true)
 public class TecnicoAtencionSimulada implements TecnicoAtencion {
     private static final ZoneId COSTA_RICA = ZoneId.of("America/Costa_Rica");
     private static final long ESTADO_ASIGNADO = 4L;
 
     private final IncidenteService incidentes;
-    /* ACCIÓN SIMULADA: tarifa de la unidad técnica (tipo 3) copiada de Oracle; la real la da FIDE_OBTENER_TARIFA_POR_TIPO_UNIDAD_SP. */
-    private static final long KM_INCLUIDOS = 10;
-    private static final long PRECIO_KILOMETRO = 600;
 
     private final AsignacionTecnico asignaciones;
     private final DespachoService despacho;

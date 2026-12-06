@@ -4,9 +4,11 @@
     bottom: 1rem;
     z-index: 1150;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
     width: min(23rem, calc(100vw - 2rem));
-    height: min(32rem, calc(100vh - 2rem));
+    /* Alta: desde justo debajo del encabezado de la página (--chat-tope lo mide chat-aviso.js) hasta abajo. */
+    height: calc(100dvh - var(--chat-tope, 0px) - 1.5rem);
     overflow: hidden;
     background: #fff;
     border: 1px solid #b9cad8;
@@ -62,6 +64,157 @@
     border: 0;
 }
 
+/* Minimizada: solo queda la barra en la esquina, con la conversación cargada para restaurarla al instante. */
+.chat-flotante.chat-flotante-minimizado {
+    grid-template-rows: auto 0;
+    width: min(16rem, calc(100vw - 2rem));
+    height: auto;
+}
+
+.chat-flotante-minimizado iframe { visibility: hidden; }
+
+.chat-flotante-minimizado .chat-flotante-cabecera strong { cursor: pointer; }
+
+/* La flecha para volver solo tiene sentido dentro de una conversación abierta. */
+.chat-flotante-lista .chat-flotante-atras,
+.chat-flotante-minimizado .chat-flotante-atras { display: none; }
+
+/* Mensaje nuevo mientras está minimizada. */
+.chat-flotante-nuevo .chat-flotante-cabecera {
+    background: #c0392b;
+    animation: chat-flotante-latido 1.2s ease-in-out infinite;
+}
+
+.chat-flotante-nuevo .chat-flotante-cabecera strong::after {
+    content: ' · nuevo mensaje';
+    font-weight: 400;
+}
+
+@keyframes chat-flotante-latido {
+    50% { background: #e0533f; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .chat-flotante-nuevo .chat-flotante-cabecera { animation: none; }
+}
+
 @media print {
     .chat-flotante { display: none; }
 }
+
+/* Ventana cargándose oculta (al acercar el mouse al ícono de Mensajes). */
+.chat-flotante.chat-flotante-precargada { visibility: hidden; pointer-events: none; }
+
+/* Escondida a la derecha (botón ⇥ o el borde derecho): se desliza fuera y conserva la conversación cargada. */
+.chat-flotante { transition: transform .26s cubic-bezier(.2, .8, .2, 1), opacity .2s ease, visibility 0s linear 0s; }
+.chat-flotante.chat-flotante-escondida {
+    visibility: hidden; pointer-events: none; opacity: 0; transform: translateX(calc(100% + 1.5rem));
+    transition: transform .26s cubic-bezier(.4, 0, .6, 1), opacity .2s ease .06s, visibility 0s linear .26s;
+}
+/* Escondida, la ventana no avisa en la cabecera: avisa el borde derecho. */
+.chat-flotante-escondida.chat-flotante-nuevo .chat-flotante-cabecera { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+    .chat-flotante, .chat-flotante.chat-flotante-escondida { transition: none; }
+}
+
+/* Pregunta al cerrar sesión: enviar una copia del chat al correo, cerrar sin copia o cancelar. */
+.chat-salida {
+    box-sizing: border-box; inset: 0; margin: auto; width: min(23rem, calc(100% - 2rem)); max-height: calc(100% - 2rem);
+    padding: 1.25rem 1.25rem 1rem; overflow-y: auto;
+    border: 0; border-radius: 14px; color: #1f3347; background: #fff; font-family: inherit;
+    box-shadow: 0 18px 48px rgba(16, 42, 67, .28), 0 2px 6px rgba(16, 42, 67, .12);
+}
+.chat-salida[open] { animation: chat-salida-entrar .16s ease-out; }
+@keyframes chat-salida-entrar { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+.chat-salida::backdrop { background: rgba(15, 35, 55, .4); backdrop-filter: blur(2px); }
+.chat-salida [hidden] { display: none !important; }
+.chat-salida-cabecera { display: flex; align-items: center; gap: .5rem; margin-bottom: .35rem; }
+.chat-salida h2 { margin: 0; font-size: 1.05rem; font-weight: 700; line-height: 1.3; color: #1f3347; }
+.chat-salida p { margin: 0 0 .9rem; font-size: .9rem; line-height: 1.5; color: #5b6f82; }
+/* Correo: una línea discreta, sin tarjeta. */
+.chat-salida-destino { display: flex; align-items: baseline; flex-wrap: wrap; gap: .1rem .4rem; margin-bottom: .75rem; font-size: .84rem; color: #6b7f92; }
+.chat-salida-destino strong { color: #1f3347; font-weight: 600; overflow-wrap: anywhere; }
+.chat-salida .chat-salida-enlace {
+    padding: 0; border: 0; background: none; color: #256e9d; font: inherit; font-weight: 600; cursor: pointer;
+}
+.chat-salida .chat-salida-enlace:hover { text-decoration: underline; }
+.chat-salida-campo { margin-bottom: .75rem; }
+.chat-salida-campo label { display: block; margin-bottom: .3rem; font-size: .8rem; font-weight: 600; color: #4a5f73; }
+.chat-salida-campo input {
+    box-sizing: border-box; width: 100%; padding: .55rem .7rem; border: 1px solid #c9d6e2; border-radius: 8px;
+    font: inherit; font-size: .9rem; color: #1f3347;
+}
+.chat-salida-campo input:focus { outline: none; border-color: #256e9d; box-shadow: 0 0 0 3px rgba(37, 110, 157, .18); }
+.chat-salida .chat-salida-estado { margin: -.3rem 0 .75rem; color: #a12a35; font-size: .84rem; }
+.chat-salida-estado:empty { display: none; }
+.chat-salida-acciones { display: grid; gap: .5rem; }
+.chat-salida-acciones button {
+    display: inline-flex; align-items: center; justify-content: center; gap: .45rem; width: 100%;
+    padding: .6rem .9rem; border: 1px solid transparent; border-radius: 9px;
+    font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; transition: background-color .15s, border-color .15s;
+}
+.chat-salida-acciones button:disabled { opacity: .6; cursor: wait; }
+/* Un solo color fuerte: el botón principal. Lo demás, neutro. */
+.chat-salida-acciones .chat-salida-principal { background: #256e9d; color: #fff; }
+.chat-salida-acciones .chat-salida-principal:hover { background: #1d5a82; }
+.chat-salida-acciones .chat-salida-compartir { border-color: #d5dfe8; background: #fff; color: #1f3347; }
+.chat-salida-acciones .chat-salida-compartir i { color: #5b6f82; }
+.chat-salida-acciones .chat-salida-compartir:hover { background: #f5f8fb; }
+.chat-salida-acciones .chat-salida-compartir[hidden] { display: none; }
+/* Pie: dos enlaces de texto, sin bordes. */
+.chat-salida-pie { display: flex; justify-content: space-between; margin-top: .25rem; }
+.chat-salida-acciones .chat-salida-pie button { width: auto; padding: .45rem .6rem; font-weight: 500; }
+.chat-salida-acciones .chat-salida-cancelar { background: transparent; color: #5b6f82; }
+.chat-salida-acciones .chat-salida-cancelar:hover { background: #f0f4f7; }
+.chat-salida-acciones .chat-salida-eliminar { background: transparent; color: #a12a35; }
+.chat-salida-acciones .chat-salida-eliminar:hover { background: #fbf1f2; }
+.chat-salida-x {
+    flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; margin-left: auto; padding: 0;
+    border: 0; border-radius: 50%; background: transparent; color: #8a9bab; font-size: .85rem; cursor: pointer;
+}
+.chat-salida-x:hover { background: #f0f4f7; color: #1f3347; }
+.chat-salida button:focus-visible { outline: 2px solid #256e9d; outline-offset: 2px; }
+
+/* Cabecera más fina: semi-negrita ligera, íconos de línea y botones redondos discretos. */
+.chat-flotante-cabecera {
+    gap: .2rem;
+    min-height: 2.9rem;
+    box-sizing: border-box;
+    padding: .4rem .5rem .4rem 1rem;
+    background: linear-gradient(180deg, #1b5a85 0%, #174f76 100%);
+    border-bottom: 1px solid rgba(255, 255, 255, .08);
+}
+.chat-flotante-cabecera strong {
+    font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    font-size: .94rem;
+    font-weight: 600;
+    letter-spacing: .01em;
+    color: rgba(255, 255, 255, .97);
+    -webkit-font-smoothing: antialiased;
+}
+.chat-flotante-boton {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    color: rgba(255, 255, 255, .82);
+    transition: background-color .15s ease, color .15s ease;
+}
+.chat-flotante-boton svg { display: block; }
+.chat-flotante-boton:hover,
+.chat-flotante-boton:focus-visible { background: rgba(255, 255, 255, .14); color: #fff; }
+.chat-flotante-boton:focus-visible { outline: 2px solid rgba(255, 255, 255, .7); outline-offset: 1px; }
+.chat-flotante-atras { margin-left: -.5rem; }
+
+/* Arrastrar por la cabecera: despegada se ubica con left/top y es un poco más baja para moverla en cualquier dirección. */
+.chat-flotante-cabecera { cursor: grab; touch-action: none; user-select: none; }
+.chat-flotante.chat-flotante-movida {
+    right: auto;
+    bottom: auto;
+    height: min(34rem, calc(100dvh - var(--chat-tope, 0px) - 1.5rem));
+}
+.chat-flotante.chat-flotante-arrastrando {
+    transition: none;
+    box-shadow: 0 24px 56px rgba(16, 42, 67, .34), 0 2px 8px rgba(16, 42, 67, .14);
+}
+.chat-flotante-arrastrando .chat-flotante-cabecera { cursor: grabbing; }
+.chat-flotante-arrastrando iframe { pointer-events: none; }

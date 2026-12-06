@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Detalle de historial', true)}"></head>
+<body>
+<div class="app-layout">
+  <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+  <div class="main-content">
+    <header class="topbar">
+      <div class="topbar-left"><button type="button" class="menu-button" id="menuButton" aria-label="Abrir menú"><i class="bi bi-list"></i></button></div>
+      <div th:replace="~{fragments/perfil-topbar :: perfil}"></div>
+    </header>
+    <main class="page-content">
+      <section class="page-heading d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <div><h2 th:text="|Historial del incidente #${incidente['ID_INCIDENTE']}|">Historial del incidente</h2>
+          <p>Recorrido de atención desde el reporte hasta su cierre, cuando corresponda.</p></div>
+        <a class="btn btn-outline-secondary" th:href="@{/historial}"><i class="bi bi-arrow-left"></i> Volver al historial</a>
+      </section>
+
+      <section class="content-card card-section" aria-label="Información del incidente">
+        <div class="content-card-header"><h3>Datos del incidente</h3></div>
+        <div class="row g-3">
+          <div class="col-md-3"><small class="text-muted d-block">Vehículo</small><strong th:text="${incidente['PLACA']}">ABC123</strong></div>
+          <div class="col-md-3"><small class="text-muted d-block">Cliente / propietario</small><strong th:text="${incidente['CLIENTE']}">Cliente</strong></div>
+          <div class="col-md-3"><small class="text-muted d-block">Tipo de incidente</small><strong th:text="${incidente['TIPO']}">Avería</strong></div>
+          <div class="col-md-3"><small class="text-muted d-block">Estado actual</small><strong th:text="${incidente['ESTADO']}">En atención</strong></div>
+          <div class="col-md-3"><small class="text-muted d-block">Prioridad</small><span th:text="${incidente['PRIORIDAD']}">Media</span></div>
+          <div class="col-md-3"><small class="text-muted d-block">Reportado el</small>
+            <span th:if="${incidente['FECHA_REPORTE'] != null}" th:text="${#dates.format(incidente['FECHA_REPORTE'], 'dd/MM/yyyy')}"></span>
+            <span th:text="${incidente['HORA_REPORTE']}"></span></div>
+          <div class="col-md-3"><small class="text-muted d-block">Cerrado el</small>
+            <span th:if="${incidente['FECHA_CIERRE'] != null}" th:text="${#dates.format(incidente['FECHA_CIERRE'], 'dd/MM/yyyy')}"></span>
+            <span th:if="${incidente['FECHA_CIERRE'] == null}">Aún sin cierre registrado</span>
+            <span th:text="${incidente['HORA_CIERRE']}"></span></div>
+          <div class="col-md-3"><small class="text-muted d-block">Taller</small><span th:text="${incidente['TALLER'] != null ? incidente['TALLER'] : 'No asignado'}"></span></div>
+          <div class="col-12"><small class="text-muted d-block">Descripción</small><span th:text="${incidente['DETALLES'] != null ? incidente['DETALLES'] : 'Sin observaciones registradas'}"></span></div>
+        </div>
+      </section>
+
+      <section class="content-card card-section mt-3" aria-label="Línea de tiempo">
+        <div class="content-card-header"><h3><i class="bi bi-clock-history"></i> Línea de tiempo</h3></div>
+        <p class="text-muted small">Los registros sin fecha aparecen al final; no se les asigna una fecha inventada.</p>
+        <div th:if="${#lists.isEmpty(eventos)}" class="text-muted">No hay eventos registrados.</div>
+        <ol class="historial-timeline" th:if="${!#lists.isEmpty(eventos)}">
+          <li th:each="evento : ${eventos}">
+            <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+              <strong th:text="${evento['TIPO']}">Reporte inicial</strong>
+              <span class="text-muted small">
+                <span th:if="${evento['FECHA_EVENTO'] != null}" th:text="${#dates.format(evento['FECHA_EVENTO'], 'dd/MM/yyyy')}"></span>
+                <span th:if="${evento['FECHA_EVENTO'] == null}">Fecha no registrada</span>
+                <span th:if="${evento['HORA_EVENTO'] != null}" th:text="${evento['HORA_EVENTO']}"></span>
+              </span>
+            </div>
+            <div class="text-muted" th:if="${evento['DETALLE'] != null}" th:text="${evento['DETALLE']}"></div>
+            <small th:if="${evento['RESPONSABLE'] != null and !#strings.isEmpty(evento['RESPONSABLE'])}"
+                   th:text="|Responsable: ${evento['RESPONSABLE']}|"></small>
+          </li>
+        </ol>
+      </section>
+
+      <section class="content-card card-section mt-3" aria-label="Unidades y responsables">
+        <div class="content-card-header"><h3><i class="bi bi-truck"></i> Unidades y responsables</h3></div>
+        <div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>Unidad</th><th>Tipo</th><th>Responsable</th><th>Salida</th><th>Regreso</th><th>Km inicial / final</th><th>Estado</th></tr></thead><tbody>
+          <tr th:each="r : ${recursos}"><td th:text="${r['NOMBRE_UNIDAD']}"></td><td th:text="${r['TIPO_UNIDAD']}"></td>
+            <td th:text="${r['RESPONSABLE']}"></td>
+            <td><span th:if="${r['FECHA_SALIDA_UNIDAD'] != null}" th:text="${#dates.format(r['FECHA_SALIDA_UNIDAD'],'dd/MM/yyyy')}"></span> <span th:text="${r['HORA_SALIDA_UNIDAD']}"></span></td>
+            <td><span th:if="${r['FECHA_REGRESO_UNIDAD'] != null}" th:text="${#dates.format(r['FECHA_REGRESO_UNIDAD'],'dd/MM/yyyy')}"></span> <span th:text="${r['HORA_REGRESO_UNIDAD']}"></span></td>
+            <td><span th:text="${r['KILOMETRAJE_INICIAL']}"></span> / <span th:text="${r['KILOMETRAJE_FINAL']}"></span></td>
+            <td th:text="${r['ESTADO']}"></td></tr>
+          <tr th:if="${#lists.isEmpty(recursos)}"><td colspan="7" class="text-muted">Sin asignaciones de unidades registradas.</td></tr>
+        </tbody></table></div>
+      </section>
+
+      <section class="content-card card-section mt-3" aria-label="Servicios realizados">
+        <div class="content-card-header"><h3><i class="bi bi-clipboard-check"></i> Servicios y kilometraje</h3></div>
+        <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Concepto</th><th>Cantidad</th><th>Precio unitario</th><th>Importe</th><th>Estado</th><th>Autorizado por</th></tr></thead><tbody>
+          <tr th:each="s : ${servicios}"><td th:text="${s['CONCEPTO']}"></td><td th:text="${s['CANTIDAD']}"></td>
+            <td th:text="|₡ ${s['PRECIO_UNITARIO_APLICADO']}|"></td><td th:text="|₡ ${s['TOTAL']}|"></td>
+            <td th:text="${s['ESTADO']}"></td><td th:text="${s['AUTORIZADO_POR']}"></td></tr>
+          <tr th:if="${#lists.isEmpty(servicios)}"><td colspan="6" class="text-muted">Sin servicios adicionales registrados.</td></tr>
+        </tbody></table></div>
+      </section>
+
+      <section class="content-card card-section mt-3" aria-label="Reparaciones y repuestos">
+        <div class="content-card-header"><h3><i class="bi bi-tools"></i> Reparaciones y repuestos</h3></div>
+        <div th:each="r : ${reparaciones}" class="border-bottom pb-2 mb-2">
+          <strong th:text="|Reparación #${r['ID_REPARACION']}|"></strong>
+          <p class="mb-1" th:text="${r['DESCRIPCION_REPARACION']}"></p>
+          <div class="small text-muted">Mecánico: <span th:text="${r['MECANICO']}"></span> · Estado: <span th:text="${r['ESTADO']}"></span>
+            · Horas: <span th:text="${r['HORAS_TRABAJADAS']}"></span> · Servicio: ₡<span th:text="${r['COSTO_SERVICIO']}"></span></div>
+        </div>
+        <div th:if="${#lists.isEmpty(reparaciones)}" class="text-muted mb-3">Sin reparaciones registradas.</div>
+        <h4 class="h6">Repuestos utilizados</h4>
+        <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Repuesto</th><th>Reparación</th><th>Cantidad</th><th>Precio</th><th>Importe</th></tr></thead><tbody>
+          <tr th:each="r : ${repuestos}"><td th:text="${r['NOMBRE_REPUESTO']}"></td><td th:text="${r['ID_REPARACION']}"></td><td th:text="${r['CANTIDAD']}"></td><td th:text="|₡ ${r['PRECIO']}|"></td><td th:text="|₡ ${r['TOTAL']}|"></td></tr>
+          <tr th:if="${#lists.isEmpty(repuestos)}"><td colspan="5" class="text-muted">Sin repuestos vinculados a reparaciones.</td></tr>
+        </tbody></table></div>
+        <h4 class="h6 mt-3">Movimientos de inventario</h4>
+        <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Repuesto</th><th>Movimiento</th><th>Cantidad</th><th>Fecha</th><th>Observaciones</th></tr></thead><tbody>
+          <tr th:each="m : ${movimientos}"><td th:text="${m['NOMBRE_REPUESTO']}"></td><td th:text="${m['TIPO_MOVIMIENTO']}"></td><td th:text="${m['CANTIDAD']}"></td>
+            <td><span th:if="${m['FECHA_MOVIMIENTO'] != null}" th:text="${#dates.format(m['FECHA_MOVIMIENTO'],'dd/MM/yyyy')}"></span></td>
+            <td th:text="${m['OBSERVACIONES']}"></td></tr>
+          <tr th:if="${#lists.isEmpty(movimientos)}"><td colspan="5" class="text-muted">Sin movimientos asociados a este incidente.</td></tr>
+        </tbody></table></div>
+      </section>
+
+      <section class="content-card card-section mt-3" aria-label="Evidencias">
+        <div class="content-card-header"><h3><i class="bi bi-images"></i> Evidencias</h3></div>
+        <div th:if="${#lists.isEmpty(evidencias)}" class="text-muted">No hay evidencias activas registradas.</div>
+        <div class="row g-3" th:if="${!#lists.isEmpty(evidencias)}">
+          <div class="col-sm-6 col-lg-4" th:each="ev : ${evidencias}">
+            <div class="border rounded p-3 h-100">
+              <i class="bi bi-file-earmark-image"></i>
+              <strong class="d-block text-break" th:text="${ev['NOMBRE_ARCHIVO_ORIGINAL']}"></strong>
+              <small class="text-muted" th:if="${ev['FECHA_CARGA'] != null}" th:text="${#dates.format(ev['FECHA_CARGA'], 'dd/MM/yyyy HH:mm')}"></small>
+              <a class="d-block mt-2" target="_blank" rel="noopener"
+                 th:href="@{/incidentes/{id}/evidencias/{e}/archivo(id=${incidente['ID_INCIDENTE']},e=${ev['ID_EVIDENCIA']})}">Ver archivo</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="content-card card-section mt-3" aria-label="Costos y pagos">
+        <div class="content-card-header"><h3><i class="bi bi-receipt"></i> Proformas, facturas y pagos</h3></div>
+        <h4 class="h6">Proformas (estimaciones, no cobros)</h4>
+        <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Proforma</th><th>Versión</th><th>Creada</th><th>Estimado</th><th>Estado</th></tr></thead><tbody>
+          <tr th:each="p : ${proformas}"><td th:text="|#${p['ID_PROFORMA']}|"></td><td th:text="${p['NUMERO_VERSION']}"></td>
+            <td><span th:if="${p['FECHA_CREACION'] != null}" th:text="${#dates.format(p['FECHA_CREACION'],'dd/MM/yyyy')}"></span></td>
+            <td th:text="|₡ ${p['TOTAL_ESTIMADO']}|"></td><td th:text="${p['ESTADO']}"></td></tr>
+          <tr th:if="${#lists.isEmpty(proformas)}"><td colspan="5" class="text-muted">Sin proformas registradas.</td></tr>
+        </tbody></table></div>
+        <h4 class="h6 mt-3">Facturas</h4>
+        <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Factura</th><th>Fecha</th><th>Total</th><th>Pagado registrado</th><th>Estado</th></tr></thead><tbody>
+          <tr th:each="f : ${facturas}"><td th:text="|#${f['ID_FACTURA']}|"></td>
+            <td><span th:if="${f['FECHA_FACTURA'] != null}" th:text="${#dates.format(f['FECHA_FACTURA'],'dd/MM/yyyy')}"></span></td>
+            <td th:text="|₡ ${f['TOTAL_FACTURA']}|"></td><td th:text="|₡ ${f['TOTAL_PAGADO']}|"></td><td th:text="${f['ESTADO']}"></td></tr>
+          <tr th:if="${#lists.isEmpty(facturas)}"><td colspan="5" class="text-muted">Sin facturas registradas.</td></tr>
+        </tbody></table></div>
+        <h4 class="h6 mt-3">Pagos</h4>
+        <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Pago</th><th>Factura</th><th>Fecha</th><th>Monto</th><th>Método</th><th>Estado</th></tr></thead><tbody>
+          <tr th:each="p : ${pagos}"><td th:text="|#${p['ID_PAGO']}|"></td><td th:text="${p['ID_FACTURA']}"></td>
+            <td><span th:if="${p['FECHA_PAGO'] != null}" th:text="${#dates.format(p['FECHA_PAGO'],'dd/MM/yyyy')}"></span></td>
+            <td th:text="|₡ ${p['MONTO_APORTADO']}|"></td><td th:text="${p['METODO']}"></td><td th:text="${p['ESTADO']}"></td></tr>
+          <tr th:if="${#lists.isEmpty(pagos)}"><td colspan="6" class="text-muted">Sin pagos registrados.</td></tr>
+        </tbody></table></div>
+        <h4 class="h6 mt-3">Solicitudes y transacciones de pago</h4>
+        <p class="text-muted small">Una transacción pendiente o rechazada no significa que el cliente haya pagado.</p>
+        <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Transacción</th><th>Factura</th><th>Fecha</th><th>Monto</th><th>Método</th><th>Estado</th><th>Tipo</th></tr></thead><tbody>
+          <tr th:each="t : ${transacciones}"><td th:text="|#${t['ID_TRANSACCION']}|"></td><td th:text="${t['ID_FACTURA']}"></td>
+            <td><span th:if="${t['FECHA_TRANSACCION'] != null}" th:text="${#dates.format(t['FECHA_TRANSACCION'],'dd/MM/yyyy HH:mm')}"></span></td>
+            <td th:text="|₡ ${t['MONTO']}|"></td><td th:text="${t['METODO']}"></td><td th:text="${t['ESTADO']}"></td>
+            <td th:text="${t['ES_SIMULADO'] == 'S' ? 'Simulada' : 'Real'}"></td></tr>
+          <tr th:if="${#lists.isEmpty(transacciones)}"><td colspan="7" class="text-muted">Sin transacciones registradas.</td></tr>
+        </tbody></table></div>
+      </section>
+      <p class="text-muted small mt-3"><i class="bi bi-info-circle"></i> El historial muestra únicamente información persistida en Oracle. Las acciones simuladas en memoria no forman parte del historial definitivo.</p>
+    </main>
+  </div>
+</div>
+<style>
+.historial-timeline{list-style:none;padding-left:1.8rem;margin:1rem 0 0;position:relative}
+.historial-timeline::before{content:"";position:absolute;top:.5rem;bottom:.5rem;left:.55rem;border-left:2px solid #d4dce6}
+.historial-timeline li{position:relative;padding:0 0 1.15rem .2rem}
+.historial-timeline li::before{content:"";position:absolute;left:-1.52rem;top:.38rem;width:.68rem;height:.68rem;background:#db2c46;border:2px solid white;border-radius:50%;box-shadow:0 0 0 2px #db2c46}
+</style>
+<script src="/js/sidebar.js"></script>
+</body>
+</html>

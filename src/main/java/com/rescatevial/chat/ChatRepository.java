@@ -25,6 +25,8 @@ class ChatRepository {
     private final MVMap<String, Long> solicitudes;
     // Guarda el último id usado, para no repetir ids aunque se borren los mensajes más recientes.
     private final MVMap<String, Long> contadores;
+    // Último mensaje leído por cada usuario en cada conversación (usuario/contacto → id): da los no leídos.
+    private final MVMap<String, Long> leidos;
 
     ChatRepository(@Value("${rescatevial.chat.archivo:}") String ruta) {
         var configuracion = new MVStore.Builder().autoCommitDisabled();
@@ -36,6 +38,7 @@ class ChatRepository {
         participantes = almacen.openMap("participantes");
         solicitudes = almacen.openMap("solicitudes");
         contadores = almacen.openMap("contadores");
+        leidos = almacen.openMap("leidos");
     }
 
     synchronized List<Conversacion> bandeja(long usuario) {
@@ -49,11 +52,33 @@ class ChatRepository {
             String[] mensaje = mensajes.get(id);
             boolean propio = mensaje[0].equals(Long.toString(usuario));
             long contacto = Long.parseLong(grupo.substring(20, 39));
-            bandeja.add(new Conversacion(contacto, propio ? mensaje[3] : mensaje[1], mensaje[4], id, !propio, esZumbido(mensaje)));
+            bandeja.add(new Conversacion(contacto, propio ? mensaje[3] : mensaje[1], mensaje[4], id, !propio,
+                    esZumbido(mensaje), sinLeer(usuario, grupo)));
             entrada = participantes.ceilingKey(grupo + ':');
         }
         bandeja.sort(Comparator.comparingLong(Conversacion::ultimoId).reversed());
         return bandeja;
+    }
+
+    // Mensajes recibidos después del último leído en esta conversación.
+    private int sinLeer(long usuario, String grupo) {
+        long leido = leidos.getOrDefault(grupo, 0L);
+        int cuenta = 0;
+        String propio = Long.toString(usuario);
+        for (String clave = participantes.higherKey(grupo + segmento(leido)); clave != null && clave.startsWith(grupo);
+                clave = participantes.higherKey(clave)) {
+            String[] mensaje = mensajes.get(participantes.get(clave));
+            if (mensaje != null && !mensaje[0].equals(propio)) cuenta++;
+        }
+        return cuenta;
+    }
+
+    /** El usuario vio la conversación hasta este mensaje. */
+    synchronized void marcarLeido(long usuario, long contacto, long hasta) {
+        String grupo = segmento(usuario) + segmento(contacto);
+        if (hasta <= leidos.getOrDefault(grupo, 0L)) return;
+        leidos.put(grupo, hasta);
+        almacen.commit();
     }
 
     synchronized List<Mensaje> mensajes(long usuario, long contacto, long antes) {
@@ -129,6 +154,7 @@ class ChatRepository {
             return;
         }
         try {
+            leidos.remove(prefijo);
             Set<Long> eliminados = new HashSet<>();
             for (String clave : claves) {
                 long id = participantes.remove(clave);
@@ -152,6 +178,22 @@ class ChatRepository {
         }
     }
 
+    /** Conversaciones (de cada usuario) cuyo último mensaje es anterior al límite: ya cumplieron sus 24 horas. */
+    synchronized List<Vencida> vencidas(Instant limite) {
+        List<Vencida> vencidas = new ArrayList<>();
+        String entrada = participantes.firstKey();
+        while (entrada != null) {
+            String grupo = entrada.substring(0, 40);
+            String ultima = participantes.lowerKey(grupo + ':');
+            String[] mensaje = mensajes.get(participantes.get(ultima));
+            if (mensaje != null && Instant.parse(mensaje[5]).isBefore(limite)) {
+                vencidas.add(new Vencida(Long.parseLong(grupo.substring(0, 19)), Long.parseLong(grupo.substring(20, 39))));
+            }
+            entrada = participantes.ceilingKey(grupo + ':');
+        }
+        return vencidas;
+    }
+
     private static boolean esZumbido(String[] mensaje) {
         return mensaje.length > 6 && Boolean.parseBoolean(mensaje[6]);
     }
@@ -168,7 +210,9 @@ class ChatRepository {
     }
 
     record Contacto(long id, String nombre) implements Serializable {}
-    record Conversacion(long contacto, String nombre, String ultimoMensaje, long ultimoId, boolean recibido, boolean zumbido) {}
+    record Conversacion(long contacto, String nombre, String ultimoMensaje, long ultimoId, boolean recibido, boolean zumbido,
+                        int sinLeer) {}
     record Mensaje(long id, boolean propio, String texto, String enviado, boolean zumbido) {}
+    record Vencida(long usuario, long contacto) {}
     record Linea(boolean propio, String remitente, String destinatario, String texto, String enviado, boolean zumbido) {}
 }

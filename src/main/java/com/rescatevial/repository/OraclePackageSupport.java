@@ -39,4 +39,24 @@ final class OraclePackageSupport {
     static MapSqlParameterSource parameters() {
         return new MapSqlParameterSource();
     }
+
+    /**
+     * Error de regla del paquete (RAISE_APPLICATION_ERROR -20000…-20999) como mensaje para la persona, p. ej.
+     * "ORA-20802: EL INCIDENTE DEBE DE ESTAR REPORTADO" → "El incidente debe de estar reportado.".
+     * Otros errores de Oracle se devuelven tal cual.
+     */
+    static RuntimeException errorDeNegocio(org.springframework.dao.DataAccessException error) {
+        Throwable causa = error;
+        while (causa != null) {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("ORA-20\\d{3}: ([^\\n]+)")
+                    .matcher(String.valueOf(causa.getMessage()));
+            if (m.find()) {
+                String texto = m.group(1).trim().toLowerCase(java.util.Locale.ROOT);
+                texto = Character.toUpperCase(texto.charAt(0)) + texto.substring(1);
+                return new IllegalArgumentException(texto.endsWith(".") ? texto : texto + ".", error);
+            }
+            causa = causa.getCause();
+        }
+        return error;
+    }
 }

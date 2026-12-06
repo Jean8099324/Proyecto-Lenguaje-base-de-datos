@@ -1,5 +1,6 @@
 package com.rescatevial.controller;
 
+import com.rescatevial.chat.ConsumoIA;
 import com.rescatevial.SecurityConfig;
 import com.rescatevial.service.DashboardService;
 import java.util.Locale;
@@ -17,9 +18,13 @@ public class IndexController {
     private final DashboardService dashboardService;
     private final boolean githubDisponible;
 
+    private final ConsumoIA consumoIA;
+
     public IndexController(DashboardService dashboardService,
-            ObjectProvider<ClientRegistrationRepository> clientesOAuth) {
+            ObjectProvider<ClientRegistrationRepository> clientesOAuth,
+            ConsumoIA consumoIA) {
         this.dashboardService = dashboardService;
+        this.consumoIA = consumoIA;
         this.githubDisponible = clientesOAuth.getIfAvailable() != null;
     }
 
@@ -39,6 +44,9 @@ public class IndexController {
                 .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
         model.addAttribute("esAdministrador", administrador);
         model.addAttribute("portalCliente", !administrador);
+        // El consumo de la IA (costo interno) solo lo ven los administradores.
+        if (administrador)
+            model.addAttribute("consumoIA", consumoIA.resumen());
         return "acerca-de/index";
     }
 

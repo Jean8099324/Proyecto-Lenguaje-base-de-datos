@@ -4,11 +4,16 @@ import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 
 import org.springframework.beans.factory.annotation.Value;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
+import org.springframework.web.util.HtmlUtils;
 
 /*
  * MODULO DE CORREOS ELECTRONICOS
@@ -89,6 +94,7 @@ public class CorreoService {
 
     public void enviarRespaldoChat(
             String destinatario,
+            String nombre,
             String contacto,
             String conversacion) {
 
@@ -98,26 +104,106 @@ public class CorreoService {
                     "Configure MAIL_PASSWORD con una clave de aplicación de Gmail.");
         }
 
-        SimpleMailMessage mensaje = new SimpleMailMessage();
-
-        mensaje.setFrom(remitente);
-        mensaje.setTo(destinatario);
-
-        mensaje.setSubject(
-                "Respaldo de tu chat con "
-                        + contacto
-                        + " - Rescate Vial CR");
-
-        mensaje.setText("""
-                Hola,
+        String saludo = saludo(nombre);
+        String texto = """
+                %s
 
                 Este es el respaldo de tu conversación con %s en Rescate Vial CR.
                 Las horas están en hora de Costa Rica.
 
                 %s
-                """.formatted(contacto, conversacion));
+                """.formatted(saludo, contacto, conversacion);
 
-        mailSender.send(mensaje);
+        try {
+            // HTML con el logo incrustado (cid) y versión de texto para clientes sin HTML.
+            MimeMessage mensaje = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(mensaje, true, "UTF-8");
+            helper.setFrom(remitente);
+            helper.setTo(destinatario);
+            helper.setSubject("Respaldo de tu chat con " + contacto + " - Rescate Vial CR");
+            helper.setText(texto, htmlRespaldoChat(saludo, contacto, conversacion));
+            helper.addInline("logo", new ClassPathResource("static/img/logo-factura.png"), "image/png");
+            mailSender.send(mensaje);
+        } catch (MessagingException e) {
+            throw new IllegalStateException("No se pudo preparar el correo de respaldo.", e);
+        }
+    }
+
+    // Líneas del respaldo: "===== Nombre =====" abre una conversación; "[fecha hora] Autor: texto" es un mensaje;
+    // cualquier otra línea continúa el mensaje anterior (mensajes de varias líneas).
+    private static final Pattern LINEA_MENSAJE = Pattern.compile("^\\[([^\\]]+)] ([^:]{1,120}): (.*)$");
+    private static final Pattern LINEA_SECCION = Pattern.compile("^===== (.+) =====$");
+
+    // "Hola, Andrea:" con el primer nombre en formato de nombre propio; sin nombre, "Hola:".
+    private static String saludo(String nombre) {
+        String primero = nombre == null ? "" : nombre.strip().split("\s+")[0];
+        if (primero.isEmpty()) return "Hola:";
+        return "Hola, " + primero.substring(0, 1).toUpperCase() + primero.substring(1).toLowerCase() + ":";
+    }
+
+    private static String htmlRespaldoChat(String saludo, String contacto, String conversacion) {
+        StringBuilder cuerpo = new StringBuilder();
+        StringBuilder actual = null;
+        for (String linea : conversacion.split("\\R")) {
+            Matcher seccion = LINEA_SECCION.matcher(linea);
+            Matcher mensaje = LINEA_MENSAJE.matcher(linea);
+            if (seccion.matches()) {
+                cerrarMensaje(cuerpo, actual);
+                actual = null;
+                cuerpo.append("<tr><td style=\"padding:18px 0 6px;font-size:13px;font-weight:700;color:#1f3347;"
+                        + "border-bottom:1px solid #e8eef3\">").append(HtmlUtils.htmlEscape(seccion.group(1))).append("</td></tr>");
+            } else if (mensaje.matches()) {
+                cerrarMensaje(cuerpo, actual);
+                boolean propio = mensaje.group(2).equals("Yo");
+                actual = new StringBuilder();
+                actual.append("<tr><td style=\"padding:6px 0\" align=\"").append(propio ? "right" : "left").append("\">")
+                        .append("<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:85%;\">")
+                        .append("<tr><td style=\"padding:9px 12px;border-radius:12px;background:")
+                        .append(propio ? "#e8f1f8" : "#f3f5f8").append(";\">")
+                        .append("<div style=\"font-size:12px;color:#5b6f82;margin-bottom:3px\"><strong style=\"color:#1f3347\">")
+                        .append(HtmlUtils.htmlEscape(propio ? "Tú" : mensaje.group(2))).append("</strong> · ")
+                        .append(HtmlUtils.htmlEscape(mensaje.group(1))).append("</div>")
+                        .append("<div style=\"font-size:14px;line-height:1.45;color:#1f3347\">")
+                        .append(HtmlUtils.htmlEscape(mensaje.group(3)));
+            } else if (actual != null && !linea.isBlank()) {
+                actual.append("<br>").append(HtmlUtils.htmlEscape(linea));
+            }
+        }
+        cerrarMensaje(cuerpo, actual);
+        return """
+                <!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"></head>
+                <body style="margin:0;padding:0;background:#f2f5f8;font-family:'Segoe UI',Arial,sans-serif">
+                <table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="background:#f2f5f8;padding:24px 12px">
+                <tr><td align="center">
+                <table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:14px;overflow:hidden">
+                  <tr><td style="background:#102a43;padding:20px 24px">
+                    <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+                      <td><img src="cid:logo" width="44" height="44" alt="Rescate Vial CR" style="display:block;border-radius:10px"></td>
+                      <td style="padding-left:12px;color:#ffffff;font-size:18px;font-weight:700">Rescate Vial CR
+                        <div style="font-size:12px;font-weight:400;color:#c3d3e2">Gestión de Asistencia Vial</div></td>
+                    </tr></table>
+                  </td></tr>
+                  <tr><td style="padding:24px 24px 8px">
+                    <p style="margin:0 0 14px;font-size:16px;color:#1f3347">%s</p>
+                    <h1 style="margin:0 0 6px;font-size:20px;color:#1f3347">Respaldo de tu conversación</h1>
+                    <p style="margin:0;font-size:14px;line-height:1.5;color:#5b6f82">Esta es la copia de tu chat con
+                      <strong style="color:#1f3347">%s</strong>. Las horas están en hora de Costa Rica.</p>
+                  </td></tr>
+                  <tr><td style="padding:8px 24px 24px">
+                    <table role="presentation" width="100%%" cellpadding="0" cellspacing="0">%s</table>
+                  </td></tr>
+                  <tr><td style="padding:16px 24px;background:#f7f9fb;border-top:1px solid #e8eef3;font-size:12px;line-height:1.5;color:#8a9bab">
+                    Recibiste este correo como respaldo de tu chat en Rescate Vial CR.<br>
+                    Rescate Vial CR es un proyecto académico del curso SC-504 Lenguaje de Datos.
+                  </td></tr>
+                </table>
+                </td></tr></table>
+                </body></html>
+                """.formatted(HtmlUtils.htmlEscape(saludo), HtmlUtils.htmlEscape(contacto), cuerpo);
+    }
+
+    private static void cerrarMensaje(StringBuilder cuerpo, StringBuilder actual) {
+        if (actual != null) cuerpo.append(actual).append("</div></td></tr></table></td></tr>");
     }
 
     /*

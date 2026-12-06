@@ -144,7 +144,7 @@
         });
     }
 
-    // Alguien inicia sesión por SSH: la puerta se abre.
+    // Alguien inicia sesión: la puerta se abre.
     const entrada = () => puerta([1047, 1319]);
     // Alguien cierra sesión o se corta su conexión: la puerta se cierra.
     const salida = () => puerta([1319, 1047]);

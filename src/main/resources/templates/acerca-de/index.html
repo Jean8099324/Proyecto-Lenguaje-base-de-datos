@@ -34,6 +34,76 @@
                 </div>
             </section>
 
+            <section th:if="${consumoIA != null}" th:with="c=${consumoIA}"
+                     class="dashboard-card about-info-card about-ia-card" aria-labelledby="aboutIaTitle">
+                <div class="about-info-card__body">
+                    <div class="about-ia-encabezado">
+                        <div>
+                            <h2 id="aboutIaTitle">Consumo de IA del bot de soporte</h2>
+                            <p class="about-ia-estado">
+                                <span th:classappend="${c.activa} ? ' about-ia-activa'"
+                                      th:text="${c.activa} ? 'IA activa · ' + ${c.proveedor} : 'IA inactiva (sin GEMINI_API_KEY): responde solo el bot de reglas'">IA activa</span>
+                                · Modelo <code th:text="${c.modelo}">gemini-flash-lite-latest</code>
+                                <th:block th:if="${c.desde != null}">· Registro desde <span th:text="${c.desde}"></span></th:block>
+                            </p>
+                        </div>
+                    </div>
+
+                    <h3 class="about-ia-subtitulo">Gasto</h3>
+                    <dl class="about-ia-cifras">
+                        <div class="about-ia-destacada"><dt>Gasto total</dt><dd th:text="'US$ ' + ${#numbers.formatDecimal(c.costoUsd, 1, 'COMMA', 4, 'POINT')}">US$ 0.0000</dd></div>
+                        <div><dt>Hoy</dt><dd th:text="'US$ ' + ${#numbers.formatDecimal(c.costoHoy, 1, 'COMMA', 4, 'POINT')}">0</dd></div>
+                        <div><dt>Últimos 7 días</dt><dd th:text="'US$ ' + ${#numbers.formatDecimal(c.costo7Dias, 1, 'COMMA', 4, 'POINT')}">0</dd></div>
+                        <div><dt>Últimos 30 días</dt><dd th:text="'US$ ' + ${#numbers.formatDecimal(c.costo30Dias, 1, 'COMMA', 4, 'POINT')}">0</dd></div>
+                        <div><dt>Proyección a 30 días</dt><dd th:text="'US$ ' + ${#numbers.formatDecimal(c.proyeccionMes, 1, 'COMMA', 2, 'POINT')}">0</dd>
+                            <small>Ritmo de los últimos 7 días</small></div>
+                    </dl>
+
+                    <h3 class="about-ia-subtitulo">Uso</h3>
+                    <dl class="about-ia-cifras">
+                        <div><dt>Respuestas con IA</dt><dd th:text="${#numbers.formatInteger(c.respuestasIA, 1, 'COMMA')}">0</dd></div>
+                        <div><dt>Tokens totales</dt><dd th:text="${#numbers.formatInteger(c.total(), 1, 'COMMA')}">0</dd></div>
+                        <div><dt>Entrada</dt><dd th:text="${#numbers.formatInteger(c.entrada + c.cacheEscrita, 1, 'COMMA')}">0</dd></div>
+                        <div><dt>Salida</dt><dd th:text="${#numbers.formatInteger(c.salida, 1, 'COMMA')}">0</dd></div>
+                        <div><dt>Leídos de caché</dt><dd th:text="${#numbers.formatInteger(c.cacheLeida, 1, 'COMMA')}">0</dd></div>
+                    </dl>
+
+                    <h3 class="about-ia-subtitulo">Eficiencia e impacto</h3>
+                    <dl class="about-ia-cifras">
+                        <div><dt>Costo por respuesta</dt><dd th:text="'US$ ' + ${#numbers.formatDecimal(c.costoPorRespuesta, 1, 'COMMA', 4, 'POINT')}">0</dd></div>
+                        <div><dt>Tokens por respuesta</dt><dd th:text="${#numbers.formatInteger(c.tokensPorRespuesta, 1, 'COMMA')}">0</dd></div>
+                        <div><dt>Tiempo de respuesta</dt><dd th:text="${#numbers.formatDecimal(c.segundosPorRespuesta, 1, 1, 'POINT')} + ' s'">0 s</dd></div>
+                        <div><dt>Resueltas sin IA</dt><dd th:text="${c.porcentajeReglas} + ' %'">0 %</dd>
+                            <small th:text="${#numbers.formatInteger(c.respuestasReglas, 1, 'COMMA')} + ' por el bot de reglas'"></small></div>
+                        <div><dt>Ahorro estimado</dt><dd th:text="'US$ ' + ${#numbers.formatDecimal(c.ahorroUsd, 1, 'COMMA', 4, 'POINT')}">0</dd>
+                            <small>Lo que habrían costado con IA</small></div>
+                        <div><dt>Aprovechamiento de caché</dt><dd th:text="${c.porcentajeCache} + ' %'">0 %</dd>
+                            <small>De los tokens de entrada</small></div>
+                    </dl>
+
+                    <div class="about-ia-graficos">
+                        <figure th:replace="~{this :: grafico(${c.porDia}, 'Tokens por día', 'Últimos 14 días', 'Día de mayor consumo')}"></figure>
+                        <figure th:replace="~{this :: grafico(${c.ultimas24Horas}, 'Tokens por hora', 'Últimas 24 horas', 'Hora de mayor consumo')}"></figure>
+                        <figure th:replace="~{this :: grafico(${c.horasDelDia}, 'Horas de mayor consumo', 'Tokens acumulados por hora del día, todo el historial', 'Hora pico')}"></figure>
+                        <figure class="about-ia-grafico">
+                            <figcaption><strong>Días de mayor consumo</strong><span>Los 5 días con más tokens</span></figcaption>
+                            <ol class="about-ia-ranking" th:if="${!c.diasMayorConsumo.isEmpty()}">
+                                <li th:each="d : ${c.diasMayorConsumo}">
+                                    <span th:text="${d.etiqueta}">Día</span>
+                                    <strong th:text="${#numbers.formatInteger(d.tokens, 1, 'COMMA')} + ' tokens'">0</strong>
+                                    <small th:text="${d.respuestasIA} + ' respuestas con IA · US$ ' + ${#numbers.formatDecimal(d.costoUsd, 1, 'COMMA', 4, 'POINT')}"></small>
+                                </li>
+                            </ol>
+                            <p class="about-ia-vacio" th:if="${c.diasMayorConsumo.isEmpty()}">Aún no hay consumo registrado.</p>
+                        </figure>
+                    </div>
+
+                    <p class="about-ia-nota">Datos que registra la aplicación con el uso que informa la API en cada respuesta.
+                        Gemini en su nivel gratuito no tiene costo (con límite de solicitudes por minuto y por día).
+                        Los datos oficiales están en Google AI Studio.</p>
+                </div>
+            </section>
+
             <section class="certificate-status-panel certificate-status-panel--unavailable"
                      data-certificate-about role="status" aria-live="polite">
                 <span class="certificate-status-panel__eyebrow">Seguridad de conexión</span>
@@ -45,6 +115,37 @@
         </main>
     </div>
 </div>
+<th:block th:remove="all">
+    <!-- Gráfico de barras de una serie (gasto), con tooltip por barra y tabla para lectores de pantalla. -->
+    <figure class="about-ia-grafico" th:fragment="grafico(g, titulo, detalle, nombrePico)">
+        <figcaption>
+            <strong th:text="${titulo}">Título</strong><span th:text="${detalle}">Detalle</span>
+        </figcaption>
+        <p class="about-ia-pico" th:if="${g.pico != null}">
+            <th:block th:text="${nombrePico} + ': '"></th:block>
+            <strong th:text="${g.pico.detalle}"></strong>
+            <th:block th:text="' · ' + ${#numbers.formatInteger(g.pico.tokens, 1, 'COMMA')} + ' tokens'"></th:block>
+        </p>
+        <div class="about-ia-barras" aria-hidden="true" th:style="'--columnas:' + ${g.barras.size()}">
+            <div class="about-ia-columna" th:each="b, i : ${g.barras}" th:classappend="${b.pico} ? ' about-ia-columna-pico'"
+                 th:title="${b.detalle} + ' — ' + ${b.tokens} + ' tokens · ' + ${b.respuestasIA} + ' respuestas IA · ' + ${b.reglas} + ' por reglas · US$ ' + ${#numbers.formatDecimal(b.costoUsd, 1, 'COMMA', 4, 'POINT')}">
+                <span class="about-ia-barra" th:style="'height:' + ${b.altura} + '%'"></span>
+                <span class="about-ia-etiqueta" th:text="${i.index % (g.barras.size() > 14 ? 3 : 1) == 0} ? ${b.etiqueta} : ''"></span>
+            </div>
+        </div>
+        <p class="about-ia-vacio" th:if="${g.pico == null}">Sin consumo en este periodo.</p>
+        <table class="visually-hidden">
+            <caption th:text="${titulo}"></caption>
+            <tr><th>Periodo</th><th>Tokens</th><th>Respuestas IA</th><th>Gasto (US$)</th></tr>
+            <tr th:each="b : ${g.barras}">
+                <td th:text="${b.detalle}"></td>
+                <td th:text="${b.tokens}"></td>
+                <td th:text="${b.respuestasIA}"></td>
+                <td th:text="${#numbers.formatDecimal(b.costoUsd, 1, 'COMMA', 4, 'POINT')}"></td>
+            </tr>
+        </table>
+    </figure>
+</th:block>
 <script src="/js/sidebar.js"></script>
 </body>
 </html>

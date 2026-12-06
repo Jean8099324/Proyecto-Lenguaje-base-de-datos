@@ -42,7 +42,7 @@
     <span th:if="${m.ultimoPaso != null}" class="sim-popover-final">
         Último paso, cuando todo lo anterior esté ✅ y compilado en Oracle:
         <code th:text="${m.ultimoPaso}">rescatevial.tecnico.simulacion=false</code> en application.properties
-        (cambia todo el módulo técnico a la vez).
+        <span th:text="${#strings.contains(m.ultimoPaso, 'inspecciones')} ? '(asignación y atención del técnico a la vez).' : '(grúa e historial).'">(grúa e historial).</span>
     </span>
     <span class="sim-popover-nota">✅/❌ revisa el texto de los scripts SQL, no si ya se compilaron en la base de datos.</span>
 </span></span>

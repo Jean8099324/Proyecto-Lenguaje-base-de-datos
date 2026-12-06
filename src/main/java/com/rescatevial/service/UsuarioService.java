@@ -41,16 +41,18 @@ public class UsuarioService {
     @Transactional(readOnly = true)
     public List<Usuario> tecnicosActivos() {
         Long tipoTecnicoId = tipoUsuarioService.listarActivos().stream()
-                .filter(tipo -> "TECNICO VIAL".equalsIgnoreCase(tipo.getNombreTipoUsuario()))
+                // Acepta "TECNICO_VIAL" y el nombre anterior "TECNICO VIAL" mientras se renombra en Oracle.
+                .filter(tipo -> tipo.getNombreTipoUsuario() != null
+                        && "TECNICO_VIAL".equalsIgnoreCase(tipo.getNombreTipoUsuario().trim().replace(' ', '_')))
                 .map(tipo -> tipo.getId())
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException(
-                        "No existe un tipo de usuario TECNICO VIAL activo."));
+                        "No existe un tipo de usuario TECNICO_VIAL activo."));
         return usuarioRepository.findActivosPorTipo(tipoTecnicoId);
     }
 
     /*
-     * Operadores de grúa: usuarios activos de tipo OPERADOR_DE_GRUA, igual que los inspectores (TECNICO VIAL).
+     * Operadores de grúa: usuarios activos de tipo OPERADOR_DE_GRUA, igual que los inspectores (TECNICO_VIAL).
      * El rol OPERADOR_DE_GRUA solo da acceso al portal de grúa. Sin ese tipo en el catálogo no hay operadores.
      */
     @Transactional(readOnly = true)

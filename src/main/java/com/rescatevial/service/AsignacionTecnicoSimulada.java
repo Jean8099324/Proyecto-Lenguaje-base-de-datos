@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
  * Equivale a FIDE_ASIGNAR_INSPECTOR_SP (SCRIPTS SQL/IA). Se pierde al reiniciar la aplicación.
  */
 @Service
-@ConditionalOnProperty(name = "rescatevial.tecnico.simulacion", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(name = "rescatevial.inspecciones.real", havingValue = "false", matchIfMissing = true)
 public class AsignacionTecnicoSimulada implements AsignacionTecnico {
     private static final ZoneId COSTA_RICA = ZoneId.of("America/Costa_Rica");
     private static final long ESTADO_REPORTADO = 3L;

@@ -1,130 +1,43 @@
+/* Asa del chat: tirita blanca con puntos de agarre (⋮). Escondido: pegada al borde derecho de la pantalla.
+   A la vista: se mueve con la ventana y queda pegada a su costado izquierdo. Tocarla muestra o esconde el chat. */
 .observacion-borde {
     position: fixed;
     top: 45%;
     right: 0;
     z-index: 1200;
-    padding: .35rem .4rem;
-    border: 1px solid #adbece;
-    border-radius: .45rem 0 0 .45rem;
+    display: grid;
+    place-items: center;
+    width: 1rem;
+    height: 3.6rem;
+    padding: 0;
+    border: 1px solid #c9d6e2;
+    border-right: 0;
+    border-radius: 8px 0 0 8px;
     background: #fff;
-    color: #163e61;
-    font-size: 1.5rem;
+    color: #8a9bab;
+    font-size: .85rem;
     line-height: 1;
     cursor: pointer;
+    box-shadow: -2px 2px 8px rgba(16, 42, 67, .1);
+    transition: right .26s cubic-bezier(.2, .8, .2, 1), width .15s ease, background-color .15s ease, color .15s ease;
 }
-
-.observacion-panel {
-    position: fixed;
-    inset: 0 0 0 auto;
-    z-index: 1201;
-    box-sizing: border-box;
-    width: min(100%, 25rem);
-    padding: 1.25rem;
-    overflow: auto;
-    background: #fff;
-    color: #203244;
-    box-shadow: -8px 0 28px #172b4030;
-    transform: translateX(100%);
-    visibility: hidden;
-    transition: transform .22s ease, visibility 0s linear .22s;
+.observacion-borde:hover { width: 1.2rem; background: #eef3f7; color: #174f76; }
+.observacion-borde:focus-visible { outline: 2px solid #256e9d; outline-offset: 2px; }
+.observacion-borde-flecha { display: block; }
+body:has(.chat-flotante:not(.chat-flotante-escondida):not(.chat-flotante-precargada)) .observacion-borde {
+    right: calc(min(23rem, 100vw - 2rem) + 1rem - 1px);
 }
-
-.observacion-panel.observacion-abierto {
-    transform: translateX(0);
-    visibility: visible;
-    transition-delay: 0s;
-}
-
-.observacion-encabezado {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: .75rem;
-    padding-bottom: .75rem;
-    border-bottom: 1px solid #d9e2ea;
-}
-
-.observacion-encabezado h2 { margin: 0; font-size: 1.2rem; }
-.observacion-panel h3 { margin: 1.15rem 0 .65rem; font-size: 1rem; }
-.observacion-cerrar { background: transparent; border: 0; color: inherit; font-size: 1.65rem; cursor: pointer; }
-.observacion-estado:empty { display: none; }
-.observacion-panel ul { padding: 0; list-style: none; }
-
-.observacion-conexiones li {
-    display: grid;
-    gap: .18rem;
-    padding: .65rem .75rem;
-    margin-block: .4rem;
-    border-radius: .4rem;
-    background: #edf3f8;
-    overflow-wrap: anywhere;
-}
-
-.observacion-conexiones span { font-size: .8rem; color: #45596d; }
-.observacion-personas { display: grid; margin: 0; }
-
-.observacion-persona {
-    display: grid;
-    grid-template-columns: 1.6rem minmax(0, 1fr) 2rem;
-    align-items: center;
-    gap: .5rem;
-    min-height: 2.15rem;
-    padding: 0 .2rem;
-    border-bottom: 1px solid #edf1f5;
-}
-
-.observacion-persona.observacion-inactiva {
-    min-height: 2.4rem;
-    padding-block: .15rem;
-}
-
-.observacion-nombre {
-    color: #203244;
-    font-size: .84rem;
-    line-height: 1.2;
-    overflow-wrap: anywhere;
-}
-
-.observacion-avatar {
-    display: grid;
-    place-items: center;
-    width: 1.6rem;
-    height: 1.6rem;
-    border-radius: 50%;
-    font-size: .66rem;
-    font-weight: 700;
-    background: #256e9d;
-    color: #fff;
-}
-
-.observacion-persona-chat {
-    display: grid;
-    place-items: center;
-    width: 2rem;
-    height: 2rem;
-    border-radius: .35rem;
-    color: #194e79;
-    text-decoration: none;
-}
-
-.observacion-persona-chat:hover,
-.observacion-persona-chat:focus-visible {
-    background: #e4eff8;
-    color: #103b5e;
-}
-
-.observacion-inactiva .observacion-avatar { background: #dce1e6; color: #606e7a; }
-
+/* Si la ventana se movió a otro lugar, el asa se queda en el borde de la pantalla. */
+body:has(.chat-flotante-movida:not(.chat-flotante-escondida):not(.chat-flotante-precargada)) .observacion-borde { right: 0; }
 @media (prefers-reduced-motion: reduce) {
-    .observacion-panel { transition: none; }
+    .observacion-borde { transition: none; }
+}
+@media (max-width: 30rem) {
+    /* En pantallas angostas la ventana ocupa casi todo: el asa queda sobre su costado. */
+    body:has(.chat-flotante:not(.chat-flotante-escondida):not(.chat-flotante-precargada)) .observacion-borde { right: calc(100vw - 2.2rem); }
 }
 
-.observacion-grupo {
-    padding-top: .6rem;
-    border-top: 1px solid #d9e2ea;
-}
 
-.observacion-vacio { color: #45596d; font-size: .88rem; }
 .observacion-acceso-chat, .observacion-administradores { display: flex; align-items: center; gap: .3rem; }
 .observacion-administradores[hidden] { display: none; }
 .observacion-administradores { max-width: min(28vw, 12rem); overflow-x: auto; }
@@ -155,24 +68,22 @@
     .observacion-chat-superior { display: none; }
 }
 
-/* Presencia: los mismos colores arriba en las páginas y en el panel derecho.
+/* Presencia de los administradores arriba en las páginas.
    Conectado: azul oscuro. Ausente: amarillo. Desconectándose: traslúcido por 30 s. */
-.observacion-presencia-ausente .observacion-avatar,
 .observacion-logo-admin.observacion-presencia-ausente {
     border-color: #d9a406;
     background: #f5c518;
     color: #3d2e00;
 }
 
-.observacion-presencia-saliendo .observacion-avatar,
 .observacion-logo-admin.observacion-presencia-saliendo { opacity: .35; }
-.observacion-presencia-saliendo .observacion-nombre { opacity: .55; }
-.observacion-ausente { color: #8a6500; font-weight: 400; }
-.observacion-en-linea { color: #256e9d; font-weight: 400; }
-.observacion-desconectando { color: #536271; font-weight: 400; }
 
-.observacion-conexiones li.observacion-atenuada {
-    background: #f1f3f4;
-    color: #536271;
-    opacity: .8;
+
+/* Mensaje nuevo con el chat escondido: el borde derecho se pone rojo y late. */
+body:has(.chat-flotante-escondida.chat-flotante-nuevo) .observacion-borde {
+    border-color: #c0392b; background: #c0392b; color: #fff; animation: observacion-borde-latido 1.2s ease-in-out infinite;
+}
+@keyframes observacion-borde-latido { 50% { background: #e0533f; } }
+@media (prefers-reduced-motion: reduce) {
+    body:has(.chat-flotante-escondida.chat-flotante-nuevo) .observacion-borde { animation: none; }
 }

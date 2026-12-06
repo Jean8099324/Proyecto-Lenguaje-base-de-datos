@@ -8,9 +8,13 @@ import java.util.Set;
  * Acciones del técnico sobre su asignación.
  * Implementación real: TecnicoAtencionRepository (Oracle).
  * Implementación simulada: TecnicoAtencionSimulada (memoria de la aplicación).
- * Se elige con rescatevial.tecnico.simulacion (true por defecto mientras falten procedimientos en Oracle).
+ * Se elige con rescatevial.inspecciones.real (false por defecto: simulada).
  */
 public interface TecnicoAtencion {
+
+    /* Tarifa de la unidad técnica (tipo 3) copiada de Oracle; la real la da FIDE_OBTENER_TARIFA_POR_TIPO_UNIDAD_SP. */
+    long KM_INCLUIDOS = 10;
+    long PRECIO_KILOMETRO = 600;
 
     /* Iniciar = Salir: el técnico elige la unidad con la que sale hacia el incidente. */
     void registrarSalida(Long incidente, Long responsable, Long unidad, Long kilometrajeInicial);
@@ -37,7 +41,12 @@ public interface TecnicoAtencion {
     Optional<InspeccionFinalizada> finalizacion(Long incidente);
 
     /* Datos que envía el inspector al finalizar. */
-    record Finalizacion(String hallazgos, String resultado, Long taller) {}
+    /* kilometrajeFinal: odómetro de llegada; solo se pide aquí si la llegada ya no está en memoria (Oracle lo guarda al finalizar). */
+    record Finalizacion(String hallazgos, String resultado, Long taller, Long kilometrajeFinal) {
+        public Finalizacion(String hallazgos, String resultado, Long taller) {
+            this(hallazgos, resultado, taller, null);
+        }
+    }
 
     record InspeccionFinalizada(Long incidente, String hallazgos, String resultado, Long taller,
             LocalDate fecha, String hora, boolean simulada) {

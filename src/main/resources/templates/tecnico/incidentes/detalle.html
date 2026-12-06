@@ -39,7 +39,7 @@
                 <p>Odómetro al salir: <strong th:text="${#numbers.formatInteger(salida.kilometrajeInicial, 1, 'POINT')} + ' km'">12.345 km</strong></p>
             </section>
 
-            <section th:if="${salida != null and llegada == null}" class="tecnico-owned-card" aria-labelledby="tituloLlegar">
+            <section th:if="${salida != null and llegada == null and incidente.idEstado != 6}" class="tecnico-owned-card" aria-labelledby="tituloLlegar">
                 <h3 id="tituloLlegar"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> Llegué al sitio</h3>
                 <p>Se guardan la fecha y la hora de llegada y el incidente pasa a <strong>En sitio</strong>.</p>
                 <form th:action="@{/tecnico/incidentes/{id}/llegar(id=${incidente.id})}" method="post">
@@ -63,10 +63,16 @@
                 <p th:unless="${llegada.kmAdicionales > 0}">Sin kilómetros adicionales: el recorrido está dentro de los incluidos.</p>
             </section>
 
-            <section th:if="${llegada != null and finalizacion == null}" class="tecnico-owned-card" aria-labelledby="tituloFinalizar">
+            <!-- En sitio sin la llegada en memoria (la aplicación se reinició): Oracle guarda el odómetro al finalizar, se vuelve a pedir. -->
+            <section th:if="${(llegada != null or (incidente.idEstado == 6 and @environment.getProperty('rescatevial.inspecciones.real') == 'true')) and finalizacion == null}" class="tecnico-owned-card" aria-labelledby="tituloFinalizar">
                 <h3 id="tituloFinalizar"><i class="bi bi-clipboard2-check" aria-hidden="true"></i> Finalizar inspección</h3>
                 <p>Al finalizar, la unidad técnica queda libre y puedes iniciar el siguiente incidente de tu orden.</p>
                 <form th:action="@{/tecnico/incidentes/{id}/finalizar(id=${incidente.id})}" method="post" class="inspeccion-finalizar">
+                    <th:block th:if="${llegada == null}">
+                        <label for="kilometrajeFinalizar">Kilometraje del odómetro al llegar</label>
+                        <input id="kilometrajeFinalizar" name="kilometrajeFinal" type="number" step="1" inputmode="numeric"
+                               th:min="${salida != null ? salida.kilometrajeInicial : 0}" required>
+                    </th:block>
                     <label for="hallazgos">Hallazgos: escena, daños, diagnóstico y trabajos hechos</label>
                     <textarea id="hallazgos" name="hallazgos" rows="5" maxlength="2000" required></textarea>
 
