@@ -19,6 +19,7 @@
                     <button class="menu-button" id="menuButton" type="button" aria-label="Abrir menú"><i class="bi bi-list"></i></button>
                 </div>
                 <div class="topbar-right">
+                    <a th:href="@{/soporte}" class="topbar-action topbar-mensajes" data-acceso-chat title="Mensajes" aria-label="Mensajes"><i class="bi bi-chat-text" aria-hidden="true"></i></a>
                     <a class="topbar-action" th:href="@{/cliente/inicio#mis-proformas}" title="Mis notificaciones" aria-label="Mis notificaciones"><i class="bi bi-bell"></i></a>
                     <div class="user-profile">
                         <div class="user-avatar"><span th:unless="${#strings.isEmpty(session.inicialesUsuario)}" th:text="${session.inicialesUsuario}">U</span><i th:if="${#strings.isEmpty(session.inicialesUsuario)}" class="bi bi-person-fill" aria-hidden="true"></i></div>

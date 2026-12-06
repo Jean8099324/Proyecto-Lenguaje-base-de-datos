@@ -262,7 +262,18 @@ class ChatController {
     @ResponseBody
     Salida salida(Authentication auth, HttpSession sesion) {
         long yo = actual(auth, sesion).id();
-        return new Salida(chat.bandeja(yo).size(), correoRegistrado(yo));
+        List<ChatRepository.Conversacion> lista = chat.bandeja(yo);
+        return new Salida(lista.size(), correoRegistrado(yo), lista.isEmpty() ? "" : textoCompleto(yo, lista));
+    }
+
+    // Todas las conversaciones en un texto: para el correo de respaldo y para "Compartir".
+    private String textoCompleto(long yo, List<ChatRepository.Conversacion> lista) {
+        StringBuilder texto = new StringBuilder();
+        for (ChatRepository.Conversacion conversacion : lista) {
+            texto.append("===== ").append(conversacion.nombre()).append(" =====\n")
+                    .append(textoRespaldo(chat.conversacion(yo, conversacion.contacto()))).append('\n');
+        }
+        return texto.toString();
     }
 
     // "Enviar al correo": todas sus conversaciones van en un solo correo y luego se borran. "Eliminar": solo se borran.
@@ -277,14 +288,9 @@ class ChatController {
                 throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY);
             }
             limitar(respaldos, yo);
-            StringBuilder texto = new StringBuilder();
-            for (ChatRepository.Conversacion conversacion : lista) {
-                texto.append("===== ").append(conversacion.nombre()).append(" =====\n")
-                        .append(textoRespaldo(chat.conversacion(yo.id(), conversacion.contacto()))).append('\n');
-            }
             try {
                 correos.enviarRespaldoChat(correo, lista.size() == 1 ? lista.getFirst().nombre() : "tus contactos",
-                        texto.toString());
+                        textoCompleto(yo.id(), lista));
             } catch (RuntimeException e) {
                 LOGGER.warn("No se pudo enviar el respaldo del chat del usuario {}", yo.id(), e);
                 throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
@@ -346,7 +352,7 @@ class ChatController {
     record Envio(String texto, UUID solicitud, Boolean zumbido) {}
     record Respaldo(String contacto, String correo, String texto) {}
     record DestinoRespaldo(String correo) {}
-    record Salida(int conversaciones, String correo) {}
+    record Salida(int conversaciones, String correo, String texto) {}
     record DestinoSalida(boolean respaldar, String correo) {}
     // cuenta: para unir el contacto con su presencia (conectado o desconectado).
     record ContactoListado(long id, String nombre, boolean equipo, String cuenta) {}

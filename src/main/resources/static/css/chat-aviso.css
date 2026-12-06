@@ -165,6 +165,9 @@
 .chat-salida-acciones button:disabled { opacity: .6; cursor: wait; }
 .chat-salida-acciones .chat-salida-principal { background: #256e9d; color: #fff; }
 .chat-salida-acciones .chat-salida-principal:hover { background: #1d5a82; }
+.chat-salida-acciones .chat-salida-compartir { border-color: #c9d6e2; background: #fff; color: #1d5a82; }
+.chat-salida-acciones .chat-salida-compartir:hover { border-color: #a9c3d8; background: #f5f9fc; }
+.chat-salida-acciones .chat-salida-compartir[hidden] { display: none; }
 .chat-salida-acciones .chat-salida-eliminar { border-color: #ebcdd0; background: #fff; color: #a12a35; }
 .chat-salida-acciones .chat-salida-eliminar:hover { border-color: #dba9ae; background: #fdf3f4; }
 .chat-salida-acciones .chat-salida-cancelar { background: transparent; color: #4a5f73; }

@@ -278,7 +278,9 @@ class SoporteController {
     @ResponseBody
     ChatController.Salida salida(Authentication auth, HttpSession sesion) {
         long yo = persona(auth, sesion).id();
-        return new ChatController.Salida(conversado(soporte.mensajes(yo)) ? 1 : 0, correo(yo));
+        List<SoporteRepository.Mensaje> lista = soporte.mensajes(yo);
+        boolean hay = conversado(lista);
+        return new ChatController.Salida(hay ? 1 : 0, correo(yo), hay ? textoRespaldo(lista) : "");
     }
 
     @PostMapping("/api/soporte/salida")

@@ -614,10 +614,17 @@
         const avion = elemento('i', 'bi bi-send');
         avion.setAttribute('aria-hidden', 'true');
         enviar.append(avion, ' Enviar copia y cerrar sesión');
+        // Compartir: menú del sistema (WhatsApp, correo, notas…); sin él, se copia la conversación al portapapeles.
+        const puedeCompartir = Boolean(navigator.share);
+        const compartir = elemento('button', 'chat-salida-compartir');
+        const flechas = elemento('i', puedeCompartir ? 'bi bi-share' : 'bi bi-clipboard');
+        flechas.setAttribute('aria-hidden', 'true');
+        compartir.append(flechas, puedeCompartir ? ' Compartir' : ' Copiar conversación');
+        compartir.hidden = !datos.texto || (!puedeCompartir && !navigator.clipboard);
         const eliminar = elemento('button', 'chat-salida-eliminar', 'Cerrar sesión sin copia');
         const cancelar = elemento('button', 'chat-salida-cancelar', 'Cancelar');
-        [cambiar, cancelar, eliminar, enviar].forEach(b => { b.type = 'button'; });
-        acciones.append(enviar, eliminar, cancelar);
+        [cambiar, cancelar, eliminar, enviar, compartir].forEach(b => { b.type = 'button'; });
+        acciones.append(enviar, compartir, eliminar, cancelar);
         dialogo.append(cabecera, explicacion, destino, campo, estado, acciones);
         document.body.append(dialogo);
 
@@ -659,6 +666,26 @@
         }
         enviar.addEventListener('click', () => salir(true));
         eliminar.addEventListener('click', () => salir(false));
+        compartir.addEventListener('click', async () => {
+            const titulo = esCliente ? 'Chat con Soporte RescateVial' : 'Chats de RescateVial';
+            if (puedeCompartir) {
+                try {
+                    await navigator.share({ title: titulo, text: datos.texto });
+                } catch (error) {
+                    if (error.name !== 'AbortError') estado.textContent = 'No se pudo compartir la conversación.';
+                    return;
+                }
+                // Ya quedó guardada donde la compartió: se cierra la sesión sin enviar otra copia.
+                salir(false);
+                return;
+            }
+            try {
+                await navigator.clipboard.writeText(datos.texto);
+                estado.textContent = 'Conversación copiada. Pégala donde quieras guardarla.';
+            } catch {
+                estado.textContent = 'No se pudo copiar la conversación.';
+            }
+        });
         dialogo.showModal();
         enviar.focus();
     }
