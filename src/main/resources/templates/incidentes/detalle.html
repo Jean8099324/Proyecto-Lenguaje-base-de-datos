@@ -1489,9 +1489,8 @@
                                     <!-- VER FACTURA: ABRE EL PDF EN EL VISOR (VENTANA APARTE) -->
 
                                     <a class="btn-secondary-custom btn-detail" th:if="${item.idFactura != null}"
-                                        th:href="@{/facturas/pdf(idFactura=${item.idFactura})}"
-                                        target="_blank" rel="noopener"
-                                        th:attr="data-visor-factura=${item.idFactura}">
+                                        th:href="@{/facturas/pdf(idFactura=${item.idFactura})}" target="_blank"
+                                        rel="noopener" th:attr="data-visor-factura=${item.idFactura}">
 
                                         <i class="bi bi-eye"></i>
 
@@ -1733,7 +1732,8 @@
                         <!-- ========================================== -->
 
                         <th:block th:if="${seccionActiva == 'historial'}">
-                            <section th:replace="~{fragments/eventos-incidente :: eventos(${eventosIncidente})}"></section>
+                            <section th:replace="~{fragments/eventos-incidente :: eventos(${eventosIncidente})}">
+                            </section>
                         </th:block>
 
                         <section class="detail-section incident-history-section"

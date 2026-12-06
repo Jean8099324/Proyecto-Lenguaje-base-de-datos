@@ -1,6 +1,8 @@
 package com.rescatevial.controller;
 
 import com.rescatevial.domain.Incidente;
+import com.rescatevial.repository.InspeccionRealRepository;
+import org.springframework.beans.factory.annotation.Value;
 import com.rescatevial.service.AsignacionTecnico;
 import com.rescatevial.service.DespachoService;
 import com.rescatevial.service.HistorialIncidente;
@@ -33,6 +35,11 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/tecnico/incidentes")
 public class TecnicoIncidenteController {
 
+    private final InspeccionRealRepository inventarios;
+
+    @Value("${rescatevial.inspecciones.real:false}")
+    private boolean inspeccionesReales;
+
     private final IncidenteService incidenteService;
     private final UsuarioService usuarioService;
     private final TecnicoAtencion atencion;
@@ -61,7 +68,9 @@ public class TecnicoIncidenteController {
             HistorialIncidente historial,
             TallerService talleres,
             ServicioGrua servicioGrua,
-            com.rescatevial.service.PersonalTaller personalTaller) {
+            com.rescatevial.service.PersonalTaller personalTaller,
+            InspeccionRealRepository inventarios) {
+        this.inventarios = inventarios;
         this.personalTaller = personalTaller;
         this.talleres = talleres;
         this.servicioGrua = servicioGrua;
@@ -95,7 +104,8 @@ public class TecnicoIncidenteController {
      */
     @GetMapping("/{id}")
     public String detalle(@PathVariable Long id, Model model, Authentication authentication) {
-        validarAsignacion(id, tecnico(authentication));
+        Usuario responsable = tecnico(authentication);
+        validarAsignacion(id, responsable);
         Incidente incidente = incidenteService.buscarDetalle(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         conEstadoSimulado(incidente);
@@ -129,6 +139,23 @@ public class TecnicoIncidenteController {
             model.addAttribute("unidadSugerida", atencion.ultimaUnidad(tecnicoId)
                     .filter(u -> libres.stream().anyMatch(l -> u.equals(l.getId())))
                     .orElse(null));
+        }
+        // INVENTARIO REAL: NO UTILIZAR EXISTENCIAS EN ATENCIONES SIMULADAS.
+        model.addAttribute("inventarioAutorizado", false);
+        model.addAttribute("inventario", List.of());
+        if (inventarioRealHabilitado(id, authentication)
+                && Long.valueOf(6L).equals(incidente.getIdEstado())) {
+            try {
+                Long taller = inventarios.obtenerTallerInspeccion(id, responsable.getId());
+                if (taller != null) {
+                    var existencias = inventarios.inventarioPorInspeccion(id, responsable.getId());
+                    model.addAttribute("inventario", existencias);
+                    model.addAttribute("idTallerInventario", taller);
+                    model.addAttribute("inventarioAutorizado", true);
+                }
+            } catch (DataAccessException error) {
+                model.addAttribute("mensajeInventario", "No se pudo consultar el inventario del taller.");
+            }
         }
         return "tecnico/incidentes/detalle";
     }
@@ -217,7 +244,7 @@ public class TecnicoIncidenteController {
         });
         for (var asignacion : asignaciones.asignacionesDe(tecnico)) {
             if (lista.stream().noneMatch(i -> asignacion.incidente().equals(i.getId()))) {
-                incidenteService.buscar(asignacion.incidente()).ifPresent(i -> lista.add(conEstadoSimulado(i)));
+                incidenteService.buscarDetalle(asignacion.incidente()).ifPresent(i -> lista.add(conEstadoSimulado(i)));
             }
         }
         return lista;
@@ -345,6 +372,48 @@ public class TecnicoIncidenteController {
                 .filter(u -> personalTaller.unidadEnTaller(u.getId(), taller))
                 .filter(u -> u.getTipo() == null || !u.getTipo().toUpperCase().contains("GRUA"))
                 .toList();
+    }
+
+    // REGISTRAR REPUESTOS UTILIZADOS EN UNA INSPECCION REAL.
+    @PostMapping("/{id}/inventario/salida")
+    public String registrarSalidaInventario(
+            @PathVariable Long id,
+            @RequestParam Long idRepuesto,
+            @RequestParam Long cantidad,
+            @RequestParam(required = false) String observaciones,
+            Authentication authentication,
+            RedirectAttributes redirect) {
+        Usuario responsable = tecnico(authentication);
+        validarAsignacion(id, responsable);
+        if (!inventarioRealHabilitado(id, authentication)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "El inventario requiere una inspeccion real autorizada.");
+        }
+        if (idRepuesto <= 0 || cantidad <= 0
+                || (observaciones != null && observaciones.length() > 500)) {
+            redirect.addFlashAttribute("mensajeError", "Los datos del repuesto son invalidos.");
+            return "redirect:/tecnico/incidentes/" + id;
+        }
+        try {
+            inventarios.registrarSalidaInventario(id, idRepuesto, cantidad,
+                    observaciones, responsable.getId());
+            redirect.addFlashAttribute("mensajeExito", "Salida de repuesto registrada correctamente.");
+        } catch (IllegalArgumentException | IllegalStateException error) {
+            redirect.addFlashAttribute("mensajeError", error.getMessage());
+        } catch (DataAccessException error) {
+            redirect.addFlashAttribute("mensajeError", mensajeOracle(error));
+        }
+        return "redirect:/tecnico/incidentes/" + id;
+    }
+
+    private boolean inventarioRealHabilitado(Long id, Authentication authentication) {
+        return inspeccionesReales
+                && authentication.getAuthorities().stream()
+                        .anyMatch(a -> "ROLE_INSPECTOR".equals(a.getAuthority()))
+                && asignaciones.asignacion(id).filter(a -> a.simulada()).isEmpty()
+                && atencion.salida(id).filter(a -> a.simulada()).isEmpty()
+                && atencion.llegada(id).filter(a -> a.simulada()).isEmpty()
+                && atencion.finalizacion(id).isEmpty();
     }
 
     private void validarAsignacion(Long id, Usuario responsable) {
