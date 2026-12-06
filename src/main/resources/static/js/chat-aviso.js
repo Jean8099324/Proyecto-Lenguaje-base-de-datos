@@ -561,8 +561,7 @@
         if (evento.origin !== location.origin || evento.data?.tipo !== 'rescatevial-zumbido' || !ventana) return;
         window.rescatevialChatEfectos?.sacudir(ventana);
     });
-    // Al cerrar sesión con chats guardados se pregunta: enviarlos al correo (y borrarlos), eliminarlos, o cancelar
-    // (la sesión sigue y el chat queda minimizado). Sin chats, la sesión se cierra como siempre.
+    // Al cerrar el chat (botón de la ventana) con conversaciones guardadas se pregunta si enviar una copia.
     const apiSalida = (esCliente ? soporteApi : api) + '/salida';
     let saliendo = false;
 
@@ -714,20 +713,12 @@
         enviar.focus();
     }
 
-    document.addEventListener('submit', async evento => {
+    // Cerrar sesión de la aplicación no pregunta nada sobre el chat: solo olvida la ventana abierta.
+    // Las conversaciones siguen su vencimiento normal (24 h) y la copia llega al correo.
+    document.addEventListener('submit', evento => {
         const formulario = evento.target;
-        if (saliendo || !(formulario instanceof HTMLFormElement)
-            || !new URL(formulario.action, location.href).pathname.endsWith('/logout')) return;
-        evento.preventDefault();
-        let datos = null;
-        try {
-            const respuesta = await fetch(apiSalida, { cache: 'no-store' });
-            if (respuesta.ok && !respuesta.redirected) datos = await respuesta.json();
-        } catch {
-            // Si no se puede consultar, la sesión se cierra igual.
-        }
-        if (datos?.conversaciones > 0) preguntarSalida(formulario, datos);
-        else cerrarSesion(formulario);
+        if (formulario instanceof HTMLFormElement
+            && new URL(formulario.action, location.href).pathname.endsWith('/logout')) guardarVentana(null);
     }, true);
 
     let guardada = leerVentana();
