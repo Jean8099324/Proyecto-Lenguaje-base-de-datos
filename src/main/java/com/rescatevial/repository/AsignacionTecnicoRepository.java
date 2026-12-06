@@ -20,7 +20,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.SqlParameter;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Asignación incidente → técnico en Oracle (FIDE_INSPECCIONES_TB).
@@ -33,12 +35,15 @@ import org.springframework.transaction.annotation.Transactional;
 public class AsignacionTecnicoRepository implements AsignacionTecnico {
     private static final ZoneId COSTA_RICA = ZoneId.of("America/Costa_Rica");
     private static final long ESTADO_ASIGNADO = 4L;
-    /* Despacho pregunta por cada incidente: las inspecciones de todos los técnicos se leen una vez cada 2 s. */
-    private static final long VIGENCIA_CACHE_MS = 2000;
+    /* Despacho pregunta por cada incidente: las inspecciones de todos los técnicos (~200 ms cada uno en Oracle) se
+     * leen una vez cada 15 s. Con menos, la caché vencía a mitad de la página y se releía todo varias veces.
+     * Lo hecho desde la aplicación la limpia al instante (olvidar); 15 s solo afecta cambios hechos fuera de ella. */
+    private static final long VIGENCIA_CACHE_MS = 15000;
 
     private final JdbcTemplate jdbc;
     private final UsuarioService usuarios;
     private final HistorialIncidente historial;
+    private final TransactionTemplate unaConexion;
     private volatile Map<Long, Inspeccion> cache;
     private volatile long cacheHasta;
 
@@ -58,10 +63,13 @@ public class AsignacionTecnicoRepository implements AsignacionTecnico {
         }
     }
 
-    public AsignacionTecnicoRepository(JdbcTemplate jdbc, UsuarioService usuarios, HistorialIncidente historial) {
+    public AsignacionTecnicoRepository(JdbcTemplate jdbc, UsuarioService usuarios, HistorialIncidente historial,
+                                       PlatformTransactionManager transacciones) {
         this.jdbc = jdbc;
         this.usuarios = usuarios;
         this.historial = historial;
+        this.unaConexion = new TransactionTemplate(transacciones);
+        this.unaConexion.setReadOnly(true);
     }
 
     /* taller: Oracle toma el taller del técnico de FIDE_PERSONAL_TB; el elegido en Despacho no se guarda. */
@@ -131,12 +139,16 @@ public class AsignacionTecnicoRepository implements AsignacionTecnico {
         if (actual != null && System.currentTimeMillis() < cacheHasta) {
             return actual;
         }
-        Map<Long, Inspeccion> nuevo = new HashMap<>();
-        for (Usuario tecnico : usuarios.tecnicosActivos()) {
-            for (Inspeccion i : deTecnico(tecnico.getId())) {
-                nuevo.put(i.incidente(), i);
+        // Una sola conexión para todos los técnicos: cada conexión nueva suma viajes a Oracle (auditoría).
+        Map<Long, Inspeccion> nuevo = unaConexion.execute(estado -> {
+            Map<Long, Inspeccion> leidas = new HashMap<>();
+            for (Usuario tecnico : usuarios.tecnicosActivos()) {
+                for (Inspeccion i : deTecnico(tecnico.getId())) {
+                    leidas.put(i.incidente(), i);
+                }
             }
-        }
+            return leidas;
+        });
         cache = nuevo;
         cacheHasta = System.currentTimeMillis() + VIGENCIA_CACHE_MS;
         return nuevo;

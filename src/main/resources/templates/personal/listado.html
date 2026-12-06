@@ -14,10 +14,9 @@
             <section class="content-card">
                 <div class="content-card-header"><div><h3>Personal registrado</h3></div><div class="table-tools"><div class="search-box"><i class="bi bi-search"></i><input type="search" id="buscarPersonal" placeholder="Buscar por nombre o usuario..."></div></div></div>
                 <div class="table-responsive">
-                    <table><thead><tr><th>ID</th><th>NOMBRE</th><th>USERNAME</th><th>TIPO</th><th>TALLER <span th:replace="~{fragments/simulado :: marca('personal')}"></span></th><th>ESTADO</th><th>ACCIONES</th></tr></thead>
+                    <table><thead><tr><th>NOMBRE</th><th>USERNAME</th><th>TIPO</th><th>TALLER <span th:replace="~{fragments/simulado :: marca('personal')}"></span></th><th>ESTADO</th><th>ACCIONES</th></tr></thead>
                         <tbody id="tablaPersonal">
                         <tr th:each="persona : ${personas}">
-                            <td th:text="${persona.id}">1</td>
                             <td th:text="${persona.nombre + ' ' + persona.primerApellido + (persona.segundoApellido != null ? ' ' + persona.segundoApellido : '')}">Nombre</td>
                             <td th:text="${persona.username}">usuario</td>
                             <td th:text="${persona.tipoUsuarioNombre}">Tipo</td>
@@ -29,7 +28,7 @@
                                 <form th:unless="${persona.estadoNombre == 'ACTIVO'}" th:action="@{/personal/{id}/reactivar(id=${persona.id})}" method="post" onsubmit="return confirm('¿Reactivar esta persona?');"><button type="submit" class="action-btn reactivate" title="Reactivar persona" aria-label="Reactivar persona"><i class="bi bi-arrow-counterclockwise"></i></button></form>
                             </div></td>
                         </tr>
-                        <tr th:if="${#lists.isEmpty(personas)}"><td colspan="7" class="text-center">No hay personal registrado.</td></tr>
+                        <tr th:if="${#lists.isEmpty(personas)}"><td colspan="6" class="text-center">No hay personal registrado.</td></tr>
                         </tbody>
                     </table>
                 </div>

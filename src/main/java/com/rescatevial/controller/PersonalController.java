@@ -35,7 +35,14 @@ public class PersonalController {
 
     @GetMapping
     public String listado(Model model) {
-        var personas = personalService.listar();
+        // Por taller (Zona Norte primero; sin taller al final) y luego por nombre.
+        var tallerDe = personalTaller.usuarios();
+        var personas = personalService.listar().stream()
+                .sorted(java.util.Comparator
+                        .comparing((Usuario p) -> tallerDe.get(p.getId()),
+                                java.util.Comparator.nullsLast(java.util.Comparator.<Long>naturalOrder()))
+                        .thenComparing(PersonalController::nombreCompleto, String.CASE_INSENSITIVE_ORDER))
+                .toList();
         model.addAttribute("personas", personas);
         model.addAttribute("tallerDePersona", nombresTaller());
         model.addAttribute("totalPersonal", personas.size());
@@ -127,6 +134,11 @@ public class PersonalController {
     }
 
     /* id de la persona → nombre de su taller, para la columna Taller del listado. */
+    private static String nombreCompleto(Usuario p) {
+        return String.join(" ", java.util.stream.Stream.of(p.getNombre(), p.getPrimerApellido(), p.getSegundoApellido())
+                .filter(java.util.Objects::nonNull).toList());
+    }
+
     private java.util.Map<Long, String> nombresTaller() {
         var nombres = new java.util.HashMap<Long, String>();
         talleres.listar().forEach(t -> nombres.put(t.getId(), t.getNombreTaller()));
