@@ -144,8 +144,8 @@ class ChatController {
                 String correo = correoRegistrado(vencida.usuario());
                 if (!lineas.isEmpty() && correo != null) {
                     ChatRepository.Linea primera = lineas.getFirst();
-                    correos.enviarRespaldoChat(correo, primera.propio() ? primera.destinatario() : primera.remitente(),
-                            textoRespaldo(lineas));
+                    correos.enviarRespaldoChat(correo, primera.propio() ? primera.remitente() : primera.destinatario(),
+                            primera.propio() ? primera.destinatario() : primera.remitente(), textoRespaldo(lineas));
                 }
                 chat.borrar(vencida.usuario(), vencida.contacto());
             } catch (RuntimeException e) {
@@ -243,7 +243,7 @@ class ChatController {
         limitar(respaldos, yo);
         Respaldo respaldo = respaldo(contacto, auth, sesion);
         try {
-            correos.enviarRespaldoChat(correo, respaldo.contacto(), respaldo.texto());
+            correos.enviarRespaldoChat(correo, yo.nombre(), respaldo.contacto(), respaldo.texto());
         } catch (RuntimeException e) {
             LOGGER.warn("No se pudo enviar el respaldo del chat del usuario {}", yo.id(), e);
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
@@ -289,7 +289,7 @@ class ChatController {
             }
             limitar(respaldos, yo);
             try {
-                correos.enviarRespaldoChat(correo, lista.size() == 1 ? lista.getFirst().nombre() : "tus contactos",
+                correos.enviarRespaldoChat(correo, yo.nombre(), lista.size() == 1 ? lista.getFirst().nombre() : "tus contactos",
                         textoCompleto(yo.id(), lista));
             } catch (RuntimeException e) {
                 LOGGER.warn("No se pudo enviar el respaldo del chat del usuario {}", yo.id(), e);

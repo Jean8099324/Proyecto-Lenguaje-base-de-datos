@@ -263,7 +263,8 @@ class SoporteController {
                 List<SoporteRepository.Mensaje> lista = soporte.mensajes(cliente);
                 String correo = correo(cliente);
                 if (correo != null && conversado(lista)) {
-                    correos.enviarRespaldoChat(correo, "Soporte RescateVial", textoRespaldo(lista));
+                    correos.enviarRespaldoChat(correo, soporte.conversacion(cliente).nombre(), "Soporte RescateVial",
+                            textoRespaldo(lista));
                 }
                 soporte.borrar(cliente);
             } catch (RuntimeException e) {
@@ -295,7 +296,7 @@ class SoporteController {
             }
             limitar(yo);
             try {
-                correos.enviarRespaldoChat(correo, "Soporte RescateVial", textoRespaldo(lista));
+                correos.enviarRespaldoChat(correo, yo.nombre(), "Soporte RescateVial", textoRespaldo(lista));
             } catch (RuntimeException e) {
                 LOGGER.warn("No se pudo enviar el respaldo del chat de soporte del cliente {}", yo.id(), e);
                 throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);

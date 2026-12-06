@@ -105,17 +105,19 @@
         guardarVentana(null);
     }
 
-    // La conversación pregunta si se respalda antes de cerrar; si no responde (aún cargando), se cierra igual.
+    // "Cerrar sesión del chat" ofrece lo mismo que cerrar sesión (enviar copia, compartir, cerrar sin copia o
+    // cancelar), pero solo termina el chat: la sesión de la aplicación sigue abierta.
     let esperaCierre = null;
-    function pedirCierre() {
-        const marco = ventana?.querySelector('iframe')?.contentWindow;
-        if (!marco) {
-            cerrarVentana();
-            return;
+    async function pedirCierre() {
+        let datos = null;
+        try {
+            const respuesta = await fetch(apiSalida, { cache: 'no-store' });
+            if (respuesta.ok && !respuesta.redirected) datos = await respuesta.json();
+        } catch {
+            // Sin datos se cierra la ventana como siempre.
         }
-        window.clearTimeout(esperaCierre);
-        esperaCierre = window.setTimeout(cerrarVentana, 1500);
-        marco.postMessage({ tipo: 'rescatevial-cerrar-chat' }, location.origin);
+        if (datos?.conversaciones > 0) preguntarSalida(null, datos);
+        else cerrarVentana();
     }
 
     window.addEventListener('message', evento => {
@@ -373,6 +375,8 @@
     function puedeEsconderse() {
         if (!ventana || !usada || estaEscondida() || estaMinimizada()
             || ventana.classList.contains('chat-flotante-precargada') || ventana.matches(':hover')) return false;
+        // Con el diálogo de cerrar abierto (o enviando la copia) la ventana no se esconde.
+        if (document.querySelector('dialog.chat-salida[open]')) return false;
         try {
             const pagina = ventana.querySelector('iframe')?.contentDocument;
             if (pagina?.querySelector('#chat-texto')?.value.trim() || pagina?.querySelector('dialog[open]')) return false;
@@ -568,31 +572,37 @@
         formulario.submit();
     }
 
+    // formulario: el de cerrar sesión; null cuando se cierra solo el chat (botón de la ventana).
     function preguntarSalida(formulario, datos) {
+        const soloChat = !formulario;
         const dialogo = elemento('dialog', 'chat-salida');
         dialogo.setAttribute('aria-labelledby', 'chat-salida-titulo');
         const cabecera = elemento('div', 'chat-salida-cabecera');
-        const icono = elemento('span', 'chat-salida-icono');
-        icono.setAttribute('aria-hidden', 'true');
-        icono.append(elemento('i', 'bi bi-box-arrow-right'));
-        const titulo = elemento('h2', '', 'Cerrar sesión');
+        const titulo = elemento('h2', '', soloChat ? 'Cerrar sesión del chat' : 'Cerrar sesión');
         titulo.id = 'chat-salida-titulo';
-        cabecera.append(icono, titulo);
-        const cuantos = esCliente ? 'Tu chat con Soporte RescateVial se borrará'
+        // La X de la esquina equivale a Cancelar.
+        const equis = elemento('button', 'chat-salida-x');
+        equis.setAttribute('aria-label', 'Cancelar');
+        equis.title = 'Cancelar';
+        const equisIcono = elemento('i', 'bi bi-x-lg');
+        equisIcono.setAttribute('aria-hidden', 'true');
+        equis.append(equisIcono);
+        cabecera.append(titulo, equis);
+        // Primero, qué va a pasar; después, cómo conservar una copia.
+        const quien = esCliente ? 'Tu conversación con Soporte RescateVial se borrará'
             : datos.conversaciones === 1 ? 'Tu conversación del chat se borrará'
                 : 'Tus ' + datos.conversaciones + ' conversaciones del chat se borrarán';
-        const explicacion = elemento('p', '', cuantos + ' al salir. ¿Quieres guardar una copia?');
+        const explicacion = elemento('p', '', quien + '. ¿Quieres guardar una copia?');
 
         // El correo registrado se muestra como dato; "Cambiar" (o no tener correo) abre el campo.
         const destino = elemento('div', 'chat-salida-destino');
-        const sobre = elemento('i', 'bi bi-envelope');
-        sobre.setAttribute('aria-hidden', 'true');
-        const datoCorreo = elemento('div');
-        datoCorreo.append(elemento('small', '', 'Enviar copia a'), elemento('strong', '', datos.correo || ''));
+        // Una sola línea discreta: "Se enviará a correo · Cambiar".
+        const datoCorreo = elemento('span');
+        datoCorreo.append('Se enviará a ', elemento('strong', '', datos.correo || ''));
         const cambiar = elemento('button', 'chat-salida-enlace', 'Cambiar');
-        destino.append(sobre, datoCorreo, cambiar);
+        destino.append(datoCorreo, cambiar);
         const campo = elemento('div', 'chat-salida-campo');
-        const etiqueta = elemento('label', '', 'Enviar copia a');
+        const etiqueta = elemento('label', '', 'Correo para la copia');
         etiqueta.htmlFor = 'chat-salida-correo';
         const correo = elemento('input');
         Object.assign(correo, { id: 'chat-salida-correo', type: 'email', maxLength: 254, autocomplete: 'email',
@@ -611,32 +621,40 @@
         estado.setAttribute('role', 'status');
         const acciones = elemento('div', 'chat-salida-acciones');
         const enviar = elemento('button', 'chat-salida-principal');
-        const avion = elemento('i', 'bi bi-send');
+        const avion = elemento('i', 'bi bi-send-fill');
         avion.setAttribute('aria-hidden', 'true');
-        enviar.append(avion, ' Enviar copia y cerrar sesión');
+        enviar.append(avion, soloChat ? ' Enviar al correo y cerrar el chat' : ' Enviar al correo y cerrar sesión');
         // Compartir: menú del sistema (WhatsApp, correo, notas…); sin él, se copia la conversación al portapapeles.
         const puedeCompartir = Boolean(navigator.share);
         const compartir = elemento('button', 'chat-salida-compartir');
         const flechas = elemento('i', puedeCompartir ? 'bi bi-share' : 'bi bi-clipboard');
         flechas.setAttribute('aria-hidden', 'true');
-        compartir.append(flechas, puedeCompartir ? ' Compartir' : ' Copiar conversación');
+        // Compartir cierra después (la copia queda donde se compartió); copiar solo copia, no cierra.
+        compartir.append(flechas, puedeCompartir ? (soloChat ? ' Compartir y cerrar el chat' : ' Compartir y cerrar sesión')
+            : ' Copiar la conversación');
         compartir.hidden = !datos.texto || (!puedeCompartir && !navigator.clipboard);
-        const eliminar = elemento('button', 'chat-salida-eliminar', 'Cerrar sesión sin copia');
+        // Salidas al pie, separadas de las opciones de copia: Cancelar (neutral) y Cerrar sin copia (borra).
+        const eliminar = elemento('button', 'chat-salida-eliminar', 'Cerrar sin copia');
+        eliminar.title = soloChat ? 'Cerrar el chat y borrar la conversación' : 'Cerrar sesión y borrar el chat';
         const cancelar = elemento('button', 'chat-salida-cancelar', 'Cancelar');
-        [cambiar, cancelar, eliminar, enviar, compartir].forEach(b => { b.type = 'button'; });
-        acciones.append(enviar, compartir, eliminar, cancelar);
+        [cambiar, cancelar, eliminar, enviar, compartir, equis].forEach(b => { b.type = 'button'; });
+        const pie = elemento('div', 'chat-salida-pie');
+        pie.append(cancelar, eliminar);
+        acciones.append(enviar, compartir, pie);
         dialogo.append(cabecera, explicacion, destino, campo, estado, acciones);
         document.body.append(dialogo);
 
         // Cancelar (o Escape): no se cierra la sesión y el chat queda a mano, minimizado.
         dialogo.addEventListener('close', () => {
             dialogo.remove();
-            if (saliendo) return;
+            // Desde el botón del chat, cancelar deja la ventana tal como estaba.
+            if (saliendo || soloChat) return;
             if (ventana) minimizar(true);
             else abrirVentana(LISTA, true);
             esconder(false);
         });
         cancelar.addEventListener('click', () => dialogo.close());
+        equis.addEventListener('click', () => dialogo.close());
 
         async function salir(respaldar) {
             if (respaldar) {
@@ -647,18 +665,24 @@
                 if (!valido) return;
             }
             acciones.querySelectorAll('button').forEach(b => { b.disabled = true; });
-            estado.textContent = respaldar ? 'Enviando la copia a tu correo…' : 'Cerrando sesión…';
+            estado.textContent = respaldar ? 'Enviando la copia a tu correo…' : soloChat ? 'Cerrando el chat…' : 'Cerrando sesión…';
             try {
                 const respuesta = await fetch(apiSalida, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', [csrfHeader]: csrfToken },
                     body: JSON.stringify({ respaldar, correo: correo.value.trim() })
                 });
-                if (respuesta.status === 503) throw new Error('No se pudo enviar el correo. Inténtalo de nuevo o cierra sesión sin copia.');
+                if (respuesta.status === 503) throw new Error('No se pudo enviar el correo. Inténtalo de nuevo o cierra sin copia.');
                 if (respuesta.status === 429) throw new Error('Espera unos minutos antes de enviar otro respaldo.');
                 if (respuesta.status === 422) throw new Error('Revisa el correo electrónico.');
                 if (!respuesta.ok) throw new Error('No se pudo completar. Inténtalo de nuevo.');
-                cerrarSesion(formulario);
+                if (soloChat) {
+                    dialogo.close();
+                    cerrarVentana();
+                    revisar();
+                } else {
+                    cerrarSesion(formulario);
+                }
             } catch (error) {
                 estado.textContent = error.message;
                 acciones.querySelectorAll('button').forEach(b => { b.disabled = false; });
