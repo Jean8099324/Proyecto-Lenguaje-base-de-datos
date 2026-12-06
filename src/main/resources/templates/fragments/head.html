@@ -19,8 +19,8 @@
     <th:block th:if="${(esAdministrador == true or esCliente == true) and _csrf != null}">
         <script defer th:src="@{/js/chat-efectos.js}"></script>
         <th:block th:if="${param.embebido == null and titulo != 'Mensajes'}">
-            <link rel="stylesheet" th:href="@{/css/chat-aviso.css}">
-            <script defer th:src="@{/js/chat-aviso.js}" th:data-api="@{/api/chat}" th:data-chat="@{/chat}"></script>
+            <link rel="stylesheet" th:href="@{/css/chat-aviso.css(v='20261205-minimizar')}">
+            <script defer th:src="@{/js/chat-aviso.js(v='20261205-minimizar')}" th:data-api="@{/api/chat}" th:data-chat="@{/chat}"></script>
         </th:block>
     </th:block>
     <th:block th:if="${(esAdministrador == true or esCliente == true) and _csrf != null and param.embebido == null}">

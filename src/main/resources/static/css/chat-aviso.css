@@ -4,6 +4,7 @@
     bottom: 1rem;
     z-index: 1150;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
     width: min(23rem, calc(100vw - 2rem));
     height: min(32rem, calc(100vh - 2rem));
@@ -60,6 +61,38 @@
     width: 100%;
     height: 100%;
     border: 0;
+}
+
+/* Minimizada: solo queda la barra en la esquina, con la conversación cargada para restaurarla al instante. */
+.chat-flotante.chat-flotante-minimizado {
+    grid-template-rows: auto 0;
+    width: min(16rem, calc(100vw - 2rem));
+    height: auto;
+}
+
+.chat-flotante-minimizado iframe { visibility: hidden; }
+
+.chat-flotante-minimizado .chat-flotante-cabecera strong { cursor: pointer; }
+
+.chat-flotante-minimizado .chat-flotante-ampliar { display: none; }
+
+/* Mensaje nuevo mientras está minimizada. */
+.chat-flotante-nuevo .chat-flotante-cabecera {
+    background: #c0392b;
+    animation: chat-flotante-latido 1.2s ease-in-out infinite;
+}
+
+.chat-flotante-nuevo .chat-flotante-cabecera strong::after {
+    content: ' · nuevo mensaje';
+    font-weight: 400;
+}
+
+@keyframes chat-flotante-latido {
+    50% { background: #e0533f; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .chat-flotante-nuevo .chat-flotante-cabecera { animation: none; }
 }
 
 @media print {

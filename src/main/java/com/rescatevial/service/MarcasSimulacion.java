@@ -36,11 +36,12 @@ public class MarcasSimulacion {
                 "Cada acción (asignar técnico, iniciar, llegar, finalizar y los pasos de la grúa) anota aquí su evento, "
                         + "pero Oracle no lo guarda. Al reiniciar la aplicación el historial queda vacío, y los incidentes "
                         + "atendidos antes del reinicio no muestran eventos.",
-                List.of(tabla("FIDE_EVENTOS_INCIDENTES_TB"),
-                        proc("FIDE_REGISTRAR_EVENTO_INCIDENTE_SP"),
-                        proc("FIDE_OBTENER_EVENTOS_INCIDENTE_SP"),
-                        nota("Cada procedimiento del módulo (asignar, salida, llegada, finalizar, grúa) debe llamar a "
-                                + "FIDE_REGISTRAR_EVENTO_INCIDENTE_SP; si no, el historial real queda vacío.")),
+                List.of(tabla("FIDE_TIPOS_EVENTOS_INCIDENTES_TB"),
+                        tabla("FIDE_HISTORIALES_INCIDENTES_TB"),
+                        proc("FIDE_INSERTAR_HISTORIAL_INCIDENTE_SP"),
+                        procEn("FIDE_HIST_EVENTOS_SP", "MODULO_HISTORIAL.sql"),
+                        nota("Cada procedimiento del módulo (asignar, escoger unidad, salida, llegada, finalizar, grúa) "
+                                + "debe llamar a FIDE_INSERTAR_HISTORIAL_INCIDENTE_SP; si no, el historial real queda vacío.")),
                 List.of());
 
         definir("despacho", "Asignación de técnicos",
@@ -49,21 +50,26 @@ public class MarcasSimulacion {
                         + "otros módulos lo ven como pendiente y al reiniciar se pierden las asignaciones y el orden de atención.",
                 List.of(tabla("FIDE_INSPECCIONES_TB"),
                         proc("FIDE_ASIGNAR_INSPECTOR_SP"),
-                        proc("FIDE_OBTENER_COLA_INSPECTOR_SP")),
+                        proc("FIDE_OBTENER_INSPECCIONES_INSPECTOR_SP"),
+                        nota("Cuando estén compilados en Oracle, falta conectar la aplicación a estos procedimientos.")),
                 List.of());
 
         definir("atencion", "Atención del técnico",
-                "Iniciar (salida), Llegué y Finalizar inspección se guardan solo en la memoria de la aplicación.",
+                "Escoger unidad, Iniciar (salida), Llegué y Finalizar inspección se guardan solo en la memoria de la aplicación.",
                 "El técnico avanza el caso, pero en Oracle el incidente queda en su estado anterior, la unidad no sale "
-                        + "ocupada y no queda registro de kilometraje, hallazgos ni resultado A/B/C/D. Se pierde al reiniciar.",
-                List.of(columna("FIDE_HISTORIALES_UNIDADES_TB", "FECHA_LLEGADA_UNIDAD"),
-                        columna("FIDE_HISTORIALES_UNIDADES_TB", "HORA_LLEGADA_UNIDAD"),
-                        tabla("FIDE_INSPECCIONES_TB"),
-                        proc("FIDE_REGISTRAR_SALIDA_UNIDAD_SP"),
-                        proc("FIDE_REGISTRAR_LLEGADA_UNIDAD_SP"),
-                        proc("FIDE_OBTENER_DETALLE_ASIGNACION_SP"),
+                        + "ocupada y no queda registro de kilometraje, hallazgos ni resultado. Se pierde al reiniciar.",
+                List.of(tabla("FIDE_INSPECCIONES_TB"),
+                        tabla("FIDE_RESULTADOS_INSPECCIONES_TB"),
+                        proc("FIDE_ESCOGER_UNIDAD_INSPECCION_SP"),
+                        proc("FIDE_INICIAR_DESPLAZAMIENTO_SP"),
+                        proc("FIDE_CONFIRMAR_LLEGADA_INCIDENTE_SP"),
+                        proc("FIDE_INICIAR_INSPECCION_SP"),
+                        proc("FIDE_FINALIZAR_INSPECCION_SP"),
+                        proc("FIDE_OBTENER_RESULTADOS_INSPECCION_ACTIVAS_SP"),
                         proc("FIDE_OBTENER_ULTIMA_UNIDAD_INSPECTOR_FN"),
-                        proc("FIDE_FINALIZAR_INSPECCION_SP")),
+                        nota("FIDE_OBTENER_ULTIMA_UNIDAD_INSPECTOR_FN es para el aviso diario «aceptar o cambiar unidad»; "
+                                + "aún no existe con ningún nombre."),
+                        nota("Cuando estén compilados en Oracle, falta conectar la aplicación a estos procedimientos.")),
                 List.of());
 
         definir("grua", "Servicios de grúa",
@@ -165,6 +171,10 @@ public class MarcasSimulacion {
                     yield new Paso(faltan.isEmpty() ? Estado.LISTO : Estado.FALTA, r.nombre(),
                             faltan.isEmpty() ? "ENCABEZADO.SQL y CUERPO.SQL" : "en " + faltan);
                 }
+                case "PROC_EN" -> {
+                    boolean ok = scripts.tieneProcedimientoEn(r.nombre(), r.tabla());
+                    yield new Paso(ok ? Estado.LISTO : Estado.FALTA, r.nombre(), (ok ? "" : "en ") + r.tabla());
+                }
                 case "PROPIEDAD" -> new Paso(Estado.FALTA, r.nombre(), "en application.properties (último paso)");
                 default -> new Paso(Estado.NOTA, r.nombre(), null);
             });
@@ -180,6 +190,7 @@ public class MarcasSimulacion {
     private static Requisito tabla(String nombre) { return new Requisito("TABLA", nombre, null); }
     private static Requisito columna(String tabla, String nombre) { return new Requisito("COLUMNA", nombre, tabla); }
     private static Requisito proc(String nombre) { return new Requisito("PROC", nombre, null); }
+    private static Requisito procEn(String nombre, String archivo) { return new Requisito("PROC_EN", nombre, archivo); }
     private static Requisito propiedad(String texto) { return new Requisito("PROPIEDAD", texto, null); }
     private static Requisito nota(String texto) { return new Requisito("NOTA", texto, null); }
 
