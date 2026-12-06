@@ -43,7 +43,7 @@
                             <p class="about-ia-estado">
                                 <span th:classappend="${c.activa} ? ' about-ia-activa'"
                                       th:text="${c.activa} ? 'IA activa · ' + ${c.proveedor} : 'IA inactiva (sin GEMINI_API_KEY): responde solo el bot de reglas'">IA activa</span>
-                                · Modelo <code th:text="${c.modelo}">gemini-flash-latest</code>
+                                · Modelo <code th:text="${c.modelo}">gemini-flash-lite-latest</code>
                                 <th:block th:if="${c.desde != null}">· Registro desde <span th:text="${c.desde}"></span></th:block>
                             </p>
                         </div>
@@ -82,16 +82,16 @@
                     </dl>
 
                     <div class="about-ia-graficos">
-                        <figure th:replace="~{this :: grafico(${c.porDia}, 'Gasto por día', 'Últimos 14 días', 'Día de mayor consumo')}"></figure>
-                        <figure th:replace="~{this :: grafico(${c.ultimas24Horas}, 'Gasto por hora', 'Últimas 24 horas', 'Hora de mayor consumo')}"></figure>
-                        <figure th:replace="~{this :: grafico(${c.horasDelDia}, 'Horas de mayor consumo', 'Gasto acumulado por hora del día, todo el historial', 'Hora pico')}"></figure>
+                        <figure th:replace="~{this :: grafico(${c.porDia}, 'Tokens por día', 'Últimos 14 días', 'Día de mayor consumo')}"></figure>
+                        <figure th:replace="~{this :: grafico(${c.ultimas24Horas}, 'Tokens por hora', 'Últimas 24 horas', 'Hora de mayor consumo')}"></figure>
+                        <figure th:replace="~{this :: grafico(${c.horasDelDia}, 'Horas de mayor consumo', 'Tokens acumulados por hora del día, todo el historial', 'Hora pico')}"></figure>
                         <figure class="about-ia-grafico">
-                            <figcaption><strong>Días de mayor consumo</strong><span>Los 5 días con más gasto</span></figcaption>
+                            <figcaption><strong>Días de mayor consumo</strong><span>Los 5 días con más tokens</span></figcaption>
                             <ol class="about-ia-ranking" th:if="${!c.diasMayorConsumo.isEmpty()}">
                                 <li th:each="d : ${c.diasMayorConsumo}">
                                     <span th:text="${d.etiqueta}">Día</span>
-                                    <strong th:text="'US$ ' + ${#numbers.formatDecimal(d.costoUsd, 1, 'COMMA', 4, 'POINT')}">0</strong>
-                                    <small th:text="${d.respuestasIA} + ' respuestas · ' + ${#numbers.formatInteger(d.tokens, 1, 'COMMA')} + ' tokens'"></small>
+                                    <strong th:text="${#numbers.formatInteger(d.tokens, 1, 'COMMA')} + ' tokens'">0</strong>
+                                    <small th:text="${d.respuestasIA} + ' respuestas con IA · US$ ' + ${#numbers.formatDecimal(d.costoUsd, 1, 'COMMA', 4, 'POINT')}"></small>
                                 </li>
                             </ol>
                             <p class="about-ia-vacio" th:if="${c.diasMayorConsumo.isEmpty()}">Aún no hay consumo registrado.</p>
@@ -124,11 +124,11 @@
         <p class="about-ia-pico" th:if="${g.pico != null}">
             <th:block th:text="${nombrePico} + ': '"></th:block>
             <strong th:text="${g.pico.detalle}"></strong>
-            <th:block th:text="' · US$ ' + ${#numbers.formatDecimal(g.pico.costoUsd, 1, 'COMMA', 4, 'POINT')}"></th:block>
+            <th:block th:text="' · ' + ${#numbers.formatInteger(g.pico.tokens, 1, 'COMMA')} + ' tokens'"></th:block>
         </p>
         <div class="about-ia-barras" aria-hidden="true" th:style="'--columnas:' + ${g.barras.size()}">
             <div class="about-ia-columna" th:each="b, i : ${g.barras}" th:classappend="${b.pico} ? ' about-ia-columna-pico'"
-                 th:title="${b.detalle} + ' — US$ ' + ${#numbers.formatDecimal(b.costoUsd, 1, 'COMMA', 4, 'POINT')} + ' · ' + ${b.respuestasIA} + ' respuestas IA · ' + ${b.reglas} + ' por reglas · ' + ${b.tokens} + ' tokens'">
+                 th:title="${b.detalle} + ' — ' + ${b.tokens} + ' tokens · ' + ${b.respuestasIA} + ' respuestas IA · ' + ${b.reglas} + ' por reglas · US$ ' + ${#numbers.formatDecimal(b.costoUsd, 1, 'COMMA', 4, 'POINT')}">
                 <span class="about-ia-barra" th:style="'height:' + ${b.altura} + '%'"></span>
                 <span class="about-ia-etiqueta" th:text="${i.index % (g.barras.size() > 14 ? 3 : 1) == 0} ? ${b.etiqueta} : ''"></span>
             </div>
@@ -136,12 +136,12 @@
         <p class="about-ia-vacio" th:if="${g.pico == null}">Sin consumo en este periodo.</p>
         <table class="visually-hidden">
             <caption th:text="${titulo}"></caption>
-            <tr><th>Periodo</th><th>Gasto (US$)</th><th>Respuestas IA</th><th>Tokens</th></tr>
+            <tr><th>Periodo</th><th>Tokens</th><th>Respuestas IA</th><th>Gasto (US$)</th></tr>
             <tr th:each="b : ${g.barras}">
                 <td th:text="${b.detalle}"></td>
-                <td th:text="${#numbers.formatDecimal(b.costoUsd, 1, 'COMMA', 4, 'POINT')}"></td>
-                <td th:text="${b.respuestasIA}"></td>
                 <td th:text="${b.tokens}"></td>
+                <td th:text="${b.respuestasIA}"></td>
+                <td th:text="${#numbers.formatDecimal(b.costoUsd, 1, 'COMMA', 4, 'POINT')}"></td>
             </tr>
         </table>
     </figure>

@@ -56,7 +56,7 @@ class AsistenteIA {
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     private volatile boolean deshabilitada;
 
-    AsistenteIA(@Value("${rescatevial.bot.ia.gemini-modelo:gemini-flash-latest}") String modeloGemini,
+    AsistenteIA(@Value("${rescatevial.bot.ia.gemini-modelo:gemini-flash-lite-latest}") String modeloGemini,
                 SoporteRepository repositorio) {
         this.modeloGemini = modeloGemini;
         this.repositorio = repositorio;
@@ -102,7 +102,7 @@ class AsistenteIA {
             String cuerpo = json.writeValueAsString(Map.of(
                     "system_instruction", Map.of("parts", List.of(Map.of("text", SISTEMA))),
                     "contents", List.of(Map.of("role", "user", "parts", List.of(Map.of("text", usuario)))),
-                    "generationConfig", Map.of("maxOutputTokens", 2048, "temperature", 0.4)));
+                    "generationConfig", Map.of("maxOutputTokens", 1024, "temperature", 0.4)));
             HttpRequest solicitud = HttpRequest.newBuilder(URI.create(
                             "https://generativelanguage.googleapis.com/v1beta/models/" + modeloGemini + ":generateContent"))
                     .timeout(Duration.ofSeconds(25))

@@ -47,7 +47,7 @@ public class ConsumoIA {
     public record Barra(String etiqueta, String detalle, long respuestasIA, long reglas, long tokens, double costoUsd,
                         int altura, boolean pico) {}
 
-    /** Un gráfico: sus barras y la barra de mayor gasto (null si no hubo gasto). */
+    /** Un gráfico: sus barras y la barra de más tokens (null si no hubo consumo). */
     public record Grafico(List<Barra> barras, Barra pico) {}
 
     public record Resumen(String proveedor, String modelo, boolean activa, String desde,
@@ -103,10 +103,10 @@ public class ConsumoIA {
         List<Object[]> perfil = new ArrayList<>();
         for (int h = 0; h < 24; h++) perfil.add(new Object[] {String.valueOf(h), rango(h) + " (todo el historial)", porHoraDelDia[h]});
 
-        // Días de mayor consumo (por gasto).
+        // Días de mayor consumo (por tokens).
         List<Barra> mayores = porFecha.entrySet().stream()
-                .filter(registro -> costo(registro.getValue()) > 0)
-                .sorted(Comparator.comparingDouble((Map.Entry<String, long[]> registro) -> costo(registro.getValue())).reversed())
+                .filter(registro -> tokens(registro.getValue()) > 0)
+                .sorted(Comparator.comparingLong((Map.Entry<String, long[]> registro) -> tokens(registro.getValue())).reversed())
                 .limit(5)
                 .map(registro -> barra(fechaLarga(LocalDate.parse(registro.getKey())), "", registro.getValue(), 0, false))
                 .toList();
@@ -126,13 +126,14 @@ public class ConsumoIA {
                 reglas * porRespuesta, grafico(dias), grafico(horas), grafico(perfil), mayores);
     }
 
+    // Los gráficos miden tokens (con Gemini gratuito el gasto es 0); el gasto va en el detalle de cada barra.
     private static Grafico grafico(List<Object[]> puntos) {
-        double maximo = puntos.stream().mapToDouble(p -> costo((long[]) p[2])).max().orElse(0);
+        double maximo = puntos.stream().mapToDouble(p -> tokens((long[]) p[2])).max().orElse(0);
         List<Barra> barras = new ArrayList<>();
         Barra pico = null;
         for (Object[] p : puntos) {
             long[] d = (long[]) p[2];
-            boolean esPico = maximo > 0 && pico == null && costo(d) == maximo;
+            boolean esPico = maximo > 0 && pico == null && tokens(d) == maximo;
             Barra barra = barra((String) p[0], (String) p[1], d, maximo, esPico);
             if (esPico) pico = barra;
             barras.add(barra);
@@ -141,10 +142,13 @@ public class ConsumoIA {
     }
 
     private static Barra barra(String etiqueta, String detalle, long[] d, double maximo, boolean pico) {
-        double c = costo(d);
-        int altura = maximo > 0 && c > 0 ? (int) Math.max(3, Math.round(c / maximo * 100)) : 0;
-        return new Barra(etiqueta, detalle, d[LLAMADAS], d[REGLAS],
-                d[ENTRADA] + d[SALIDA] + d[CACHE_LEIDA] + d[CACHE_ESCRITA], c, altura, pico);
+        long t = tokens(d);
+        int altura = maximo > 0 && t > 0 ? (int) Math.max(3, Math.round(t / maximo * 100)) : 0;
+        return new Barra(etiqueta, detalle, d[LLAMADAS], d[REGLAS], t, costo(d), altura, pico);
+    }
+
+    private static long tokens(long[] d) {
+        return d[ENTRADA] + d[SALIDA] + d[CACHE_LEIDA] + d[CACHE_ESCRITA];
     }
 
     private static long[] vacio() {
