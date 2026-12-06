@@ -116,10 +116,15 @@ class BotSoporte {
 
     /** Intención del mensaje: número u opción exacta del menú, frases conocidas y palabras con faltas leves. */
     static Intencion interpretar(String texto) {
+        return evaluar(texto).getKey();
+    }
+
+    /** La intención más probable y sus puntos (2 = una palabra suelta; 3 o más = frase o varias pistas). */
+    static Map.Entry<Intencion, Integer> evaluar(String texto) {
         String t = normalizar(texto);
-        if (t.isEmpty()) return Intencion.DESCONOCIDA;
-        if (t.matches("[1-6]")) return porOpcion(MENU.get(t.charAt(0) - '1'));
-        for (String opcion : MENU) if (t.equals(normalizar(opcion))) return porOpcion(opcion);
+        if (t.isEmpty()) return Map.entry(Intencion.DESCONOCIDA, 0);
+        if (t.matches("[1-6]")) return Map.entry(porOpcion(MENU.get(t.charAt(0) - '1')), 10);
+        for (String opcion : MENU) if (t.equals(normalizar(opcion))) return Map.entry(porOpcion(opcion), 10);
         String[] palabras = t.split(" ");
         Intencion mejor = Intencion.DESCONOCIDA;
         int puntos = 0;
@@ -135,7 +140,7 @@ class BotSoporte {
                 mejor = entrada.getKey();
             }
         }
-        return mejor;
+        return Map.entry(mejor, puntos);
     }
 
     private static Intencion porOpcion(String opcion) {
@@ -180,8 +185,14 @@ class BotSoporte {
 
     /** Respuesta por reglas; vacío si no entendió (entonces se consulta a la IA). */
     Optional<Respuesta> porReglas(long cliente, String nombre, String texto, String contexto) {
-        Intencion intencion = interpretar(texto);
+        var evaluacion = evaluar(texto);
+        Intencion intencion = evaluacion.getKey();
         String t = normalizar(texto);
+        // En una pregunta larga, una sola palabra suelta ("carro", "ayuda") o un saludo no dicen la intención real:
+        // si la IA está disponible, responde ella con el contexto completo.
+        boolean larga = t.split("\\s+").length > 5;
+        boolean generica = intencion == Intencion.SALUDO || intencion == Intencion.GRACIAS || intencion == Intencion.MENU;
+        if (larga && (generica || evaluacion.getValue() < 3) && iaDisponible()) return Optional.empty();
         return Optional.ofNullable(switch (intencion) {
             case SALUDO -> Respuesta.de("¡Hola, " + nombre + "! ¿En qué te ayudo hoy?", MENU, null);
             case GRACIAS -> Respuesta.de("¡Con gusto! Si necesitas algo más, aquí estoy.", MENU, null);
