@@ -42,8 +42,19 @@
         'Mis facturas y pagos': ['bi-receipt', 'Facturas y pagos'],
         'Mis vehículos': ['bi-car-front', 'Mis vehículos'],
         'Horario y contacto': ['bi-clock', 'Horario y contacto'],
-        'Hablar con un asesor': ['bi-headset', 'Hablar con un asesor']
+        'Hablar con un asesor': ['bi-headset', 'Hablar con un asesor'],
+        'Ver tarifas': ['bi-tag', 'Ver tarifas'],
+        'Sí, que un asesor me contacte': ['bi-person-check', 'Sí, que un asesor me contacte'],
+        'Volver al menú': ['bi-grid', 'Volver al menú']
     };
+    // Opciones que pasan la conversación a una persona: botón principal, siempre al final.
+    const PRINCIPALES = new Set(['Hablar con un asesor', 'Sí, que un asesor me contacte']);
+    const BOT_IA = 'Asistente RescateVial · IA';
+    // Nota discreta bajo el cuadro de texto cuando el bot puede responder con IA.
+    const notaIA = crear('p', 'soporte-ia-nota');
+    notaIA.append(icono('bi-stars'), ' Respuestas con IA de Claude');
+    notaIA.hidden = true;
+    if (cliente) formulario.append(notaIA);
     function icono(clase) {
         const nodo = document.createElement('i');
         nodo.className = 'bi ' + clase;
@@ -104,7 +115,11 @@
                 + (propio ? ' soporte-propio' : '') + (seguido ? ' soporte-seguido' : ''));
             if ((!propio || !cliente) && !seguido) {
                 const autor = crear('strong', 'soporte-autor');
-                if (mensaje.autor === 'BOT') autor.append(icono('bi-robot'), ' ' + mensaje.nombre);
+                if (mensaje.autor === 'BOT' && mensaje.nombre === BOT_IA) {
+                    const marca = crear('span', 'soporte-marca-ia', 'IA');
+                    marca.title = 'Respuesta generada con IA de Claude';
+                    autor.append(icono('bi-robot'), ' Asistente RescateVial ', marca);
+                } else if (mensaje.autor === 'BOT') autor.append(icono('bi-robot'), ' ' + mensaje.nombre);
                 else if (mensaje.autor === 'ASESOR' && cliente) autor.append(icono('bi-headset'), ' Asesor · ' + nombreVisible(mensaje.nombre));
                 else autor.textContent = nombreVisible(mensaje.nombre);
                 item.append(autor);
@@ -125,17 +140,31 @@
             if (cliente && mensaje === ultimoBot && mensaje.opciones.length
                     && (vista.estado === 'BOT' || vista.estado === 'ATENDIDO')) {
                 const opciones = crear('li', 'soporte-opciones');
-                mensaje.opciones.forEach((opcion, i) => {
-                    const boton = crear('button', i === mensaje.opciones.length - 1 ? 'soporte-opcion-asesor' : '');
+                const botones = mensaje.opciones.map((opcion, i) => {
+                    const boton = crear('button', PRINCIPALES.has(opcion) ? 'soporte-opcion-asesor' : '');
+                    boton.type = 'button';
                     const datos = OPCIONES[opcion] || ['bi-chat-dots', opcion];
                     boton.append(icono(datos[0]), crear('span', '', datos[1]));
                     boton.title = opcion;
                     boton.addEventListener('click', () => elegir(i + 1));
-                    opciones.append(boton);
+                    return boton;
                 });
+                // El número enviado es el de la opción original; solo cambia el orden visual.
+                opciones.append(...botones.filter(b => !b.classList.contains('soporte-opcion-asesor')),
+                    ...botones.filter(b => b.classList.contains('soporte-opcion-asesor')));
                 lista.append(opciones);
             }
         }
+        // Mientras la IA prepara la respuesta: burbuja con puntos animados.
+        if (vista.escribiendo) {
+            const escribiendo = crear('li', 'soporte-mensaje soporte-bot soporte-escribiendo');
+            escribiendo.setAttribute('aria-label', 'El asistente está escribiendo');
+            escribiendo.append(crear('span'), crear('span'), crear('span'));
+            lista.append(escribiendo);
+            window.clearTimeout(dibujar.seguir);
+            dibujar.seguir = window.setTimeout(() => actualizar(), 1200);
+        }
+        notaIA.hidden = !vista.ia;
         if (estado) {
             estado.textContent = nombresEstado[vista.estado] + (vista.asesor && vista.estado !== 'ESPERA' ? ' · ' + nombreVisible(vista.asesor) : '');
             estado.dataset.estado = vista.estado.toLowerCase();

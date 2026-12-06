@@ -14169,3 +14169,39 @@ a.tecnico-module-card:focus-visible {
     text-align: center;
 }
 .topbar-insignia[hidden] { display: none; }
+
+/* Acerca de: consumo de Claude del asistente (solo administradores) */
+.about-ia-card .about-info-card__body h2 { margin: 0 0 6px; color: var(--text); font-size: clamp(19px, 1.6vw, 21px); font-weight: 700; }
+.about-info-card__body .about-ia-estado { max-width: none; color: #536170; font-size: 14px; }
+.about-ia-estado span { font-weight: 600; }
+.about-ia-estado .about-ia-activa { color: #157040; }
+.about-ia-subtitulo { margin: 20px 0 8px; color: #536170; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.about-ia-cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; margin: 0; }
+.about-ia-cifras div { padding: 12px 14px; border: 1px solid #e1e8ee; border-radius: 10px; background: #f8fafc; }
+.about-ia-cifras dt { color: #5b6f82; font-size: 13px; font-weight: 600; }
+.about-ia-cifras dd { margin: 4px 0 0; color: var(--text); font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.about-ia-cifras small { display: block; margin-top: 2px; color: #6b7f92; font-size: 12px; }
+.about-ia-cifras .about-ia-destacada { border-color: #b9d3e6; background: #eef5fb; }
+.about-ia-graficos { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-top: 22px; }
+.about-ia-grafico { margin: 0; padding: 14px 16px; border: 1px solid #e1e8ee; border-radius: 10px; background: #fff; }
+.about-ia-grafico figcaption { display: grid; gap: 2px; margin-bottom: 8px; }
+.about-ia-grafico figcaption strong { color: var(--text); font-size: 15px; }
+.about-ia-grafico figcaption span { color: #6b7f92; font-size: 12px; }
+.about-info-card__body .about-ia-pico { margin: 0 0 10px; color: #536170; font-size: 13px; }
+.about-ia-pico strong { color: var(--text); }
+.about-ia-barras { display: grid; grid-template-columns: repeat(var(--columnas), minmax(0, 1fr)); gap: 2px; align-items: end; height: 140px; border-bottom: 1px solid #d5dfe8; }
+.about-ia-columna { position: relative; display: flex; align-items: flex-end; height: 100%; cursor: default; }
+.about-ia-barra { width: 100%; border-radius: 4px 4px 0 0; background: #8fb3cf; transition: background-color .15s ease; }
+.about-ia-columna-pico .about-ia-barra { background: #256e9d; }
+.about-ia-columna:hover .about-ia-barra { background: #174f76; }
+.about-ia-columna:hover { background: #f0f5f9; }
+.about-ia-etiqueta { position: absolute; top: calc(100% + 4px); left: 50%; color: #6b7f92; font-size: 11px; white-space: nowrap; transform: translateX(-50%); }
+.about-ia-grafico .about-ia-barras { margin-bottom: 22px; }
+.about-info-card__body .about-ia-vacio { margin: 0; color: #6b7f92; font-size: 13px; }
+.about-ia-ranking { display: grid; gap: 8px; margin: 0; padding-left: 22px; }
+.about-ia-ranking li { color: #34414e; font-size: 14px; }
+.about-ia-ranking li span { display: inline-block; min-width: 60%; }
+.about-ia-ranking li strong { font-variant-numeric: tabular-nums; }
+.about-ia-ranking li small { display: block; color: #6b7f92; font-size: 12px; }
+.about-info-card__body .about-ia-nota { max-width: none; margin-top: 16px; color: #6b7f92; font-size: 13px; }
+.about-ia-card .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

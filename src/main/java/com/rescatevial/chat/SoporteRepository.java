@@ -35,6 +35,7 @@ class SoporteRepository {
     // "c/cliente" → último leído por el cliente; "<asesor>/cliente" → último leído por ese asesor.
     private final MVMap<String, Long> leidos;
     private final MVMap<String, Long> contadores;
+    private final MVMap<String, long[]> usoIA;
 
     SoporteRepository(@Value("${rescatevial.chat.archivo:}") String ruta) {
         var configuracion = new MVStore.Builder().autoCommitDisabled();
@@ -48,6 +49,7 @@ class SoporteRepository {
         solicitudes = almacen.openMap("solicitudes");
         leidos = almacen.openMap("leidos");
         contadores = almacen.openMap("contadores");
+        usoIA = almacen.openMap("usoIA");
     }
 
     synchronized Conversacion conversacion(long cliente) {
@@ -182,6 +184,47 @@ class SoporteRepository {
     private static String segmento(long id) {
         String valor = Long.toString(id);
         return "0".repeat(19 - valor.length()) + valor + '/';
+    }
+
+    // Uso del asistente por hora (aaaa-mm-ddThh, zona de Costa Rica): {llamadas IA, entrada, salida, caché leída, caché escrita,
+    // milisegundos de espera acumulados, respuestas resueltas por reglas sin IA}. Histórico: no se borra con los chats.
+    static final int LLAMADAS = 0, ENTRADA = 1, SALIDA = 2, CACHE_LEIDA = 3, CACHE_ESCRITA = 4, MILISEGUNDOS = 5, REGLAS = 6;
+
+    synchronized void sumarUsoIA(long entrada, long salida, long cacheLeida, long cacheEscrita, long milisegundos) {
+        String hora = ahora();
+        long[] dia = franja(hora);
+        dia[LLAMADAS]++;
+        dia[ENTRADA] += entrada;
+        dia[SALIDA] += salida;
+        dia[CACHE_LEIDA] += cacheLeida;
+        dia[CACHE_ESCRITA] += cacheEscrita;
+        dia[MILISEGUNDOS] += milisegundos;
+        usoIA.put(hora, dia);
+    }
+
+    synchronized void contarRespuestaReglas() {
+        String hora = ahora();
+        long[] dia = franja(hora);
+        dia[REGLAS]++;
+        usoIA.put(hora, dia);
+    }
+
+    /** Hora (aaaa-mm-ddThh) → contadores de esa hora, en orden. */
+    synchronized java.util.SortedMap<String, long[]> usoIAPorHora() {
+        var copia = new java.util.TreeMap<String, long[]>();
+        usoIA.forEach((fecha, datos) -> copia.put(fecha, datos.clone()));
+        return copia;
+    }
+
+    private long[] franja(String fecha) {
+        long[] guardado = usoIA.get(fecha);
+        long[] dia = new long[REGLAS + 1];
+        if (guardado != null) System.arraycopy(guardado, 0, dia, 0, Math.min(guardado.length, dia.length));
+        return dia;
+    }
+
+    private static String ahora() {
+        return java.time.LocalDateTime.now(java.time.ZoneId.of("America/Costa_Rica")).toString().substring(0, 13);
     }
 
     @PreDestroy

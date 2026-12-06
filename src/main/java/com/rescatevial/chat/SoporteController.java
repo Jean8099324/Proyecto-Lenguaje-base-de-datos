@@ -51,19 +51,23 @@ class SoporteController {
             java.util.regex.Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
     static final String BOT = "Asistente RescateVial";
 
-    private static final List<String> MENU = List.of(
-            "Estado de mi incidente", "Reportar un incidente nuevo", "Mis facturas y pagos",
-            "Mis vehículos", "Horario y contacto", "Hablar con un asesor");
+    private static final List<String> MENU = BotSoporte.MENU;
+    static final String BOT_IA = "Asistente RescateVial · IA";
 
     private final SoporteRepository soporte;
     private final UsuarioRepository usuarios;
     private final IncidenteService incidentes;
+    private final BotSoporte cerebro;
+    // Clientes con una respuesta de la IA en camino: la vista muestra "escribiendo…".
+    private final java.util.Set<Long> escribiendo = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private final java.util.concurrent.ExecutorService hilosIA = java.util.concurrent.Executors.newFixedThreadPool(4);
     private final CorreoService correos;
     private final DatoContactoService datos;
     private final LimiteSolicitudes envios = new LimiteSolicitudes(40, Duration.ofMinutes(1));
 
     SoporteController(SoporteRepository soporte, UsuarioRepository usuarios, IncidenteService incidentes,
-            CorreoService correos, DatoContactoService datos) {
+            CorreoService correos, DatoContactoService datos, BotSoporte cerebro) {
+        this.cerebro = cerebro;
         this.soporte = soporte;
         this.usuarios = usuarios;
         this.incidentes = incidentes;
@@ -143,10 +147,15 @@ class SoporteController {
     @PostMapping("/api/soporte/opcion")
     @ResponseBody
     Vista opcion(@RequestBody Opcion opcion, Authentication auth, HttpSession sesion, HttpServletRequest solicitud) {
-        if (opcion.numero() < 1 || opcion.numero() > MENU.size()) {
+        // Las opciones son las del último mensaje del bot (menú principal, comerciales, etc.).
+        long yo = persona(auth, sesion).id();
+        List<String> opciones = soporte.mensajes(yo).stream().filter(m -> m.autor() == Autor.BOT)
+                .reduce((primero, segundo) -> segundo).map(SoporteRepository.Mensaje::opciones)
+                .filter(lista -> !lista.isEmpty()).orElse(MENU);
+        if (opcion.numero() < 1 || opcion.numero() > opciones.size()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
-        return escribirCliente(new Envio(MENU.get(opcion.numero() - 1), opcion.solicitud()), auth, sesion, solicitud);
+        return escribirCliente(new Envio(opciones.get(opcion.numero() - 1), opcion.solicitud()), auth, sesion, solicitud);
     }
 
     // ---------- Asesores (administradores y despacho) ----------
@@ -200,62 +209,45 @@ class SoporteController {
 
     // ---------- Bot ----------
 
+    // Reglas primero (al instante); lo que no entienden pasa a la IA en segundo plano (la vista muestra
+    // "escribiendo…"). Sin IA, o si falla, se ofrece el menú.
     private void responderBot(Persona yo, String texto, String contexto) {
-        int opcion = interpretar(texto);
-        switch (opcion) {
-            case 1 -> bot(yo.id(), estadoIncidente(yo.id()), MENU, null);
-            case 2 -> bot(yo.id(), "Puedes reportar un incidente nuevo desde tu portal, en la sección de inicio. "
-                    + "Ten a mano la placa del vehículo y la ubicación.", MENU,
-                    new Enlace("Reportar incidente", contexto + "/cliente/inicio"));
-            case 3 -> bot(yo.id(), "En tu portal ves las facturas pendientes, pagadas y anuladas, y puedes pagar en línea.",
-                    MENU, new Enlace("Ver mis facturas", contexto + "/cliente/facturas"));
-            case 4 -> bot(yo.id(), "Tus vehículos están en la página de inicio del portal; ahí también puedes registrar uno nuevo.",
-                    MENU, new Enlace("Ver mis vehículos", contexto + "/cliente/inicio"));
-            case 5 -> bot(yo.id(), "La asistencia vial funciona las 24 horas, todos los días. Si estás en carretera, "
-                    + "reporta el incidente desde tu portal para que lo atendamos cuanto antes.", MENU, null);
-            case 6 -> {
-                soporte.guardar(yo.id(), yo.nombre(), Estado.ESPERA, null, null);
-                bot(yo.id(), "Listo, te comunico con un asesor. Escribe tu consulta y te responderemos en breve.",
-                        null, null);
+        String nombre = primerNombre(yo.nombre());
+        var reglas = cerebro.porReglas(yo.id(), nombre, texto, contexto);
+        if (reglas.isPresent()) {
+            soporte.contarRespuestaReglas();
+            publicar(yo, reglas.get());
+            return;
+        }
+        if (!cerebro.iaDisponible() || !escribiendo.add(yo.id())) {
+            publicar(yo, cerebro.noEntendi());
+            return;
+        }
+        List<SoporteRepository.Mensaje> anteriores = soporte.mensajes(yo.id());
+        hilosIA.execute(() -> {
+            try {
+                publicar(yo, cerebro.porIA(yo.id(), nombre, texto, anteriores, contexto).orElseGet(cerebro::noEntendi));
+            } catch (RuntimeException e) {
+                LOGGER.warn("Falló la respuesta de la IA para el cliente {}", yo.id(), e);
+                publicar(yo, cerebro.noEntendi());
+            } finally {
+                escribiendo.remove(yo.id());
             }
-            default -> bot(yo.id(), "No entendí tu mensaje. Elige una de estas opciones:", MENU, null);
-        }
+        });
     }
 
-    // Número de opción o palabras clave (sin tildes ni mayúsculas).
-    static int interpretar(String texto) {
-        String t = Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}", "")
-                .toLowerCase(Locale.ROOT).strip();
-        if (t.matches("[1-6]\\.?")) return t.charAt(0) - '0';
-        for (int i = 0; i < MENU.size(); i++) {
-            String opcion = Normalizer.normalize(MENU.get(i), Normalizer.Form.NFD).replaceAll("\\p{M}", "")
-                    .toLowerCase(Locale.ROOT);
-            if (t.equals(opcion)) return i + 1;
-        }
-        if (t.matches(".*\\b(asesor|humano|persona|agente|operador)\\b.*")) return 6;
-        if (t.matches(".*\\b(reportar|nuevo incidente|accidente|varado|grua)\\b.*")) return 2;
-        if (t.matches(".*\\b(estado|incidente|seguimiento)\\b.*")) return 1;
-        if (t.matches(".*\\b(factura|facturas|pago|pagos|pagar|cobro)\\b.*")) return 3;
-        if (t.matches(".*\\b(vehiculo|vehiculos|carro|placa)\\b.*")) return 4;
-        if (t.matches(".*\\b(horario|contacto|telefono|hora)\\b.*")) return 5;
-        return 0;
+    private void publicar(Persona yo, BotSoporte.Respuesta respuesta) {
+        // Si mientras tanto ya lo atiende un asesor, la respuesta automática no se publica.
+        var actual = soporte.conversacion(yo.id());
+        if (actual == null || (actual.estado() != Estado.BOT && actual.estado() != Estado.ATENDIDO)) return;
+        if (respuesta.asesor()) soporte.guardar(yo.id(), yo.nombre(), Estado.ESPERA, null, null);
+        soporte.agregar(yo.id(), Autor.BOT, respuesta.ia() ? BOT_IA : BOT, respuesta.texto(), respuesta.opciones(),
+                respuesta.enlace(), null);
     }
 
-    private String estadoIncidente(long cliente) {
-        try {
-            List<Incidente> lista = incidentes.listarPorCliente(cliente);
-            Incidente ultimo = lista.stream()
-                    .max(Comparator.comparing(Incidente::getId, Comparator.nullsFirst(Comparator.naturalOrder())))
-                    .orElse(null);
-            if (ultimo == null) return "No tienes incidentes registrados. Si necesitas asistencia, elige «Reportar un incidente nuevo».";
-            String fecha = ultimo.getFechaReporte() == null ? "" : " del " + FECHA.format(ultimo.getFechaReporte());
-            String tipo = ultimo.getTipoEtiqueta() == null ? "" : " (" + ultimo.getTipoEtiqueta() + ")";
-            String estado = ultimo.getEstadoEtiqueta() == null ? "en proceso" : ultimo.getEstadoEtiqueta().toLowerCase(Locale.ROOT);
-            return "Tu incidente más reciente es el #" + ultimo.getId() + tipo + fecha + " y está " + estado + ".";
-        } catch (RuntimeException e) {
-            LOGGER.warn("No se pudo consultar el incidente del cliente {} para el bot", cliente, e);
-            return "No pude consultar tus incidentes en este momento. Inténtalo de nuevo o habla con un asesor.";
-        }
+    @jakarta.annotation.PreDestroy
+    void cerrarHilos() {
+        hilosIA.shutdownNow();
     }
 
     private void bot(long cliente, String texto, List<String> opciones, Enlace enlace) {
@@ -340,7 +332,8 @@ class SoporteController {
     private Vista vista(long cliente) {
         var actual = soporte.conversacion(cliente);
         if (actual == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        return new Vista(actual.nombre(), actual.estado(), actual.nombreAsesor(), soporte.mensajes(cliente));
+        return new Vista(actual.nombre(), actual.estado(), actual.nombreAsesor(), soporte.mensajes(cliente),
+                escribiendo.contains(cliente), cerebro.iaDisponible());
     }
 
     private Persona persona(Authentication auth, HttpSession sesion) {
@@ -378,7 +371,8 @@ class SoporteController {
 
     record Envio(String texto, UUID solicitud) {}
     record Opcion(int numero, UUID solicitud) {}
-    record Vista(String cliente, Estado estado, String asesor, List<SoporteRepository.Mensaje> mensajes) {}
+    record Vista(String cliente, Estado estado, String asesor, List<SoporteRepository.Mensaje> mensajes,
+                 boolean escribiendo, boolean ia) {}
     record ResumenCliente(long ultimoId, int sinLeer) {}
     private record Persona(String cuenta, long id, String nombre) implements Serializable {}
 }
