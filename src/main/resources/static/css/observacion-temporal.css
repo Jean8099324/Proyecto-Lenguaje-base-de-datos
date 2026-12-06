@@ -1,21 +1,41 @@
-/* Borde derecho: abre la ventana de Mensajes con conectados y desconectados. */
+/* Asa del chat: tirita blanca con puntos de agarre (⋮). Escondido: pegada al borde derecho de la pantalla.
+   A la vista: se mueve con la ventana y queda pegada a su costado izquierdo. Tocarla muestra o esconde el chat. */
 .observacion-borde {
     position: fixed;
     top: 45%;
     right: 0;
     z-index: 1200;
-    padding: .35rem .4rem;
-    border: 1px solid #adbece;
-    border-radius: .45rem 0 0 .45rem;
+    display: grid;
+    place-items: center;
+    width: 1rem;
+    height: 3.6rem;
+    padding: 0;
+    border: 1px solid #c9d6e2;
+    border-right: 0;
+    border-radius: 8px 0 0 8px;
     background: #fff;
-    color: #163e61;
-    font-size: 1.5rem;
+    color: #8a9bab;
+    font-size: .85rem;
     line-height: 1;
     cursor: pointer;
+    box-shadow: -2px 2px 8px rgba(16, 42, 67, .1);
+    transition: right .26s cubic-bezier(.2, .8, .2, 1), width .15s ease, background-color .15s ease, color .15s ease;
 }
-.observacion-flecha { display: inline-block; transition: transform .2s; }
-/* Con la ventana de Mensajes a la vista, la flecha apunta hacia afuera: tocarla la esconde. */
-body:has(.chat-flotante:not(.chat-flotante-escondida):not(.chat-flotante-precargada)) .observacion-flecha { transform: scaleX(-1); }
+.observacion-borde:hover { width: 1.2rem; background: #eef3f7; color: #174f76; }
+.observacion-borde:focus-visible { outline: 2px solid #256e9d; outline-offset: 2px; }
+.observacion-borde-flecha { display: block; }
+body:has(.chat-flotante:not(.chat-flotante-escondida):not(.chat-flotante-precargada)) .observacion-borde {
+    right: calc(min(23rem, 100vw - 2rem) + 1rem - 1px);
+}
+/* Si la ventana se movió a otro lugar, el asa se queda en el borde de la pantalla. */
+body:has(.chat-flotante-movida:not(.chat-flotante-escondida):not(.chat-flotante-precargada)) .observacion-borde { right: 0; }
+@media (prefers-reduced-motion: reduce) {
+    .observacion-borde { transition: none; }
+}
+@media (max-width: 30rem) {
+    /* En pantallas angostas la ventana ocupa casi todo: el asa queda sobre su costado. */
+    body:has(.chat-flotante:not(.chat-flotante-escondida):not(.chat-flotante-precargada)) .observacion-borde { right: calc(100vw - 2.2rem); }
+}
 
 
 .observacion-acceso-chat, .observacion-administradores { display: flex; align-items: center; gap: .3rem; }
@@ -58,3 +78,12 @@ body:has(.chat-flotante:not(.chat-flotante-escondida):not(.chat-flotante-precarg
 
 .observacion-logo-admin.observacion-presencia-saliendo { opacity: .35; }
 
+
+/* Mensaje nuevo con el chat escondido: el borde derecho se pone rojo y late. */
+body:has(.chat-flotante-escondida.chat-flotante-nuevo) .observacion-borde {
+    border-color: #c0392b; background: #c0392b; color: #fff; animation: observacion-borde-latido 1.2s ease-in-out infinite;
+}
+@keyframes observacion-borde-latido { 50% { background: #e0533f; } }
+@media (prefers-reduced-motion: reduce) {
+    body:has(.chat-flotante-escondida.chat-flotante-nuevo) .observacion-borde { animation: none; }
+}

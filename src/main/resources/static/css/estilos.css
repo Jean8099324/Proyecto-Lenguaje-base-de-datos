@@ -14138,3 +14138,34 @@ a.tecnico-module-card:focus-visible {
 /* Margen interno del formulario del modal (también se perdió al unificar los CSS) */
 .incident-modal-panel > form { padding: 24px 25px; }
 @media (max-width: 700px) { .incident-modal-panel > form { padding: 20px 18px; } }
+
+/* Enlace Mensajes del encabezado: ícono centrado, realce al pasar el mouse e insignia de no leídos. */
+.topbar-mensajes {
+    display: inline-grid;
+    place-items: center;
+    box-sizing: border-box;
+    color: var(--primary);
+    font-size: 1.15rem;
+    text-decoration: none;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .15s ease;
+}
+.topbar-mensajes:hover { border-color: #b9cad8; background: #f2f7fb; color: #174f76; transform: translateY(-1px); }
+.topbar-mensajes:focus-visible { outline: 2px solid #256e9d; outline-offset: 2px; }
+.topbar-insignia {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    border: 2px solid #fff;
+    border-radius: 999px;
+    background: #d63c3c;
+    color: #fff;
+    font-size: .66rem;
+    font-weight: 700;
+    line-height: 14px;
+    text-align: center;
+}
+.topbar-insignia[hidden] { display: none; }

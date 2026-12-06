@@ -121,19 +121,23 @@
         document.addEventListener('visibilitychange', actualizarAdministradores);
     }
 
+    // Para todos (también clientes y despacho): el chat escondido a la derecha vuelve con este borde.
+    // El borde derecho abre la ventana de Mensajes, que muestra también quién está conectado y desconectado.
+    // (chat-aviso.js atiende el clic por data-acceso-chat; al acercar el mouse, la ventana se precarga.)
+    // Es el asa del chat (⋮): escondido, pegada al borde de la pantalla; a la vista, pegada al costado de la ventana.
+    const borde = elemento('button', 'observacion-borde');
+    const flecha = elemento('i', 'bi bi-grip-vertical observacion-borde-flecha');
+    flecha.setAttribute('aria-hidden', 'true');
+    borde.append(flecha);
+    borde.type = 'button';
+    borde.dataset.accesoChat = '';
+    borde.title = 'Mensajes';
+    borde.setAttribute('aria-label', 'Mostrar u ocultar mensajes');
+    document.body.append(borde);
+
     if (!panel) return;
 
 
-    // El borde derecho abre la ventana de Mensajes, que muestra también quién está conectado y desconectado.
-    // (chat-aviso.js atiende el clic por data-acceso-chat; al acercar el mouse, la ventana se precarga.)
-    // La flecha apunta hacia donde va la ventana: ‹ la muestra; con la ventana a la vista, › la esconde (CSS).
-    const borde = elemento('button', 'observacion-borde');
-    borde.append(elemento('span', 'observacion-flecha', '‹'));
-    borde.type = 'button';
-    borde.dataset.accesoChat = '';
-    borde.title = 'Mensajes y conexiones';
-    borde.setAttribute('aria-label', 'Abrir mensajes y conexiones');
-    document.body.append(borde);
 
     // Alguien entró o salió: la ventana de Mensajes (si está abierta) actualiza conectados y desconectados.
     function actualizar() {

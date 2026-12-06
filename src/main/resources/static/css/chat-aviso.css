@@ -105,8 +105,17 @@
 /* Ventana cargándose oculta (al acercar el mouse al ícono de Mensajes). */
 .chat-flotante.chat-flotante-precargada { visibility: hidden; pointer-events: none; }
 
-/* Escondida con el borde derecho: no se ve, pero conserva la conversación cargada. */
-.chat-flotante.chat-flotante-escondida { visibility: hidden; pointer-events: none; }
+/* Escondida a la derecha (botón ⇥ o el borde derecho): se desliza fuera y conserva la conversación cargada. */
+.chat-flotante { transition: transform .26s cubic-bezier(.2, .8, .2, 1), opacity .2s ease, visibility 0s linear 0s; }
+.chat-flotante.chat-flotante-escondida {
+    visibility: hidden; pointer-events: none; opacity: 0; transform: translateX(calc(100% + 1.5rem));
+    transition: transform .26s cubic-bezier(.4, 0, .6, 1), opacity .2s ease .06s, visibility 0s linear .26s;
+}
+/* Escondida, la ventana no avisa en la cabecera: avisa el borde derecho. */
+.chat-flotante-escondida.chat-flotante-nuevo .chat-flotante-cabecera { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+    .chat-flotante, .chat-flotante.chat-flotante-escondida { transition: none; }
+}
 
 /* Pregunta al cerrar sesión: enviar una copia del chat al correo, cerrar sin copia o cancelar. */
 .chat-salida {
@@ -161,3 +170,47 @@
 .chat-salida-acciones .chat-salida-cancelar { background: transparent; color: #4a5f73; }
 .chat-salida-acciones .chat-salida-cancelar:hover { background: #eef3f7; }
 .chat-salida button:focus-visible { outline: 2px solid #256e9d; outline-offset: 2px; }
+
+/* Cabecera más fina: semi-negrita ligera, íconos de línea y botones redondos discretos. */
+.chat-flotante-cabecera {
+    gap: .2rem;
+    min-height: 2.9rem;
+    box-sizing: border-box;
+    padding: .4rem .5rem .4rem 1rem;
+    background: linear-gradient(180deg, #1b5a85 0%, #174f76 100%);
+    border-bottom: 1px solid rgba(255, 255, 255, .08);
+}
+.chat-flotante-cabecera strong {
+    font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    font-size: .94rem;
+    font-weight: 600;
+    letter-spacing: .01em;
+    color: rgba(255, 255, 255, .97);
+    -webkit-font-smoothing: antialiased;
+}
+.chat-flotante-boton {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    color: rgba(255, 255, 255, .82);
+    transition: background-color .15s ease, color .15s ease;
+}
+.chat-flotante-boton svg { display: block; }
+.chat-flotante-boton:hover,
+.chat-flotante-boton:focus-visible { background: rgba(255, 255, 255, .14); color: #fff; }
+.chat-flotante-boton:focus-visible { outline: 2px solid rgba(255, 255, 255, .7); outline-offset: 1px; }
+.chat-flotante-atras { margin-left: -.5rem; }
+
+/* Arrastrar por la cabecera: despegada se ubica con left/top y es un poco más baja para moverla en cualquier dirección. */
+.chat-flotante-cabecera { cursor: grab; touch-action: none; user-select: none; }
+.chat-flotante.chat-flotante-movida {
+    right: auto;
+    bottom: auto;
+    height: min(34rem, calc(100dvh - var(--chat-tope, 0px) - 1.5rem));
+}
+.chat-flotante.chat-flotante-arrastrando {
+    transition: none;
+    box-shadow: 0 24px 56px rgba(16, 42, 67, .34), 0 2px 8px rgba(16, 42, 67, .14);
+}
+.chat-flotante-arrastrando .chat-flotante-cabecera { cursor: grabbing; }
+.chat-flotante-arrastrando iframe { pointer-events: none; }

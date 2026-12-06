@@ -1,6 +1,6 @@
 <div th:fragment="perfil" class="topbar-right">
-    <a th:if="${esAdministrador == true or esCliente == true}" th:href="@{/chat}"
-       class="topbar-action" data-acceso-chat title="Mensajes" aria-label="Mensajes"><i class="bi bi-chat-dots" aria-hidden="true"></i></a>
+    <a th:if="${esAdministrador == true or esDespacho == true or esCliente == true}" th:href="${esCliente == true} ? @{/soporte} : @{/chat}"
+       class="topbar-action topbar-mensajes" data-acceso-chat title="Mensajes" aria-label="Mensajes"><i class="bi bi-chat-text" aria-hidden="true"></i></a>
     <div class="user-divider"></div>
     <div class="user-profile">
         <div class="user-avatar"><span th:unless="${#strings.isEmpty(session.inicialesUsuario)}" th:text="${session.inicialesUsuario}">U</span><i th:if="${#strings.isEmpty(session.inicialesUsuario)}" class="bi bi-person-fill" aria-hidden="true"></i></div>

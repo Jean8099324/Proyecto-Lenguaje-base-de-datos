@@ -10,7 +10,8 @@
                 <i class="bi bi-check2-circle" aria-hidden="true"></i> Marcar como atendido
             </button>
         </div>
-        <p class="soporte-duracion">
+        <!-- Se muestra como nota al inicio de la conversación (soporte.js la coloca arriba del historial). -->
+        <p class="soporte-duracion" hidden>
             <i class="bi bi-clock-history" aria-hidden="true"></i>
             Esta conversación estará disponible por 24 horas desde el último mensaje.
             <span th:text="${modoSoporte == 'asesor'} ? 'Después se envía una copia al correo registrado del cliente.' : 'Después recibirás una copia en tu correo registrado.'">Después recibirás una copia en tu correo registrado.</span>
@@ -18,13 +19,15 @@
         <ol id="soporte-mensajes" class="soporte-mensajes" aria-live="polite"></ol>
         <p id="soporte-aviso" class="soporte-aviso" role="status"></p>
         <form id="soporte-enviar" class="soporte-enviar">
-            <label for="soporte-texto" class="visually-hidden">Mensaje</label>
-            <textarea id="soporte-texto" rows="2" maxlength="2000" required
-                      th:placeholder="${modoSoporte == 'asesor'} ? 'Responde al cliente…' : 'Escribe tu mensaje…'"></textarea>
-            <button type="submit" title="Enviar" aria-label="Enviar"><i class="bi bi-send-fill" aria-hidden="true"></i></button>
+            <div class="soporte-redactor">
+                <label for="soporte-texto" class="visually-hidden">Mensaje</label>
+                <textarea id="soporte-texto" rows="1" maxlength="2000" required
+                          th:placeholder="${modoSoporte == 'asesor'} ? 'Responde al cliente…' : 'Escribe tu mensaje…'"></textarea>
+                <button type="submit" title="Enviar" aria-label="Enviar"><i class="bi bi-send-fill" aria-hidden="true"></i></button>
+            </div>
         </form>
     </main>
-    <script defer th:src="@{/js/soporte.js(v='20261206-2')}" th:data-modo="${modoSoporte}" th:data-api="${apiSoporte}"
+    <script defer th:src="@{/js/soporte.js(v='20261206-orden')}" th:data-modo="${modoSoporte}" th:data-api="${apiSoporte}"
             th:data-csrf-header="${_csrf.headerName}" th:data-csrf-token="${_csrf.token}"></script>
 </body>
 </html>

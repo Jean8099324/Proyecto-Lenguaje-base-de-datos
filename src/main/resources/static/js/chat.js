@@ -38,6 +38,16 @@
     const estadoRespaldo = document.querySelector('#chat-respaldo-estado');
     const botonesRespaldo = dialogo.querySelectorAll('button');
     const fecha = new Intl.DateTimeFormat('es-CR', { dateStyle: 'short', timeStyle: 'short' });
+    const soloHora = new Intl.DateTimeFormat('es-CR', { hour: 'numeric', minute: '2-digit' });
+    const diaMes = new Intl.DateTimeFormat('es-CR', { day: 'numeric', month: 'long' });
+    // Separador de día en la conversación: Hoy, Ayer o la fecha.
+    function nombreDia(instante) {
+        const dia = new Date(instante.getFullYear(), instante.getMonth(), instante.getDate());
+        const hoy = new Date();
+        const diferencia = Math.round((new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()) - dia) / 86400000);
+        return diferencia === 0 ? 'Hoy' : diferencia === 1 ? 'Ayer' : diaMes.format(instante);
+    }
+    const notaDuracion = document.querySelector('.chat-duracion');
     let contacto;
     let mensajes = new Map();
     let firmaBandeja = '';
@@ -332,13 +342,38 @@
         const posicion = historial.scrollTop;
         const filas = [...mensajes.values()].sort((a, b) => a.id - b.id);
         historial.replaceChildren();
+        // Al inicio, el aviso de las 24 horas (como nota del sistema, no ocupa espacio fijo).
+        if (notaDuracion && anteriores.hidden) {
+            const nota = crear('li');
+            nota.className = 'chat-nota';
+            nota.append(...[...notaDuracion.childNodes].map(nodo => nodo.cloneNode(true)));
+            historial.append(nota);
+        }
+        let diaAnterior = '';
         for (const mensaje of filas) {
+            const instante = new Date(mensaje.enviado);
+            const dia = nombreDia(instante);
+            if (dia !== diaAnterior) {
+                const separador = crear('li', dia);
+                separador.className = 'chat-dia';
+                historial.append(separador);
+                diaAnterior = dia;
+            }
             const fila = crear('li');
-            fila.className = mensaje.propio ? 'chat-mensaje chat-propio' : 'chat-mensaje';
-            const hora = crear('time', fecha.format(new Date(mensaje.enviado)));
+            const hora = crear('time', soloHora.format(instante));
             hora.dateTime = mensaje.enviado;
-            if (mensaje.zumbido) fila.classList.add('chat-aviso-zumbido');
-            fila.append(crear('p', mensaje.zumbido ? (mensaje.propio ? 'Enviaste un zumbido' : 'Recibiste un zumbido') : mensaje.texto), hora);
+            hora.title = fecha.format(instante);
+            if (mensaje.zumbido) {
+                // El zumbido es un evento, no un mensaje: va centrado y discreto.
+                fila.className = 'chat-evento';
+                const rayo = crear('i');
+                rayo.className = 'bi bi-lightning-charge-fill';
+                rayo.setAttribute('aria-hidden', 'true');
+                fila.append(rayo, crear('span', mensaje.propio ? 'Enviaste un zumbido' : 'Recibiste un zumbido'), hora);
+            } else {
+                fila.className = mensaje.propio ? 'chat-mensaje chat-propio' : 'chat-mensaje';
+                fila.append(crear('p', mensaje.texto), hora);
+            }
             historial.append(fila);
         }
         // El mensaje que se está enviando sigue a la vista aunque llegue una actualización mientras tanto.
@@ -480,7 +515,7 @@
             if (esZumbido) {
                 proximoZumbido = Date.now() + 10_000;
                 setTimeout(actualizarBotones, 10_000);
-                estado.textContent = 'Zumbido enviado.';
+                estado.textContent = '';
             } else {
                 solicitudPendiente = undefined;
             }
@@ -695,6 +730,20 @@
     });
     new MutationObserver(() => { if (quiereFoco && enfocar()) quiereFoco = false; })
         .observe(formulario, { attributes: true, attributeFilter: ['hidden'] });
+
+    // El cuadro crece con el texto (hasta 5 líneas) y vuelve a una línea al enviar.
+    // (Oculto mide 0: entonces no se toca y se mide al aparecer.)
+    function ajustarAltura() {
+        if (!texto.offsetParent) return;
+        texto.style.height = 'auto';
+        const alto = texto.scrollHeight;
+        texto.style.height = Math.min(alto, 132) + 'px';
+        texto.style.overflowY = alto > 132 ? 'auto' : 'hidden';
+    }
+    texto.addEventListener('input', ajustarAltura);
+    new MutationObserver(ajustarAltura).observe(historial, { childList: true });
+    new MutationObserver(ajustarAltura).observe(formulario, { attributes: true, attributeFilter: ['hidden'] });
+    window.addEventListener('resize', ajustarAltura);
 
     // Enter envía; Shift+Enter hace salto de línea (y no se envía mientras se compone un acento o carácter especial).
     texto.addEventListener('keydown', evento => {

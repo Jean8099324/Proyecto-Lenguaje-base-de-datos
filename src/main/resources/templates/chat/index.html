@@ -35,16 +35,15 @@
                 <h2 id="chat-contacto">Selecciona una conversación</h2>
                 <button type="button" id="chat-anteriores" hidden>Cargar mensajes anteriores</button>
                 <ol id="chat-mensajes" aria-label="Mensajes de la conversación"></ol>
-                <form id="chat-enviar" hidden>
-                    <p class="chat-duracion"><i class="bi bi-clock-history" aria-hidden="true"></i>
-                        Esta conversación estará disponible por 24 horas desde el último mensaje.
-                        Después recibirás una copia en tu correo registrado.</p>
-                    <label for="chat-texto">Mensaje</label>
-                    <textarea id="chat-texto" required maxlength="2000" rows="3"></textarea>
-                    <div class="chat-acciones">
-                        <button type="button" id="chat-zumbido"><i class="bi bi-lightning-charge-fill" aria-hidden="true"></i> Zumbido</button>
-                        <button type="submit">Enviar</button>
-                    </div>
+                <!-- Se muestra al inicio de la conversación (chat.js la coloca arriba del historial). -->
+                <p class="chat-duracion" hidden><i class="bi bi-clock-history" aria-hidden="true"></i>
+                    Esta conversación estará disponible por 24 horas desde el último mensaje.
+                    Después recibirás una copia en tu correo registrado.</p>
+                <form id="chat-enviar" class="chat-redactor" hidden>
+                    <label for="chat-texto" class="visually-hidden">Mensaje</label>
+                    <textarea id="chat-texto" required maxlength="2000" rows="1" placeholder="Escribe un mensaje…"></textarea>
+                    <button type="button" id="chat-zumbido" class="chat-redactor-zumbido" title="Enviar un zumbido" aria-label="Enviar un zumbido"><i class="bi bi-lightning-charge-fill" aria-hidden="true"></i></button>
+                    <button type="submit" class="chat-redactor-enviar" title="Enviar" aria-label="Enviar"><i class="bi bi-send-fill" aria-hidden="true"></i></button>
                 </form>
             </section>
         </div>
@@ -75,7 +74,7 @@
             </div>
         </dialog>
     </main>
-    <script defer th:src="@{/js/chat.js(v='20261206-respaldo2')}" th:data-api="@{/api/chat}"
+    <script defer th:src="@{/js/chat.js(v='20261206-hilo3')}" th:data-api="@{/api/chat}"
             th:data-presencia="@{/api/observacion-temporal/panel}"
             th:data-csrf-header="${_csrf.headerName}" th:data-csrf-token="${_csrf.token}"></script>
 </body>

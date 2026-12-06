@@ -73,8 +73,9 @@
         }
     }
 
+    // Ya no se minimiza abajo: "minimizar" esconde la ventana hacia la derecha (vuelve con el borde derecho).
     function estaMinimizada() {
-        return ventana?.classList.contains('chat-flotante-minimizado') ?? false;
+        return false;
     }
 
     function estaEscondida() {
@@ -86,22 +87,15 @@
         if (!ventana || estaEscondida() === valor) return;
         ventana.classList.toggle('chat-flotante-escondida', valor);
         const guardada = leerVentana();
-        if (guardada) guardarVentana({ ...guardada, escondida: valor });
-        if (!valor) enfocarMarco();
+        if (guardada) guardarVentana({ ...guardada, escondida: valor, minimizado: false });
+        if (!valor) {
+            ventana.classList.remove('chat-flotante-nuevo');
+            enfocarMarco();
+        }
     }
 
     function minimizar(valor) {
-        if (!ventana) return;
-        ventana.classList.toggle('chat-flotante-minimizado', valor);
-        if (!valor) ventana.classList.remove('chat-flotante-nuevo');
-        const boton = ventana.querySelector('.chat-flotante-minimizar');
-        const texto = valor ? 'Restaurar chat' : 'Minimizar chat';
-        boton.title = texto;
-        boton.setAttribute('aria-label', texto);
-        boton.setAttribute('aria-expanded', String(!valor));
-        boton.querySelector('i').className = valor ? 'bi bi-chevron-up' : 'bi bi-dash-lg';
-        const guardada = leerVentana();
-        if (guardada) guardarVentana({ ...guardada, minimizado: valor });
+        esconder(valor);
     }
 
     function cerrarVentana() {
@@ -138,15 +132,94 @@
         }
     });
 
-    function boton(etiqueta, clases, texto, icono) {
+    // Íconos de línea fina (trazo 1.75) para la cabecera: más livianos que los glifos rellenos.
+    const TRAZOS = {
+        atras: '<path d="M19 12H5"/><path d="m11 18-6-6 6-6"/>',
+        esconder: '<path d="m9 18 6-6-6-6"/>',
+        salir: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>'
+    };
+    function icono(nombre) {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        for (const [clave, valor] of Object.entries({ viewBox: '0 0 24 24', width: '18', height: '18', fill: 'none',
+            stroke: 'currentColor', 'stroke-width': '1.75', 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+            'aria-hidden': 'true', focusable: 'false' })) svg.setAttribute(clave, valor);
+        svg.innerHTML = TRAZOS[nombre];
+        return svg;
+    }
+
+    function boton(etiqueta, clases, texto, nombreIcono) {
         const nodo = elemento(etiqueta, 'chat-flotante-boton ' + clases);
         nodo.title = texto;
         nodo.setAttribute('aria-label', texto);
-        const imagen = elemento('i', icono);
-        imagen.setAttribute('aria-hidden', 'true');
-        nodo.append(imagen);
+        nodo.append(icono(nombreIcono));
         if (etiqueta === 'button') nodo.type = 'button';
         return nodo;
+    }
+
+    // Arrastrar la ventana por la cabecera. Al moverla queda "despegada" (un poco más baja, para poder llevarla
+    // también arriba o abajo) y el lugar se recuerda. Doble clic en la cabecera la regresa a su sitio.
+    const CLAVE_POSICION = 'rescatevial-chat-posicion';
+    function leerPosicion() {
+        try {
+            return JSON.parse(localStorage.getItem(CLAVE_POSICION));
+        } catch {
+            return null;
+        }
+    }
+    function colocar(x, y, recordar) {
+        if (!ventana) return;
+        const tope = parseFloat(ventana.style.getPropertyValue('--chat-tope')) || 0;
+        const izquierda = Math.max(8, Math.min(x, window.innerWidth - ventana.offsetWidth - 8));
+        const arriba = Math.max(tope + 8, Math.min(y, window.innerHeight - ventana.offsetHeight - 8));
+        ventana.style.left = izquierda + 'px';
+        ventana.style.top = arriba + 'px';
+        if (recordar) {
+            try { localStorage.setItem(CLAVE_POSICION, JSON.stringify({ x: izquierda, y: arriba })); } catch { /* sin almacenamiento */ }
+        }
+    }
+    function acoplar() {
+        if (!ventana) return;
+        ventana.classList.remove('chat-flotante-movida');
+        ventana.style.left = '';
+        ventana.style.top = '';
+        try { localStorage.removeItem(CLAVE_POSICION); } catch { /* sin almacenamiento */ }
+    }
+    function activarArrastre(cabecera) {
+        cabecera.title = 'Arrastra para mover · doble clic para regresarla a su lugar';
+        let agarre = null;
+        cabecera.addEventListener('pointerdown', evento => {
+            if (evento.button !== 0 || evento.target.closest('button, a')) return;
+            const caja = ventana.getBoundingClientRect();
+            agarre = { id: evento.pointerId, x: evento.clientX, y: evento.clientY,
+                dx: evento.clientX - caja.left, dy: evento.clientY - caja.top, moviendo: false };
+        });
+        cabecera.addEventListener('pointermove', evento => {
+            if (!agarre || evento.pointerId !== agarre.id) return;
+            if (!agarre.moviendo) {
+                // Un pequeño margen para que un clic no se tome como arrastre.
+                if (Math.hypot(evento.clientX - agarre.x, evento.clientY - agarre.y) < 5) return;
+                agarre.moviendo = true;
+                cabecera.setPointerCapture(evento.pointerId);
+                ventana.classList.add('chat-flotante-movida', 'chat-flotante-arrastrando');
+                agarre.dx = Math.min(agarre.dx, ventana.offsetWidth - 40);
+            }
+            colocar(evento.clientX - agarre.dx, evento.clientY - agarre.dy, false);
+        });
+        const soltar = () => {
+            if (agarre?.moviendo && ventana) {
+                ventana.classList.remove('chat-flotante-arrastrando');
+                colocar(parseFloat(ventana.style.left), parseFloat(ventana.style.top), true);
+            }
+            agarre = null;
+        };
+        cabecera.addEventListener('pointerup', soltar);
+        cabecera.addEventListener('pointercancel', soltar);
+        cabecera.addEventListener('dblclick', evento => { if (!evento.target.closest('button, a')) acoplar(); });
+        window.addEventListener('resize', () => {
+            if (ventana?.classList.contains('chat-flotante-movida')) {
+                colocar(parseFloat(ventana.style.left), parseFloat(ventana.style.top), false);
+            }
+        }, { passive: true });
     }
 
     function enfocarMarco() {
@@ -167,14 +240,14 @@
             // Con la ventana minimizada, toda la barra sirve para restaurarla.
             titulo.addEventListener('click', () => { if (estaMinimizada()) minimizar(false); });
             // Desde una conversación se vuelve a la lista sin cerrarla (no se pregunta por el respaldo).
-            const atras = boton('button', 'chat-flotante-atras', 'Volver a las conversaciones', 'bi bi-arrow-left');
+            const atras = boton('button', 'chat-flotante-atras', 'Volver a las conversaciones', 'atras');
             atras.addEventListener('click', () => {
                 pedirFoco = true;
                 abrirVentana(LISTA);
             });
-            const reducir = boton('button', 'chat-flotante-minimizar', 'Minimizar chat', 'bi bi-dash-lg');
-            reducir.addEventListener('click', () => minimizar(!estaMinimizada()));
-            const salir = boton('button', 'chat-flotante-salir', 'Cerrar sesión del chat', 'bi bi-box-arrow-right');
+            const reducir = boton('button', 'chat-flotante-minimizar', 'Esconder chat a la derecha', 'esconder');
+            reducir.addEventListener('click', () => esconder(true));
+            const salir = boton('button', 'chat-flotante-salir', 'Cerrar sesión del chat', 'salir');
             salir.addEventListener('click', pedirCierre);
             // Sin botón para ampliar: el chat siempre se usa en esta ventana, nunca en pantalla completa.
             cabecera.append(atras, titulo, reducir, salir);
@@ -202,6 +275,12 @@
             };
             medirTope();
             window.addEventListener('resize', medirTope, { passive: true });
+            activarArrastre(cabecera);
+            const posicion = leerPosicion();
+            if (posicion) {
+                ventana.classList.add('chat-flotante-movida');
+                colocar(posicion.x, posicion.y, false);
+            }
             minimizar(minimizada);
         }
         const precargada = ventana.classList.contains('chat-flotante-precargada');
@@ -282,7 +361,7 @@
         minimizar(false);
     });
 
-    // Al trabajar fuera del chat (clic o foco en la página), la ventana se esconde a los 4 s.
+    // Al trabajar fuera del chat (clic o foco en la página), la ventana se esconde a los 3 s.
     // No se esconde si: hay texto sin enviar, está abierto el aviso de respaldo, está minimizada,
     // el mouse vuelve a la ventana, o se abrió sola por un mensaje nuevo y aún no se ha usado.
     let esperaEsconder = null;
@@ -309,7 +388,7 @@
         esperaEsconder = window.setTimeout(() => {
             esperaEsconder = null;
             if (puedeEsconderse()) esconder(true);
-        }, 4000);
+        }, 3000);
     }
     document.addEventListener('pointerdown', programarEsconder, { passive: true });
     document.addEventListener('focusin', programarEsconder);
@@ -363,7 +442,27 @@
 
     // Mensaje nuevo con la ventana minimizada: se marca la barra en lugar de abrirla de golpe.
     function marcarNuevo() {
-        if (estaMinimizada()) ventana.classList.add('chat-flotante-nuevo');
+        if (estaEscondida()) ventana.classList.add('chat-flotante-nuevo');
+    }
+
+    // Insignia del enlace Mensajes del encabezado: chats con mensajes sin leer (cliente: mensajes sin leer).
+    let pendientesChat = 0;
+    let pendientesClientes = 0;
+    function ponerInsignia() {
+        const total = pendientesChat + pendientesClientes;
+        document.querySelectorAll('.topbar-mensajes').forEach(enlace => {
+            let insignia = enlace.querySelector('.topbar-insignia');
+            if (!insignia) {
+                insignia = elemento('span', 'topbar-insignia');
+                insignia.setAttribute('aria-hidden', 'true');
+                enlace.append(insignia);
+            }
+            insignia.hidden = total === 0;
+            insignia.textContent = total > 9 ? '9+' : String(total);
+            const texto = total ? 'Mensajes, ' + total + ' sin leer' : 'Mensajes';
+            enlace.title = texto;
+            enlace.setAttribute('aria-label', texto);
+        });
     }
 
     async function revisar() {
@@ -378,6 +477,8 @@
             const respuesta = await fetch(api + '/bandeja', { cache: 'no-store', headers: { Accept: 'application/json' } });
             if (!respuesta.ok || respuesta.redirected) return;
             const filas = await respuesta.json();
+            pendientesChat = filas.filter(fila => fila.sinLeer > 0).length;
+            ponerInsignia();
             const maximo = filas.reduce((mayor, fila) => Math.max(mayor, fila.ultimoId), 0);
             const anterior = base;
             if (anterior === null || maximo > anterior) guardar(maximo);
@@ -408,6 +509,8 @@
         const respuesta = await fetch(soporteApi + '/resumen', { cache: 'no-store', headers: { Accept: 'application/json' } });
         if (!respuesta.ok || respuesta.redirected) return;
         const datos = await respuesta.json();
+        pendientesChat = datos.sinLeer;
+        ponerInsignia();
         const anterior = base;
         if (anterior === null || datos.ultimoId > anterior) guardar(datos.ultimoId);
         if (anterior === null || datos.ultimoId <= anterior || datos.sinLeer === 0) return;
@@ -429,6 +532,8 @@
             const respuesta = await fetch(soporteApi + '/clientes', { cache: 'no-store', headers: { Accept: 'application/json' } });
             if (!respuesta.ok || respuesta.redirected) return;
             const filas = await respuesta.json();
+            pendientesClientes = filas.filter(fila => fila.sinLeer > 0 && fila.estado !== 'ATENDIDO').length;
+            ponerInsignia();
             const maximo = filas.filter(fila => fila.ultimoAutor === 'CLIENTE' && fila.estado !== 'ATENDIDO')
                 .reduce((mayor, fila) => Math.max(mayor, fila.ultimoId), 0);
             const anterior = baseClientes;
@@ -580,8 +685,8 @@
         if (esCliente || guardada.contacto === 'soporte') guardada = null;
     }
     if (guardada) {
-        abrirVentana(guardada, guardada.minimizado === true);
-        if (guardada.escondida) ventana.classList.add('chat-flotante-escondida');
+        abrirVentana(guardada);
+        if (guardada.escondida || guardada.minimizado) ventana.classList.add('chat-flotante-escondida');
     }
     revisar();
     window.setInterval(revisar, 5000);
