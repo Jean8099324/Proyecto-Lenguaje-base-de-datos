@@ -225,6 +225,11 @@
                 icono.setAttribute('aria-hidden', 'true');
                 mensaje.append(icono);
                 fila.append(mensaje);
+                // Toda la fila abre el chat con esa persona, no solo el ícono.
+                fila.classList.add('observacion-persona-con-chat');
+                fila.addEventListener('click', evento => {
+                    if (!evento.target.closest('a')) mensaje.click();
+                });
             }
             (persona.conectado ? conectados : desconectados).append(fila);
             if (cuentaEnFoco === persona.cuenta) fila.querySelector('a')?.focus({ preventScroll: true });

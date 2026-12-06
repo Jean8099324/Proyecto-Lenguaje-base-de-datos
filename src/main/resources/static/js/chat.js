@@ -15,6 +15,13 @@
     const hilo = formulario.closest('.chat-hilo');
     const estado = document.querySelector('#chat-estado');
     const embebido = document.body.classList.contains('chat-embebido');
+    // Ventana flotante en modo lista: al elegir un contacto, la ventana (página padre) abre esa conversación.
+    const lista = embebido && new URLSearchParams(location.search).has('lista');
+    if (lista) document.body.classList.add('chat-lista');
+    function elegir(destino) {
+        if (lista) parent.postMessage({ tipo: 'rescatevial-chat-abrir', contacto: destino.id, nombre: destino.nombre }, location.origin);
+        else abrir(destino);
+    }
     const dialogo = document.querySelector('#chat-respaldo');
     const estadoRespaldo = document.querySelector('#chat-respaldo-estado');
     const botonesRespaldo = dialogo.querySelectorAll('button');
@@ -27,6 +34,7 @@
     let solicitudPendiente;
     let actualizando = false;
     let envioEnCurso = false;
+    let pendiente = null; // burbuja «Enviando…» del mensaje en curso
     let ultimaInteraccion = Date.now();
     let historialCargado = false;
     let proximoZumbido = 0;
@@ -74,6 +82,20 @@
         return nodo;
     }
 
+    // Círculo con las iniciales; el color sale del nombre para distinguir a las personas de un vistazo.
+    function avatar(nombre) {
+        const partes = nombreVisible(nombre).split(/\s+/).filter(p => p && p[0] === p[0].toLocaleUpperCase('es'));
+        // Nombre y primer apellido: con cuatro palabras o más, el apellido es la penúltima.
+        const apellido = partes.length >= 4 ? partes[partes.length - 2] : partes[1];
+        const nodo = crear('span', ((partes[0]?.[0] || '') + (apellido?.[0] || '')).toLocaleUpperCase('es') || '?');
+        nodo.className = 'chat-avatar';
+        nodo.setAttribute('aria-hidden', 'true');
+        let tono = 0;
+        for (const letra of nombre) tono = (tono * 31 + letra.codePointAt(0)) % 360;
+        nodo.style.setProperty('--tono', tono);
+        return nodo;
+    }
+
     async function cargarBandeja() {
         const filas = await consultar('/bandeja');
         const firma = JSON.stringify(filas);
@@ -86,8 +108,8 @@
             boton.type = 'button';
             boton.setAttribute('aria-pressed', String(fila.contacto === contacto?.id));
             boton.dataset.contacto = fila.contacto;
-            boton.append(crear('strong', nombreVisible(fila.nombre)), crear('span', fila.ultimoMensaje));
-            boton.addEventListener('click', () => abrir({ id: fila.contacto, nombre: fila.nombre }));
+            boton.append(avatar(fila.nombre), crear('strong', nombreVisible(fila.nombre)), crear('span', fila.ultimoMensaje));
+            boton.addEventListener('click', () => elegir({ id: fila.contacto, nombre: fila.nombre }));
             item.append(boton);
             bandeja.append(item);
         }
@@ -103,9 +125,9 @@
             boton.type = 'button';
             boton.dataset.contacto = persona.id;
             boton.setAttribute('aria-pressed', String(persona.id === contacto?.id));
-            boton.append(crear('strong', nombreVisible(persona.nombre)),
+            boton.append(avatar(persona.nombre), crear('strong', nombreVisible(persona.nombre)),
                 crear('span', persona.equipo ? 'Equipo RescateVial' : 'Cliente'));
-            boton.addEventListener('click', () => abrir({ id: persona.id, nombre: persona.nombre }));
+            boton.addEventListener('click', () => elegir({ id: persona.id, nombre: persona.nombre }));
             item.append(boton);
             listaContactos.append(item);
         }
@@ -136,6 +158,8 @@
             fila.append(crear('p', mensaje.zumbido ? (mensaje.propio ? 'Enviaste un zumbido' : 'Recibiste un zumbido') : mensaje.texto), hora);
             historial.append(fila);
         }
+        // El mensaje que se está enviando sigue a la vista aunque llegue una actualización mientras tanto.
+        if (pendiente) historial.append(pendiente);
         historial.scrollTop = alFondo || (recientes && cercaDelFondo)
             ? historial.scrollHeight : recientes ? posicion : posicion + historial.scrollHeight - altura;
     }
@@ -204,11 +228,13 @@
         }
     }
 
-    // La ventana flotante abre la conversación por id a partir de la bandeja.
+    // La ventana flotante abre la conversación por id: primero en la bandeja y, si aún no hay conversación
+    // (contacto nuevo elegido en la lista), en el directorio de contactos.
     async function abrirPorId(id) {
         try {
             const fila = (await consultar('/bandeja')).find(conversacion => conversacion.contacto === id);
-            if (fila) await abrir({ id, nombre: fila.nombre });
+            const persona = fila ? null : (await consultar('/contactos')).find(contactoDirectorio => contactoDirectorio.id === id);
+            if (fila || persona) await abrir({ id, nombre: fila ? fila.nombre : persona.nombre });
             else estado.textContent = 'Ese contacto no está disponible.';
         } catch (error) {
             estado.textContent = error.message;
@@ -237,8 +263,17 @@
         if ((!esZumbido && !mensaje) || !contacto || envioEnCurso) return;
         envioEnCurso = true;
         actualizarBotones();
-        texto.readOnly = true;
         estado.textContent = '';
+        // Se puede seguir escribiendo el siguiente mensaje mientras este se envía.
+        // Se muestra al instante como «Enviando…» y el cuadro queda libre; si falla, el texto vuelve al cuadro.
+        if (!esZumbido) {
+            pendiente = crear('li');
+            pendiente.className = 'chat-mensaje chat-propio chat-enviando';
+            pendiente.append(crear('p', mensaje), crear('time', 'Enviando…'));
+            historial.append(pendiente);
+            historial.scrollTop = historial.scrollHeight;
+            texto.value = '';
+        }
         try {
             if (!esZumbido && solicitudPendiente?.mensaje !== mensaje) {
                 solicitudPendiente = { mensaje, id: identificador() };
@@ -256,13 +291,16 @@
                 setTimeout(actualizarBotones, 10_000);
                 estado.textContent = 'Zumbido enviado.';
             } else {
-                texto.value = '';
                 solicitudPendiente = undefined;
             }
             await Promise.all([cargarBandeja(), cargarMensajes(contacto, versionHilo, null, true)]);
         } catch (error) {
             estado.textContent = error.message;
+            // Mismo texto = misma solicitud: al reintentar no se duplica el mensaje.
+            if (!esZumbido && !texto.value) texto.value = mensaje;
         } finally {
+            pendiente?.remove();
+            pendiente = null;
             envioEnCurso = false;
             actualizarBotones();
             texto.readOnly = false;
@@ -404,6 +442,28 @@
         const avisar = tipo => parent.postMessage({ tipo }, location.origin);
         if (preguntarAlSalir(() => avisar('rescatevial-chat-cerrado'))) avisar('rescatevial-chat-preguntando');
         else avisar('rescatevial-chat-cerrado');
+    });
+
+    // La ventana flotante pide el foco cuando la abrió el usuario: cursor en el mensaje (o en el buscador, en la lista).
+    let quiereFoco = false;
+    function enfocar() {
+        if (lista) filtro.focus({ preventScroll: true });
+        else if (!formulario.hidden) texto.focus({ preventScroll: true });
+        else return false;
+        return true;
+    }
+    window.addEventListener('message', evento => {
+        if (evento.origin !== location.origin || evento.source !== parent || evento.data?.tipo !== 'rescatevial-enfocar') return;
+        quiereFoco = !enfocar();
+    });
+    new MutationObserver(() => { if (quiereFoco && enfocar()) quiereFoco = false; })
+        .observe(formulario, { attributes: true, attributeFilter: ['hidden'] });
+
+    // Enter envía; Shift+Enter hace salto de línea (y no se envía mientras se compone un acento o carácter especial).
+    texto.addEventListener('keydown', evento => {
+        if (evento.key !== 'Enter' || evento.shiftKey || evento.isComposing) return;
+        evento.preventDefault();
+        formulario.requestSubmit();
     });
 
     if (!abrirDesdeEnlace()) cargarContactos();

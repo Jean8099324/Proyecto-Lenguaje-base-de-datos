@@ -51,6 +51,51 @@ body:has(> .chat-pagina) { display: flex; flex-direction: column; height: 100dvh
 .chat-embebido .chat-hilo { padding: .7rem; border: 0; border-radius: 0; }
 .chat-embebido .chat-grid { height: 100%; }
 .chat-embebido #chat-mensajes { min-height: 0; margin-top: 0; }
+/* Lista de conversaciones dentro de la ventana flotante (/chat?embebido=1&lista=1):
+   buscador arriba, luego las conversaciones recientes y después todos los contactos. */
+.chat-embebido.chat-lista .chat-hilo { display: none; }
+.chat-embebido.chat-lista .chat-bandeja { display: flex; flex-direction: column; padding: 0 0 .5rem; border: 0; border-radius: 0; overflow: auto; }
+.chat-embebido.chat-lista #chat-directorio { display: contents; }
+.chat-embebido.chat-lista label[for="chat-filtro"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.chat-embebido.chat-lista #chat-filtro {
+    order: 0; position: sticky; top: 0; z-index: 1;
+    margin: 0; padding: .55rem .8rem .55rem 2.1rem;
+    border: 0; border-bottom: 1px solid #e3eaf0; border-radius: 0;
+    background: #f6f9fb url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='%236b8094' viewBox='0 0 16 16'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398l3.85 3.85a1 1 0 0 0 1.415-1.414zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0'/%3E%3C/svg%3E") no-repeat .75rem center;
+    font-size: .92rem;
+}
+.chat-embebido.chat-lista #chat-filtro:focus { outline: none; background-color: #fff; box-shadow: inset 0 -2px 0 #256e9d; }
+.chat-embebido.chat-lista .chat-bandeja h2 {
+    margin: .8rem .9rem .3rem; color: #6b8094; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+}
+.chat-embebido.chat-lista #bandeja-titulo { order: 1; }
+.chat-embebido.chat-lista #chat-conversaciones { order: 2; }
+.chat-embebido.chat-lista #contactos-titulo { order: 3; }
+.chat-embebido.chat-lista #chat-contactos { order: 4; }
+.chat-embebido.chat-lista #chat-sin-contactos { order: 5; margin: .3rem .9rem; }
+.chat-embebido.chat-lista #bandeja-titulo:has(+ #chat-conversaciones:empty) { display: none; }
+.chat-embebido.chat-lista #chat-conversaciones,
+.chat-embebido.chat-lista #chat-contactos { gap: 0; max-height: none; margin: 0; overflow: visible; }
+.chat-embebido.chat-lista #chat-conversaciones button,
+.chat-embebido.chat-lista #chat-contactos button {
+    padding: .5rem .9rem; border: 0; border-radius: 0; background: transparent; transition: background-color .12s;
+}
+.chat-embebido.chat-lista #chat-conversaciones button:hover,
+.chat-embebido.chat-lista #chat-contactos button:hover { background: #f0f5f9; }
+.chat-embebido.chat-lista #chat-conversaciones button:focus-visible,
+.chat-embebido.chat-lista #chat-contactos button:focus-visible { outline: 2px solid #256e9d; outline-offset: -2px; }
+.chat-embebido.chat-lista button strong { font-size: .93rem; font-weight: 600; color: #1d3346; }
+.chat-embebido.chat-lista button span:not(.chat-avatar) { color: #6b8094; font-size: .8rem; }
+
+/* Filas con avatar: círculo de iniciales a la izquierda, nombre y detalle a la derecha. */
+#chat-conversaciones button:has(.chat-avatar), #chat-contactos button:has(.chat-avatar) {
+    grid-template-columns: 2.3rem minmax(0, 1fr); column-gap: .7rem; align-items: center;
+}
+.chat-avatar {
+    grid-row: span 2; display: grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: 50%;
+    background: hsl(var(--tono, 205) 45% 88%); color: hsl(var(--tono, 205) 45% 28%);
+    font-size: .8rem !important; font-weight: 700; letter-spacing: .02em;
+}
 #chat-estado { min-height: 1.2em; margin: .3rem 0 0; font-size: .9rem; }
 .chat-embebido #chat-estado { margin: 0 .7rem; font-size: .85rem; }
 #chat-texto { height: 3.4rem; min-height: 2.6rem; resize: vertical; }
@@ -71,3 +116,6 @@ body:has(> .chat-pagina) { display: flex; flex-direction: column; height: 100dvh
     #chat-mensajes { max-height: 55vh; }
     #chat-conversaciones, #chat-contactos { max-height: 10rem; }
 }
+
+/* Mensaje propio mientras se envía. */
+.chat-enviando { opacity: .6; }

@@ -74,7 +74,9 @@
 
 .chat-flotante-minimizado .chat-flotante-cabecera strong { cursor: pointer; }
 
-.chat-flotante-minimizado .chat-flotante-ampliar { display: none; }
+/* La flecha para volver solo tiene sentido dentro de una conversación abierta. */
+.chat-flotante-lista .chat-flotante-atras,
+.chat-flotante-minimizado .chat-flotante-atras { display: none; }
 
 /* Mensaje nuevo mientras está minimizada. */
 .chat-flotante-nuevo .chat-flotante-cabecera {

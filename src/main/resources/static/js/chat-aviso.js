@@ -10,6 +10,8 @@
     let ventana = null;
     let contactoAbierto = null;
     let consultando = false;
+    let pedirFoco = false;
+    const LISTA = { contacto: 'lista', nombre: 'Mensajes', lista: true };
 
     // El último mensaje visto se comparte entre pestañas para no reabrir conversaciones ya avisadas.
     function leer() {
@@ -134,27 +136,75 @@
             const titulo = elemento('strong');
             // Con la ventana minimizada, toda la barra sirve para restaurarla.
             titulo.addEventListener('click', () => { if (estaMinimizada()) minimizar(false); });
-            const ampliar = boton('a', 'chat-flotante-ampliar', 'Abrir en Mensajes', 'bi bi-box-arrow-up-right');
+            // Desde una conversación se vuelve a la lista sin cerrarla (no se pregunta por el respaldo).
+            const atras = boton('button', 'chat-flotante-atras', 'Volver a las conversaciones', 'bi bi-arrow-left');
+            atras.addEventListener('click', () => {
+                pedirFoco = true;
+                abrirVentana(LISTA);
+            });
             const reducir = boton('button', 'chat-flotante-minimizar', 'Minimizar chat', 'bi bi-dash-lg');
             reducir.addEventListener('click', () => minimizar(!estaMinimizada()));
             const salir = boton('button', 'chat-flotante-salir', 'Cerrar sesión del chat', 'bi bi-box-arrow-right');
             salir.addEventListener('click', pedirCierre);
-            cabecera.append(titulo, ampliar, reducir, salir);
-            ventana.append(cabecera, elemento('iframe'));
+            // Sin botón para ampliar: el chat siempre se usa en esta ventana, nunca en pantalla completa.
+            cabecera.append(atras, titulo, reducir, salir);
+            const marco = elemento('iframe');
+            // Abierta por el usuario: el cursor queda listo para escribir. Abierta sola por un mensaje nuevo: no
+            // se le quita el foco a lo que esté haciendo en la página.
+            marco.addEventListener('load', () => {
+                // Al crearse, el marco vacío dispara un load de about:blank: ese no cuenta.
+                if (!pedirFoco || !marco.getAttribute('src')) return;
+                pedirFoco = false;
+                marco.contentWindow?.focus();
+                marco.contentWindow?.postMessage({ tipo: 'rescatevial-enfocar' }, location.origin);
+            });
+            ventana.append(cabecera, marco);
             document.body.append(ventana);
             minimizar(minimizada);
         }
         if (contactoAbierto === fila.contacto) return;
+        ventana.classList.toggle('chat-flotante-lista', fila.lista === true);
         contactoAbierto = fila.contacto;
-        guardarVentana({ contacto: fila.contacto, nombre: fila.nombre, minimizado: estaMinimizada() });
-        const nombre = nombreVisible(fila.nombre);
-        ventana.setAttribute('aria-label', 'Chat con ' + nombre);
+        // fila.lista: lista de conversaciones; fila.hash: contacto por cuenta (#cuenta); si no, por id.
+        guardarVentana({ contacto: fila.contacto, nombre: fila.nombre, hash: fila.hash, lista: fila.lista,
+            minimizado: estaMinimizada() });
+        const nombre = fila.lista ? fila.nombre : nombreVisible(fila.nombre);
+        const hash = fila.lista ? '' : '#' + (fila.hash || 'contacto-' + fila.contacto);
+        ventana.setAttribute('aria-label', fila.lista ? nombre : 'Chat con ' + nombre);
         ventana.querySelector('strong').textContent = nombre;
-        ventana.querySelector('a').href = chat + '#contacto-' + fila.contacto;
         const marco = ventana.querySelector('iframe');
-        marco.title = 'Conversación con ' + nombre;
-        marco.src = chat + '?embebido=1#contacto-' + fila.contacto;
+        marco.title = fila.lista ? 'Conversaciones' : 'Conversación con ' + nombre;
+        marco.src = chat + '?embebido=1' + (fila.lista ? '&lista=1' : '') + hash;
     }
+
+    // El ícono de Mensajes y las filas de personas del panel abren el chat en esta ventana, sin salir de la página.
+    document.addEventListener('click', evento => {
+        if (evento.defaultPrevented || evento.button !== 0) return;
+        const persona = evento.target.closest('a.observacion-persona-chat');
+        const acceso = persona ? null : evento.target.closest('[data-acceso-chat], .observacion-acceso-chat a.topbar-action');
+        if (!persona && !acceso) return;
+        evento.preventDefault();
+        pedirFoco = true;
+        if (persona) {
+            const cuenta = persona.dataset.observacionCuenta;
+            const nombre = persona.closest('.observacion-persona')?.querySelector('.observacion-nombre')
+                ?.firstChild?.textContent || cuenta;
+            abrirVentana({ contacto: 'cuenta:' + cuenta, nombre, hash: encodeURIComponent(cuenta) });
+        } else if (contactoAbierto === null) {
+            abrirVentana(LISTA);
+        }
+        // Con una ventana ya abierta, el ícono solo la muestra (restaura si estaba minimizada).
+        minimizar(false);
+    });
+
+    // Desde la lista de conversaciones se elige un contacto: la ventana pasa a esa conversación.
+    window.addEventListener('message', evento => {
+        const marco = ventana?.querySelector('iframe')?.contentWindow;
+        if (evento.origin !== location.origin || !marco || evento.source !== marco
+            || evento.data?.tipo !== 'rescatevial-chat-abrir') return;
+        pedirFoco = true;
+        abrirVentana({ contacto: Number(evento.data.contacto), nombre: String(evento.data.nombre || '') });
+    });
 
     // Mensaje nuevo con la ventana minimizada: se marca la barra en lugar de abrirla de golpe.
     function marcarNuevo() {

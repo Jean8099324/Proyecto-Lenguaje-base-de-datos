@@ -73,6 +73,9 @@
     border-bottom: 1px solid #edf1f5;
 }
 
+.observacion-persona-con-chat { cursor: pointer; }
+.observacion-persona-con-chat:hover { background: #f2f7fb; }
+
 .observacion-persona.observacion-inactiva {
     min-height: 2.4rem;
     padding-block: .15rem;
