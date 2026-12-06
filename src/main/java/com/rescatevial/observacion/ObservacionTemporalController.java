@@ -20,12 +20,10 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 class ObservacionTemporalController {
 
     private final PresenciaTemporal presencia;
-    private final ConexionesSshTemporales ssh;
     private final EventosConexiones eventos;
 
-    ObservacionTemporalController(PresenciaTemporal presencia, ConexionesSshTemporales ssh, EventosConexiones eventos) {
+    ObservacionTemporalController(PresenciaTemporal presencia, EventosConexiones eventos) {
         this.presencia = presencia;
-        this.ssh = ssh;
         this.eventos = eventos;
     }
 
@@ -85,11 +83,8 @@ class ObservacionTemporalController {
 
     @GetMapping("/panel")
     ResponseEntity<Estado> consultar() {
-        var conexiones = ssh.consultar();
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .body(new Estado(conexiones.disponible(), conexiones.conexiones(), presencia.consultar()));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Estado(presencia.consultar()));
     }
 
-    record Estado(boolean sshDisponible, List<ConexionesSshTemporales.ConexionVisible> conexiones,
-                  List<PresenciaTemporal.Persona> personas) {}
+    record Estado(List<PresenciaTemporal.Persona> personas) {}
 }

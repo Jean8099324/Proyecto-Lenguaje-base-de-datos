@@ -1,5 +1,5 @@
 (() => {
-    const { api, csrfHeader, csrfToken } = document.currentScript.dataset;
+    const { api, presencia, csrfHeader, csrfToken } = document.currentScript.dataset;
     const directorio = document.querySelector('#chat-directorio');
     const filtro = document.querySelector('#chat-filtro');
     const listaContactos = document.querySelector('#chat-contactos');
@@ -15,12 +15,24 @@
     const hilo = formulario.closest('.chat-hilo');
     const estado = document.querySelector('#chat-estado');
     const embebido = document.body.classList.contains('chat-embebido');
-    // Ventana flotante en modo lista: al elegir un contacto, la ventana (página padre) abre esa conversación.
-    const lista = embebido && new URLSearchParams(location.search).has('lista');
-    if (lista) document.body.classList.add('chat-lista');
+    // Ventana flotante: la misma página muestra la lista o una conversación y cambia entre ellas sin recargarse
+    // (recargar el marco tardaba más de un segundo). La ventana (página padre) solo actualiza su cabecera.
+    let lista = embebido && new URLSearchParams(location.search).has('lista');
+    function ponerLista(valor) {
+        lista = valor;
+        document.body.classList.toggle('chat-lista', valor);
+    }
+    ponerLista(lista);
     function elegir(destino) {
-        if (lista) parent.postMessage({ tipo: 'rescatevial-chat-abrir', contacto: destino.id, nombre: destino.nombre }, location.origin);
-        else abrir(destino);
+        if (lista) {
+            ponerLista(false);
+            parent.postMessage({ tipo: 'rescatevial-chat-abierto', contacto: destino.id, nombre: destino.nombre }, location.origin);
+            // Misma conversación que ya estaba cargada: se marca como leída al verla.
+            if (contacto?.id === destino.id) cargarMensajes(contacto, versionHilo).catch(() => {});
+            // Cursor en el mensaje en cuanto se vea el cuadro de envío.
+            quiereFoco = !enfocar();
+        }
+        abrir(destino);
     }
     const dialogo = document.querySelector('#chat-respaldo');
     const estadoRespaldo = document.querySelector('#chat-respaldo-estado');
@@ -101,6 +113,8 @@
         const firma = JSON.stringify(filas);
         if (firma === firmaBandeja) return;
         firmaBandeja = firma;
+        conversacionesActuales = new Map(filas.map(fila => [fila.contacto, fila]));
+        if (contactos.length || !directorio.hidden) dibujarContactos();
         bandeja.replaceChildren();
         for (const fila of filas) {
             const item = crear('li');
@@ -115,23 +129,192 @@
         }
     }
 
-    function dibujarContactos() {
+    // Presencia (solo administradores): cuenta → { estado, conectado }. Sin permiso, no se vuelve a pedir.
+    const listaConectados = document.querySelector('#chat-conectados');
+    const listaDesconectados = document.querySelector('#chat-desconectados');
+    const textoEstado = { CONECTADO: 'En línea', AUSENTE: 'Ausente', SALIENDO: 'Desconectándose', DESCONECTADO: 'Desconectado' };
+    let presencias = null;
+    let firmaPresencia = '';
+    let presenciaNegada = !presencia;
+    async function cargarPresencia() {
+        if (presenciaNegada || document.hidden) return;
+        try {
+            const respuesta = await fetch(presencia, { cache: 'no-store', headers: { Accept: 'application/json' } });
+            if (respuesta.redirected || respuesta.status === 401 || respuesta.status === 403) {
+                presenciaNegada = true;
+                return;
+            }
+            if (!respuesta.ok) return;
+            const personas = (await respuesta.json()).personas || [];
+            const firma = JSON.stringify(personas);
+            if (firma === firmaPresencia) return;
+            firmaPresencia = firma;
+            presencias = new Map(personas.map(persona => [persona.cuenta, persona]));
+            dibujarContactos();
+        } catch {
+            // Sin presencia por ahora: la lista sigue funcionando y se reintenta en la próxima actualización.
+        }
+    }
+
+    let conversacionesActuales = new Map();
+
+    // Clientes (administración y despacho): chats de soporte que pidieron asesor. Sin permiso, no se piden más.
+    const soporteApi = api.replace(/\/chat$/, '/soporte');
+    const listaClientes = document.querySelector('#chat-clientes');
+    const plegableAtendidos = document.querySelector('#chat-atendidos');
+    const listaAtendidos = document.querySelector('#chat-clientes-atendidos');
+    let clientesActuales = [];
+    let firmaClientes = '';
+    let soporteNegado = false;
+    async function cargarClientes() {
+        if (soporteNegado || document.hidden) return;
+        try {
+            const respuesta = await fetch(soporteApi + '/clientes', { cache: 'no-store', headers: { Accept: 'application/json' } });
+            if (respuesta.redirected || respuesta.status === 401 || respuesta.status === 403) {
+                soporteNegado = true;
+                return;
+            }
+            if (!respuesta.ok) return;
+            const filas = await respuesta.json();
+            const firma = JSON.stringify(filas);
+            if (firma === firmaClientes) return;
+            firmaClientes = firma;
+            clientesActuales = filas;
+            dibujarClientes();
+        } catch {
+            // Se reintenta en la próxima actualización.
+        }
+    }
+
+    function abrirCliente(fila) {
+        if (embebido) parent.postMessage({ tipo: 'rescatevial-soporte-abrir', cliente: fila.cliente, nombre: fila.nombre }, location.origin);
+        else location.href = api.replace(/\/api\/chat$/, '') + '/soporte/clientes/' + fila.cliente;
+    }
+
+    function dibujarClientes() {
         const consulta = normalizar(filtro.value.trim());
-        listaContactos.replaceChildren();
-        for (const persona of contactos) {
-            if (consulta && !normalizar(persona.nombre).includes(consulta)) continue;
+        listaClientes.replaceChildren();
+        listaAtendidos.replaceChildren();
+        let pendientes = 0;
+        let atendidos = 0;
+        for (const fila of clientesActuales) {
+            if (consulta && !normalizar(fila.nombre).includes(consulta)) continue;
+            const resuelto = fila.estado === 'ATENDIDO';
             const item = crear('li');
             const boton = crear('button');
             boton.type = 'button';
-            boton.dataset.contacto = persona.id;
-            boton.setAttribute('aria-pressed', String(persona.id === contacto?.id));
-            boton.append(avatar(persona.nombre), crear('strong', nombreVisible(persona.nombre)),
-                crear('span', persona.equipo ? 'Equipo RescateVial' : 'Cliente'));
-            boton.addEventListener('click', () => elegir({ id: persona.id, nombre: persona.nombre }));
+            boton.title = (resuelto ? 'Atendido: ' : 'Chat con ') + nombreVisible(fila.nombre);
+            const situacion = fila.estado === 'ESPERA' ? 'Esperando asesor'
+                : resuelto ? 'Atendido' + (fila.asesor ? ' por ' + nombreVisible(fila.asesor) : '')
+                : 'Con ' + nombreVisible(fila.asesor || 'un asesor');
+            const detalle = crear('span', situacion + ' · ' + (fila.ultimoAutor === 'ASESOR' ? 'Asesor: ' : '') + fila.ultimoMensaje);
+            detalle.className = 'chat-cliente-estado';
+            detalle.dataset.estado = fila.estado.toLowerCase();
+            boton.append(avatar(fila.nombre), crear('strong', nombreVisible(fila.nombre)), detalle);
+            if (resuelto) {
+                const check = crear('i');
+                check.className = 'bi bi-check-circle-fill chat-atendido-check';
+                check.setAttribute('aria-hidden', 'true');
+                boton.classList.add('chat-sin-leer');
+                boton.append(check);
+                atendidos++;
+            } else if (fila.sinLeer) {
+                boton.classList.add('chat-sin-leer');
+                boton.append(contador(fila.sinLeer, fila.sinLeer === 1 ? '1 mensaje sin leer' : fila.sinLeer + ' mensajes sin leer'));
+                pendientes++;
+            }
+            boton.addEventListener('click', () => abrirCliente(fila));
             item.append(boton);
-            listaContactos.append(item);
+            (resuelto ? listaAtendidos : listaClientes).append(item);
         }
-        sinContactos.hidden = listaContactos.childElementCount > 0;
+        const titulo = document.querySelector('#clientes-titulo');
+        titulo.replaceChildren('Clientes');
+        if (pendientes) titulo.append(contador(pendientes, pendientes === 1 ? '1 chat sin leer' : pendientes + ' chats sin leer'));
+        listaClientes.hidden = listaClientes.childElementCount === 0;
+        titulo.hidden = listaClientes.hidden && atendidos === 0;
+        plegableAtendidos.hidden = atendidos === 0;
+        plegableAtendidos.querySelector('summary').textContent = 'Atendidos (' + atendidos + ')';
+    }
+
+    // Círculo con la cantidad de mensajes (o de chats) sin leer.
+    function contador(cantidad, etiqueta) {
+        const nodo = crear('span', cantidad > 99 ? '99+' : String(cantidad));
+        nodo.className = 'chat-contador';
+        nodo.title = etiqueta;
+        nodo.setAttribute('aria-label', etiqueta);
+        return nodo;
+    }
+
+    // Una persona: con conversación muestra el último mensaje y sus no leídos; si no, su estado o tipo.
+    function filaContacto(persona, lugar) {
+        const item = crear('li');
+        const boton = crear('button');
+        boton.type = 'button';
+        boton.dataset.contacto = persona.id;
+        boton.setAttribute('aria-pressed', String(persona.id === contacto?.id));
+        const estadoPersona = presencias?.get(persona.cuenta)?.estado;
+        const imagen = avatar(persona.nombre);
+        if (estadoPersona) imagen.dataset.presencia = estadoPersona.toLowerCase();
+        const conversacion = conversacionesActuales.get(persona.id);
+        const detalle = conversacion
+            ? (conversacion.recibido ? '' : 'Tú: ') + (conversacion.zumbido ? '¡Zumbido!' : conversacion.ultimoMensaje)
+            : estadoPersona ? textoEstado[estadoPersona] || '' : persona.equipo ? 'Equipo RescateVial' : 'Cliente';
+        const textoDetalle = crear('span', detalle);
+        boton.append(imagen, crear('strong', nombreVisible(persona.nombre)), textoDetalle);
+        if (conversacion?.sinLeer) {
+            boton.classList.add('chat-sin-leer');
+            boton.append(contador(conversacion.sinLeer, conversacion.sinLeer === 1 ? '1 mensaje sin leer' : conversacion.sinLeer + ' mensajes sin leer'));
+        }
+        boton.addEventListener('click', () => elegir({ id: persona.id, nombre: persona.nombre }));
+        item.append(boton);
+        lugar.append(item);
+    }
+
+    function crearVacio(texto) {
+        const item = document.createElement('li');
+        item.className = 'chat-seccion-vacia';
+        item.textContent = texto;
+        return item;
+    }
+
+    function dibujarContactos() {
+        const consulta = normalizar(filtro.value.trim());
+        listaContactos.replaceChildren();
+        listaConectados.replaceChildren();
+        listaDesconectados.replaceChildren();
+        // Personas del directorio y, si alguien con conversación ya no está en él, también se muestra.
+        const personas = [...contactos];
+        for (const [id, conversacion] of conversacionesActuales) {
+            if (!personas.some(persona => persona.id === id)) personas.push({ id, nombre: conversacion.nombre });
+        }
+        // Primero las conversaciones más recientes; después el resto en orden alfabético.
+        const reciente = persona => conversacionesActuales.get(persona.id)?.ultimoId || 0;
+        personas.sort((a, b) => reciente(b) - reciente(a));
+        const pendientes = new Map([[listaConectados, 0], [listaDesconectados, 0], [listaContactos, 0]]);
+        for (const persona of personas) {
+            if (consulta && !normalizar(persona.nombre).includes(consulta)) continue;
+            // Con presencia (administradores): Conectados y Desconectados (incluye a quien no ha entrado hoy).
+            const visto = presencias?.get(persona.cuenta);
+            const lugar = !presencias ? listaContactos : visto?.conectado ? listaConectados : listaDesconectados;
+            filaContacto(persona, lugar);
+            if (conversacionesActuales.get(persona.id)?.sinLeer) pendientes.set(lugar, pendientes.get(lugar) + 1);
+        }
+        for (const [lista, tituloLista, nombre] of [[listaConectados, '#conectados-titulo', 'Conectados'],
+                [listaDesconectados, '#desconectados-titulo', 'Desconectados'], [listaContactos, '#contactos-titulo', 'Contactos']]) {
+            const encabezado = document.querySelector(tituloLista);
+            // Con presencia, Conectados y Desconectados siempre muestran su título (aunque estén vacíos).
+            const fija = presencias && lista !== listaContactos;
+            if (fija && lista.childElementCount === 0) {
+                lista.append(crearVacio(consulta ? 'Sin coincidencias' : lista === listaConectados
+                    ? 'Nadie más conectado' : 'Nadie desconectado'));
+            }
+            lista.hidden = !fija && lista.childElementCount === 0;
+            encabezado.hidden = lista.hidden;
+            const cantidad = pendientes.get(lista);
+            encabezado.replaceChildren(nombre);
+            if (cantidad) encabezado.append(contador(cantidad, cantidad === 1 ? '1 chat sin leer' : cantidad + ' chats sin leer'));
+        }
+        sinContactos.hidden = presencias || listaContactos.childElementCount > 0;
     }
 
     async function cargarContactos() {
@@ -165,7 +348,9 @@
     }
 
     async function cargarMensajes(destino, version, antes, alFondo = false) {
-        const ruta = '/mensajes/' + destino.id + (antes ? '?antes=' + antes : '');
+        // Solo cuenta como leído si la conversación se ve (no en la lista ni con la pestaña oculta).
+        const leer = !antes && !lista && !document.hidden;
+        const ruta = '/mensajes/' + destino.id + (antes ? '?antes=' + antes : leer ? '?leer=true' : '');
         const filas = await consultar(ruta);
         if (version !== versionHilo) return;
         if (antes || mensajes.size === 0) anteriores.hidden = filas.length < 50;
@@ -231,6 +416,9 @@
     // La ventana flotante abre la conversación por id: primero en la bandeja y, si aún no hay conversación
     // (contacto nuevo elegido en la lista), en el directorio de contactos.
     async function abrirPorId(id) {
+        // Contacto ya conocido (directorio cargado o conversación abierta): sin consultar al servidor.
+        const conocido = contacto?.id === id ? contacto : contactos.find(persona => persona.id === id);
+        if (conocido) return abrir({ id, nombre: conocido.nombre });
         try {
             const fila = (await consultar('/bandeja')).find(conversacion => conversacion.contacto === id);
             const persona = fila ? null : (await consultar('/contactos')).find(contactoDirectorio => contactoDirectorio.id === id);
@@ -241,7 +429,10 @@
         }
     }
 
-    filtro.addEventListener('input', dibujarContactos);
+    filtro.addEventListener('input', () => {
+        dibujarContactos();
+        dibujarClientes();
+    });
     anteriores.addEventListener('click', async () => {
         const version = versionHilo;
         anteriores.disabled = true;
@@ -325,7 +516,9 @@
         actualizando = true;
         try {
             const lecturas = [cargarBandeja()];
-            if (contacto) lecturas.push(cargarMensajes(contacto, versionHilo));
+            if (lista || !embebido) lecturas.push(cargarPresencia(), cargarClientes());
+            // En la lista no se consulta la conversación de fondo (no debe marcarla como leída).
+            if (contacto && !lista) lecturas.push(cargarMensajes(contacto, versionHilo));
             await Promise.all(lecturas);
         } catch (error) {
             estado.textContent = error.message;
@@ -358,6 +551,16 @@
     let alSalir = null;
     let respaldo = null;
     const correoRespaldo = document.querySelector('#chat-respaldo-correo');
+    const destinoRespaldo = document.querySelector('#chat-respaldo-destino');
+    const correoTexto = document.querySelector('#chat-respaldo-correo-texto');
+    const campoRespaldo = document.querySelector('#chat-respaldo-campo');
+    // El correo registrado se muestra como dato; "Cambiar" (o no tener correo) abre el campo para escribirlo.
+    function editarCorreo(enfocar = true) {
+        destinoRespaldo.hidden = true;
+        campoRespaldo.hidden = false;
+        if (enfocar) correoRespaldo.focus();
+    }
+    document.querySelector('#chat-respaldo-cambiar').addEventListener('click', () => editarCorreo());
     const compartir = document.querySelector('#chat-respaldo-compartir');
     // En el teléfono se puede compartir la conversación (WhatsApp, correo, notas...) con el menú del sistema.
     const puedeCompartir = Boolean(navigator.share) && window.matchMedia('(pointer: coarse)').matches;
@@ -369,16 +572,21 @@
         document.querySelector('#chat-respaldo-contacto').textContent = nombreVisible(contacto.nombre);
         estadoRespaldo.textContent = '';
         correoRespaldo.value = '';
+        correoTexto.textContent = 'Buscando tu correo…';
+        destinoRespaldo.hidden = false;
+        campoRespaldo.hidden = true;
         compartir.hidden = !puedeCompartir;
         dialogo.showModal();
+        document.querySelector('#chat-respaldo-si').focus();
         // Se precarga el correo registrado y el texto, para que Compartir abra el menú al instante.
         const id = contacto.id;
         consultar('/conversaciones/' + id + '/respaldo').then(datos => {
             if (contacto?.id !== id || !dialogo.open) return;
             respaldo = datos;
             if (!correoRespaldo.value) correoRespaldo.value = datos.correo || '';
-            if (!datos.correo) estadoRespaldo.textContent = 'No tienes un correo registrado. Escribe uno para recibir el respaldo.';
-        }).catch(error => { estadoRespaldo.textContent = error.message; });
+            if (datos.correo) correoTexto.textContent = datos.correo;
+            else editarCorreo(false);
+        }).catch(() => editarCorreo(false));
         return true;
     }
 
@@ -399,6 +607,7 @@
     async function salir(respaldar) {
         const encabezados = { [csrfHeader]: csrfToken };
         if (respaldar) {
+            if (!correoRespaldo.value) editarCorreo(false);
             correoRespaldo.required = true;
             const valido = correoRespaldo.reportValidity();
             correoRespaldo.required = false;
@@ -407,7 +616,7 @@
         botonesRespaldo.forEach(boton => boton.disabled = true);
         try {
             if (respaldar) {
-                estadoRespaldo.textContent = 'Enviando el respaldo a tu correo…';
+                estadoRespaldo.textContent = 'Enviando la copia a tu correo…';
                 await consultar('/conversaciones/' + contacto.id + '/respaldo', {
                     method: 'POST',
                     headers: { ...encabezados, 'Content-Type': 'application/json' },
@@ -430,6 +639,11 @@
     document.querySelector('#chat-respaldo-no').addEventListener('click', () => salir(false));
     compartir.addEventListener('click', compartirConversacion);
     dialogo.addEventListener('cancel', () => { alSalir = null; });
+    // Cancelar: no se borra nada y se sigue en la conversación.
+    document.querySelector('#chat-respaldo-cancelar').addEventListener('click', () => {
+        alSalir = null;
+        dialogo.close();
+    });
 
     const volver = document.querySelector('.chat-cabecera a');
     volver.addEventListener('click', evento => {
@@ -455,6 +669,29 @@
     window.addEventListener('message', evento => {
         if (evento.origin !== location.origin || evento.source !== parent || evento.data?.tipo !== 'rescatevial-enfocar') return;
         quiereFoco = !enfocar();
+    });
+    // La página avisa al instante cuando alguien entra o sale (eventos de presencia).
+    window.addEventListener('message', evento => {
+        if (evento.origin === location.origin && evento.source === parent && evento.data?.tipo === 'rescatevial-presencia') cargarPresencia();
+    });
+    // La ventana pide otra vista: { lista: true }, { contacto: id } o { cuenta: 'usuario' }.
+    window.addEventListener('message', evento => {
+        if (evento.origin !== location.origin || evento.source !== parent || evento.data?.tipo !== 'rescatevial-chat-ver') return;
+        const pedido = evento.data;
+        if (pedido.lista) {
+            ponerLista(true);
+            directorio.hidden = false;
+            cargarPresencia();
+            cargarClientes();
+            if (!contactos.length) cargarContactos();
+            cargarBandeja().catch(() => {});
+        } else {
+            ponerLista(false);
+            estado.textContent = '';
+            if (pedido.contacto != null) abrirPorId(Number(pedido.contacto));
+            else if (pedido.cuenta) buscarContacto(String(pedido.cuenta));
+        }
+        if (pedido.foco) quiereFoco = !enfocar();
     });
     new MutationObserver(() => { if (quiereFoco && enfocar()) quiereFoco = false; })
         .observe(formulario, { attributes: true, attributeFilter: ['hidden'] });

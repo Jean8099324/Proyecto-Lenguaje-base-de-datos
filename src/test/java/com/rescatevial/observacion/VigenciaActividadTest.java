@@ -4,7 +4,6 @@ import com.rescatevial.observacion.PresenciaTemporal.Estado;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -99,32 +98,5 @@ class VigenciaActividadTest {
         presencia.cerrarSesion("s2", INICIO.plusSeconds(61));
         assertEquals(Estado.SALIENDO, estado(presencia, INICIO.plusSeconds(61)));
         assertEquals(List.of("entra usuario", "sale usuario", "entra usuario", "sale usuario"), avisos.avisos);
-    }
-
-    @Test
-    void unaConexionSshSeAtenuaYDesapareceSoloTrasDejarDeDetectarse() {
-        var ssh = new ConexionesSshTemporales(new EventosConexiones());
-        String conexion = "192.0.2.15";
-        var muestra = Optional.of(List.of(conexion));
-        ssh.actualizar(Optional.of(List.of(conexion, conexion)), INICIO);
-        assertEquals(1, ssh.consultar(INICIO).conexiones().size());
-        Instant ultimaDeteccion = INICIO.plusSeconds(360);
-        ssh.actualizar(muestra, ultimaDeteccion);
-        var activa = ssh.consultar(ultimaDeteccion).conexiones().getFirst();
-        assertTrue(activa.activa());
-        assertFalse(activa.atenuada());
-
-        // El contador empieza cuando se detecta que la conexión se cerró, no en la última detección activa.
-        Instant cierre = ultimaDeteccion.plusSeconds(5);
-        ssh.actualizar(Optional.of(List.of()), cierre);
-        var cerrada = ssh.consultar(cierre).conexiones().getFirst();
-        assertFalse(cerrada.activa());
-        assertTrue(cerrada.atenuada());
-        assertTrue(ssh.consultar(cierre.plusSeconds(29)).conexiones().getFirst().atenuada());
-        assertTrue(ssh.consultar(cierre.plusSeconds(30)).conexiones().isEmpty());
-
-        Instant reaparece = cierre.plusSeconds(31);
-        ssh.actualizar(muestra, reaparece);
-        assertTrue(ssh.consultar(reaparece).conexiones().getFirst().activa());
     }
 }

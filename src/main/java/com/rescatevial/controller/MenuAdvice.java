@@ -47,6 +47,13 @@ public class MenuAdvice {
         return tecnicoSimulado && !unidadTallerReal;
     }
 
+    /* Despacho (servicio al cliente): usa el chat interno y responde el chat de clientes. */
+    @ModelAttribute("esDespacho")
+    public boolean esDespacho(Authentication authentication) {
+        return authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_SERVICIO_CLIENTE".equals(authority.getAuthority()));
+    }
+
     @ModelAttribute("esAdministrador")
     public boolean esAdministrador(Authentication authentication) {
         return authentication != null && authentication.getAuthorities().stream()

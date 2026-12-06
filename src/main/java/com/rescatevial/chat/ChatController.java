@@ -90,7 +90,7 @@ class ChatController {
         boolean admin = admin(auth);
         return candidatos().stream()
                 .filter(candidato -> permitido(candidato, yo, admin))
-                .map(candidato -> new ContactoListado(candidato.id(), candidato.nombre(), candidato.equipo()))
+                .map(candidato -> new ContactoListado(candidato.id(), candidato.nombre(), candidato.equipo(), candidato.cuenta()))
                 .toList();
     }
 
@@ -133,12 +133,59 @@ class ChatController {
         }
     }
 
+    // Los chats duran 24 horas desde el último mensaje: antes de borrarlos se envían al correo registrado.
+    static final Duration DURACION_CHAT = Duration.ofHours(24);
+
+    @Scheduled(initialDelay = 60_000, fixedDelay = 600_000)
+    void borrarVencidas() {
+        for (ChatRepository.Vencida vencida : chat.vencidas(Instant.now().minus(DURACION_CHAT))) {
+            try {
+                List<ChatRepository.Linea> lineas = chat.conversacion(vencida.usuario(), vencida.contacto());
+                String correo = correoRegistrado(vencida.usuario());
+                if (!lineas.isEmpty() && correo != null) {
+                    ChatRepository.Linea primera = lineas.getFirst();
+                    correos.enviarRespaldoChat(correo, primera.propio() ? primera.destinatario() : primera.remitente(),
+                            textoRespaldo(lineas));
+                }
+                chat.borrar(vencida.usuario(), vencida.contacto());
+            } catch (RuntimeException e) {
+                // Si el correo falla, la conversación se conserva y se reintenta en la próxima revisión.
+                LOGGER.warn("No se pudo respaldar el chat vencido del usuario {}", vencida.usuario(), e);
+            }
+        }
+    }
+
+    String correoRegistrado(long usuario) {
+        return datos.correos(usuario).stream()
+                .filter(dato -> dato.getIdEstado() != null && dato.getIdEstado() == 1L)
+                .map(dato -> dato.getValor())
+                .filter(valor -> valor != null && CORREO_VALIDO.matcher(valor.strip()).matches())
+                .map(String::strip)
+                .findFirst()
+                .orElse(null);
+    }
+
+    static String textoRespaldo(List<ChatRepository.Linea> lineas) {
+        StringBuilder texto = new StringBuilder();
+        for (ChatRepository.Linea linea : lineas) {
+            texto.append('[').append(HORA_RESPALDO.format(Instant.parse(linea.enviado()))).append("] ")
+                    .append(linea.propio() ? "Yo" : linea.remitente()).append(": ")
+                    .append(linea.zumbido() ? "(zumbido)" : linea.texto()).append('\n');
+        }
+        return texto.toString();
+    }
+
     @GetMapping("/api/chat/mensajes/{contacto}")
     @ResponseBody
     List<ChatRepository.Mensaje> mensajes(@PathVariable long contacto,
             @RequestParam(defaultValue = "9223372036854775807") long antes,
+            @RequestParam(defaultValue = "false") boolean leer,
             Authentication auth, HttpSession sesion) {
-        return chat.mensajes(actual(auth, sesion).id(), contacto, antes);
+        long yo = actual(auth, sesion).id();
+        List<ChatRepository.Mensaje> lista = chat.mensajes(yo, contacto, antes);
+        // leer: la conversación está a la vista; lo recibido hasta aquí deja de contar como no leído.
+        if (leer && !lista.isEmpty()) chat.marcarLeido(yo, contacto, lista.getLast().id());
+        return lista;
     }
 
     @PostMapping("/api/chat/mensajes/{contacto}")
@@ -177,22 +224,10 @@ class ChatController {
         if (lineas.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
-        String correo = datos.correos(yo.id()).stream()
-                .filter(dato -> dato.getIdEstado() != null && dato.getIdEstado() == 1L)
-                .map(dato -> dato.getValor())
-                .filter(valor -> valor != null && CORREO_VALIDO.matcher(valor.strip()).matches())
-                .map(String::strip)
-                .findFirst()
-                .orElse(null);
+        String correo = correoRegistrado(yo.id());
         ChatRepository.Linea primera = lineas.getFirst();
         String otro = primera.propio() ? primera.destinatario() : primera.remitente();
-        StringBuilder texto = new StringBuilder();
-        for (ChatRepository.Linea linea : lineas) {
-            texto.append('[').append(HORA_RESPALDO.format(Instant.parse(linea.enviado()))).append("] ")
-                    .append(linea.propio() ? "Yo" : linea.remitente()).append(": ")
-                    .append(linea.zumbido() ? "(zumbido)" : linea.texto()).append('\n');
-        }
-        return new Respaldo(otro, correo, texto.toString());
+        return new Respaldo(otro, correo, textoRespaldo(lineas));
     }
 
     // "Sí": envía la conversación al correo indicado antes de borrarla.
@@ -222,6 +257,44 @@ class ChatController {
         chat.borrar(actual(auth, sesion).id(), contacto);
     }
 
+    // Al cerrar sesión: si tiene conversaciones se pregunta si se envían al correo, se eliminan o se cancela.
+    @GetMapping("/api/chat/salida")
+    @ResponseBody
+    Salida salida(Authentication auth, HttpSession sesion) {
+        long yo = actual(auth, sesion).id();
+        return new Salida(chat.bandeja(yo).size(), correoRegistrado(yo));
+    }
+
+    // "Enviar al correo": todas sus conversaciones van en un solo correo y luego se borran. "Eliminar": solo se borran.
+    @PostMapping("/api/chat/salida")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void salir(@RequestBody DestinoSalida destino, Authentication auth, HttpSession sesion) {
+        Contacto yo = actual(auth, sesion);
+        List<ChatRepository.Conversacion> lista = chat.bandeja(yo.id());
+        if (destino.respaldar() && !lista.isEmpty()) {
+            String correo = destino.correo() == null ? "" : destino.correo().strip();
+            if (correo.length() > 254 || !CORREO_VALIDO.matcher(correo).matches()) {
+                throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY);
+            }
+            limitar(respaldos, yo);
+            StringBuilder texto = new StringBuilder();
+            for (ChatRepository.Conversacion conversacion : lista) {
+                texto.append("===== ").append(conversacion.nombre()).append(" =====\n")
+                        .append(textoRespaldo(chat.conversacion(yo.id(), conversacion.contacto()))).append('\n');
+            }
+            try {
+                correos.enviarRespaldoChat(correo, lista.size() == 1 ? lista.getFirst().nombre() : "tus contactos",
+                        texto.toString());
+            } catch (RuntimeException e) {
+                LOGGER.warn("No se pudo enviar el respaldo del chat del usuario {}", yo.id(), e);
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
+            }
+        }
+        for (ChatRepository.Conversacion conversacion : lista) {
+            chat.borrar(yo.id(), conversacion.contacto());
+        }
+    }
+
     private Contacto actual(Authentication auth, HttpSession sesion) {
         if (sesion.getAttribute(CUENTA_CHAT) instanceof Cuenta cuenta && auth.getName().equals(cuenta.username())) {
             return cuenta.contacto();
@@ -238,16 +311,19 @@ class ChatController {
     }
 
     private static boolean permitido(Candidato candidato, Contacto yo, boolean admin) {
-        return candidato.id() != yo.id() && (candidato.equipo() || (admin && candidato.cliente()));
+        // Chat interno: solo entre el equipo. A los clientes se les atiende desde el chat de soporte (sección Clientes).
+        return candidato.id() != yo.id() && candidato.equipo();
     }
 
     private static Candidato candidato(Usuario usuario) {
         boolean cliente = "CLIENTE".equalsIgnoreCase(usuario.getTipoUsuarioNombre());
+        // Equipo: administración y despacho (servicio al cliente).
         boolean equipo = !cliente && usuario.getRoles().stream()
-                .anyMatch(rol -> "ADMIN".equalsIgnoreCase(rol.getNombre().trim()));
+                .anyMatch(rol -> "ADMIN".equalsIgnoreCase(rol.getNombre().trim())
+                        || "SERVICIO_CLIENTE".equalsIgnoreCase(rol.getNombre().trim()));
         boolean clienteChat = cliente || usuario.getRoles().stream()
                 .anyMatch(rol -> "CLIENT".equalsIgnoreCase(rol.getNombre().trim()));
-        return new Candidato(usuario.getId(), contacto(usuario).nombre(), equipo, clienteChat);
+        return new Candidato(usuario.getId(), contacto(usuario).nombre(), equipo, clienteChat, usuario.getUsername());
     }
 
     private static boolean admin(Authentication auth) {
@@ -270,7 +346,10 @@ class ChatController {
     record Envio(String texto, UUID solicitud, Boolean zumbido) {}
     record Respaldo(String contacto, String correo, String texto) {}
     record DestinoRespaldo(String correo) {}
-    record ContactoListado(long id, String nombre, boolean equipo) {}
-    private record Candidato(long id, String nombre, boolean equipo, boolean cliente) {}
+    record Salida(int conversaciones, String correo) {}
+    record DestinoSalida(boolean respaldar, String correo) {}
+    // cuenta: para unir el contacto con su presencia (conectado o desconectado).
+    record ContactoListado(long id, String nombre, boolean equipo, String cuenta) {}
+    private record Candidato(long id, String nombre, boolean equipo, boolean cliente, String cuenta) {}
     private record Cuenta(String username, Contacto contacto) implements Serializable {}
 }

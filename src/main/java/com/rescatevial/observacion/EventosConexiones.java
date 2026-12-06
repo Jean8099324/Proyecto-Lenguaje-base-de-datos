@@ -11,7 +11,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-/** Avisa al instante a las páginas abiertas de los administradores cuando cambian las conexiones SSH o la presencia de los usuarios. */
+/** Avisa al instante a las páginas abiertas de los administradores cuando cambia la presencia de los usuarios. */
 @Component
 class EventosConexiones {
 
@@ -28,10 +28,6 @@ class EventosConexiones {
         emisor.onError(error -> quitar.run());
         enviar(emisor, () -> SseEmitter.event().comment("conectado"));
         return emisor;
-    }
-
-    void publicar(Set<String> entradas, Set<String> salidas) {
-        difundir("conexiones", entradas, salidas);
     }
 
     /** Usuarios de la app que iniciaron o cerraron sesión; con ambas listas vacías, solo cambió algún estado. */

@@ -15,17 +15,20 @@
     <link th:if="${bootstrap}" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
     <link rel="stylesheet" th:href="@{/css/estilos.css(v='20261205-49')}">
-    <link th:if="${titulo == 'Mensajes'}" rel="stylesheet" th:href="@{/css/chat.css(v='20261205-lista')}">
-    <th:block th:if="${(esAdministrador == true or esCliente == true) and _csrf != null}">
+    <link th:if="${titulo == 'Mensajes'}" rel="stylesheet" th:href="@{/css/chat.css(v='20261206-respaldo2')}">
+    <th:block th:if="${(esAdministrador == true or esDespacho == true or esCliente == true) and _csrf != null}">
         <script defer th:src="@{/js/chat-efectos.js}"></script>
         <th:block th:if="${param.embebido == null and titulo != 'Mensajes'}">
-            <link rel="stylesheet" th:href="@{/css/chat-aviso.css(v='20261205-atras')}">
-            <script defer th:src="@{/js/chat-aviso.js(v='20261205-foco')}" th:data-api="@{/api/chat}" th:data-chat="@{/chat}"></script>
+            <link rel="stylesheet" th:href="@{/css/chat-aviso.css(v='20261206-salida2')}">
+            <script defer th:src="@{/js/chat-aviso.js(v='20261206-salida2')}" th:data-api="@{/api/chat}" th:data-chat="@{/chat}"
+                    th:data-rol="${esAdministrador == true or esDespacho == true} ? 'equipo' : 'cliente'"
+                    th:data-soporte="@{/soporte}" th:data-soporte-api="@{/api/soporte}"
+                    th:data-csrf-header="${_csrf.headerName}" th:data-csrf-token="${_csrf.token}"></script>
         </th:block>
     </th:block>
-    <th:block th:if="${(esAdministrador == true or esCliente == true) and _csrf != null and param.embebido == null}">
-        <link rel="stylesheet" th:href="@{/css/observacion-temporal.css(v='20261205-fila-chat')}">
-        <script defer th:src="@{/js/observacion-temporal.js(v='20261205-fila-chat')}"
+    <th:block th:if="${(esAdministrador == true or esDespacho == true or esCliente == true) and _csrf != null and param.embebido == null}">
+        <link rel="stylesheet" th:href="@{/css/observacion-temporal.css(v='20261206-flecha')}">
+        <script defer th:src="@{/js/observacion-temporal.js(v='20261206-flecha')}"
                 th:data-presencia="@{/api/observacion-temporal/presencia}"
                 th:data-panel="${esAdministrador == true} ? @{/api/observacion-temporal/panel} : null"
                 th:data-chat="@{/chat}"

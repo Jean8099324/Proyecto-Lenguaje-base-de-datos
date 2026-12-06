@@ -131,10 +131,14 @@ public class SecurityConfig {
                         "/unidades/**")
                 .hasRole("ADMIN")
                 .requestMatchers("/api/observacion-temporal/presencia", "/api/observacion-temporal/administradores")
-                .hasAnyRole("ADMIN", "CLIENT")
+                .hasAnyRole("ADMIN", "SERVICIO_CLIENTE", "CLIENT")
                 .requestMatchers("/api/observacion-temporal/panel", "/api/observacion-temporal/eventos")
                 .hasRole("ADMIN")
-                .requestMatchers("/chat", "/api/chat/**").hasAnyRole("ADMIN", "SERVICIO_CLIENTE", "CLIENT")
+                // Chat interno del equipo. Los clientes usan el chat de soporte (bot y asesores).
+                .requestMatchers("/chat", "/api/chat/**").hasAnyRole("ADMIN", "SERVICIO_CLIENTE")
+                .requestMatchers("/soporte/clientes/**", "/api/soporte/clientes", "/api/soporte/clientes/**")
+                .hasAnyRole("ADMIN", "SERVICIO_CLIENTE")
+                .requestMatchers("/soporte", "/api/soporte", "/api/soporte/**").hasRole("CLIENT")
                 .requestMatchers("/menu/estado").authenticated()
                 .anyRequest().hasRole("ADMIN"))
                 .formLogin(form -> form

@@ -18,12 +18,27 @@
                 </div>
                 <h2 id="bandeja-titulo">Conversaciones</h2>
                 <ul id="chat-conversaciones" aria-labelledby="bandeja-titulo"></ul>
+                <!-- Administración y despacho: chats de clientes que pidieron asesor; los atendidos, plegados. -->
+                <h2 id="clientes-titulo" hidden>Clientes</h2>
+                <ul id="chat-clientes" aria-labelledby="clientes-titulo" hidden></ul>
+                <details id="chat-atendidos" class="chat-atendidos" hidden>
+                    <summary>Atendidos</summary>
+                    <ul id="chat-clientes-atendidos"></ul>
+                </details>
+                <!-- Solo para administradores: quién está conectado ahora y quién estuvo hace poco. -->
+                <h2 id="conectados-titulo" hidden>Conectados</h2>
+                <ul id="chat-conectados" aria-labelledby="conectados-titulo" hidden></ul>
+                <h2 id="desconectados-titulo" hidden>Desconectados</h2>
+                <ul id="chat-desconectados" aria-labelledby="desconectados-titulo" hidden></ul>
             </section>
             <section class="chat-hilo" aria-labelledby="chat-contacto">
                 <h2 id="chat-contacto">Selecciona una conversación</h2>
                 <button type="button" id="chat-anteriores" hidden>Cargar mensajes anteriores</button>
                 <ol id="chat-mensajes" aria-label="Mensajes de la conversación"></ol>
                 <form id="chat-enviar" hidden>
+                    <p class="chat-duracion"><i class="bi bi-clock-history" aria-hidden="true"></i>
+                        Esta conversación estará disponible por 24 horas desde el último mensaje.
+                        Después recibirás una copia en tu correo registrado.</p>
                     <label for="chat-texto">Mensaje</label>
                     <textarea id="chat-texto" required maxlength="2000" rows="3"></textarea>
                     <div class="chat-acciones">
@@ -35,21 +50,33 @@
         </div>
         <p id="chat-estado" role="status"></p>
         <!-- AL CERRAR O VOLVER: OFRECER RESPALDO POR CORREO ANTES DE BORRAR LA CONVERSACION -->
-        <dialog id="chat-respaldo" class="chat-respaldo" aria-labelledby="chat-respaldo-titulo">
-            <h2 id="chat-respaldo-titulo">¿Deseas respaldar el chat?</h2>
-            <p>Al salir, la conversación con <strong id="chat-respaldo-contacto"></strong> se borrará.
-                Si eliges <strong>Sí</strong>, antes se envía a tu correo electrónico.</p>
-            <label for="chat-respaldo-correo">Correo electrónico</label>
-            <input id="chat-respaldo-correo" type="email" maxlength="254" autocomplete="email" placeholder="tucorreo@ejemplo.com">
+        <dialog id="chat-respaldo" class="chat-respaldo" aria-labelledby="chat-respaldo-titulo" aria-describedby="chat-respaldo-texto">
+            <div class="chat-respaldo-cabecera">
+                <span class="chat-respaldo-icono" aria-hidden="true"><i class="bi bi-chat-square-text"></i></span>
+                <h2 id="chat-respaldo-titulo">Salir de la conversación</h2>
+            </div>
+            <p id="chat-respaldo-texto">Los mensajes con <strong id="chat-respaldo-contacto"></strong> se borrarán al salir.
+                ¿Quieres guardar una copia?</p>
+            <div id="chat-respaldo-destino" class="chat-respaldo-destino">
+                <i class="bi bi-envelope" aria-hidden="true"></i>
+                <div><small>Enviar copia a</small><strong id="chat-respaldo-correo-texto">Buscando tu correo…</strong></div>
+                <button type="button" id="chat-respaldo-cambiar" class="chat-respaldo-enlace">Cambiar</button>
+            </div>
+            <div id="chat-respaldo-campo" class="chat-respaldo-campo" hidden>
+                <label for="chat-respaldo-correo">Enviar copia a</label>
+                <input id="chat-respaldo-correo" type="email" maxlength="254" autocomplete="email" placeholder="tucorreo@ejemplo.com">
+            </div>
             <p id="chat-respaldo-estado" class="chat-respaldo-estado" role="status"></p>
-            <div class="chat-acciones">
-                <button type="button" id="chat-respaldo-no">No</button>
+            <div class="chat-respaldo-acciones">
+                <button type="button" id="chat-respaldo-si" class="chat-principal"><i class="bi bi-send" aria-hidden="true"></i> Enviar copia y salir</button>
                 <button type="button" id="chat-respaldo-compartir" hidden><i class="bi bi-share" aria-hidden="true"></i> Compartir</button>
-                <button type="button" id="chat-respaldo-si" class="chat-principal">Sí</button>
+                <button type="button" id="chat-respaldo-no" class="chat-respaldo-eliminar">Salir sin copia</button>
+                <button type="button" id="chat-respaldo-cancelar" class="chat-respaldo-cancelar">Cancelar</button>
             </div>
         </dialog>
     </main>
-    <script defer th:src="@{/js/chat.js(v='20261205-lista')}" th:data-api="@{/api/chat}"
+    <script defer th:src="@{/js/chat.js(v='20261206-respaldo2')}" th:data-api="@{/api/chat}"
+            th:data-presencia="@{/api/observacion-temporal/panel}"
             th:data-csrf-header="${_csrf.headerName}" th:data-csrf-token="${_csrf.token}"></script>
 </body>
 </html>
