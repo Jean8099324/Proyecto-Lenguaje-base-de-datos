@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{fragments/head :: head('Jefe de taller', true)}"></head>
+
+<body class="cliente-inicio">
+    <div class="app-layout">
+        <aside th:replace="~{jefe-taller/sidebar :: sidebar}"></aside>
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+        <div class="main-content">
+            <!-- BARRA SUPERIOR -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button class="menu-button" id="menuButton" type="button" aria-label="Abrir menú"><i
+                            class="bi bi-list"></i></button>
+                    <strong th:text="${nombreTaller}">Taller asignado</strong>
+                </div>
+                <div class="topbar-right">
+                    <div class="user-profile">
+                        <div class="user-avatar">
+                            <span th:unless="${#strings.isEmpty(session.inicialesUsuario)}"
+                                th:text="${session.inicialesUsuario}">U</span>
+                            <i th:if="${#strings.isEmpty(session.inicialesUsuario)}" class="bi bi-person-fill"></i>
+                        </div>
+                        <div class="user-info"><strong th:text="${nombreJefe}">Responsable</strong><span>Jefe de
+                                taller</span></div>
+                    </div>
+                    <div class="user-divider"></div>
+                    <form th:action="@{/logout}" method="post">
+                        <button class="topbar-action" type="submit" aria-label="Cerrar sesión" title="Cerrar sesión"><i
+                                class="bi bi-box-arrow-right"></i></button>
+                    </form>
+                </div>
+            </header>
+            <main class="dashboard-content">
+                <section class="welcome-section">
+                    <div>
+                        <h2>Hola, <span th:text="${nombreJefe}">Responsable</span></h2>
+                        <p>Gestiona la atención de los vehículos de tu sucursal.</p>
+                    </div>
+                </section>
+                <section class="dashboard-card portal-section" id="resumen">
+                    <div class="card-header-custom">
+                        <div>
+                            <h3><i class="bi bi-building"></i> <span th:text="${nombreTaller}">Sucursal</span></h3>
+                            <p>Incidentes activos: <strong th:text="${totalActivos}">0</strong></p>
+                        </div>
+                        <a class="btn-primary-custom" th:href="@{/jefe-taller/inicio}"><i
+                                class="bi bi-arrow-clockwise"></i> Actualizar</a>
+                    </div>
+                    <div class="cliente-accesos-grid">
+                        <a class="cliente-acceso-card" href="#en-camino">
+                            <div class="cliente-acceso-icon"><i class="bi bi-truck"></i></div>
+                            <div>
+                                <h4>Vehículos pendientes de llegada</h4>
+                                <p><strong th:text="${totalEnCamino}">0</strong> incidentes</p>
+                            </div>
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                        <a class="cliente-acceso-card" href="#recepcion">
+                            <div class="cliente-acceso-icon"><i class="bi bi-car-front"></i></div>
+                            <div>
+                                <h4>Recepción de vehículos</h4>
+                                <p><strong th:text="${totalRecibidos}">0</strong> incidentes</p>
+                            </div>
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                        <a class="cliente-acceso-card" href="#diagnosticos">
+                            <div class="cliente-acceso-icon"><i class="bi bi-clipboard-check"></i></div>
+                            <div>
+                                <h4>Diagnósticos</h4>
+                                <p><strong th:text="${totalDiagnosticos}">0</strong> incidentes</p>
+                            </div>
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                        <a class="cliente-acceso-card" href="#proformas">
+                            <div class="cliente-acceso-icon"><i class="bi bi-file-earmark-text"></i></div>
+                            <div>
+                                <h4>Proformas</h4>
+                                <p><strong th:text="${totalProformas}">0</strong> incidentes</p>
+                            </div>
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                        <a class="cliente-acceso-card" href="#reparaciones">
+                            <div class="cliente-acceso-icon"><i class="bi bi-wrench"></i></div>
+                            <div>
+                                <h4>Reparaciones</h4>
+                                <p><strong th:text="${totalReparaciones}">0</strong> incidentes</p>
+                            </div>
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                        <a class="cliente-acceso-card" href="#entregas">
+                            <div class="cliente-acceso-icon"><i class="bi bi-check-circle"></i></div>
+                            <div>
+                                <h4>Reparaciones finalizadas</h4>
+                                <p><strong th:text="${totalListos}">0</strong> incidentes</p>
+                            </div>
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                        <a class="cliente-acceso-card" href="#historial">
+                            <div class="cliente-acceso-icon"><i class="bi bi-clock-history"></i></div>
+                            <div>
+                                <h4>Historial</h4>
+                                <p><strong th:text="${totalHistorial}">0</strong> incidentes</p>
+                            </div>
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </div>
+                </section>
+                <section class="dashboard-card portal-section" id="en-camino">
+                    <div class="card-header-custom">
+                        <div>
+                            <h3><i class="bi bi-truck"></i> Vehículos pendientes de llegada</h3>
+                            <p>Vehículos asignados antes de su llegada.</p>
+                        </div>
+                        <strong th:text="${totalEnCamino}">0</strong>
+                    </div>
+                    <!-- RESULTADO DE LA OPERACION -->
+                    <div class="alert alert-success" role="status" th:if="${mensajeExito != null}">
+                        <i class="bi bi-check-circle"></i> <span th:text="${mensajeExito}"></span>
+                    </div>
+                    <div class="alert alert-danger" role="alert" th:if="${mensajeError != null}">
+                        <i class="bi bi-exclamation-triangle"></i> <span th:text="${mensajeError}"></span>
+                    </div>
+                    <p class="text-secondary" th:if="${#lists.isEmpty(vehiculosEnCamino)}">No hay incidentes en esta
+                        etapa.</p>
+                    <div class="table-responsive" th:unless="${#lists.isEmpty(vehiculosEnCamino)}">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>INCIDENTE</th>
+                                    <th>PLACA</th>
+                                    <th>FECHA</th>
+                                    <th>HORA</th>
+                                    <th>ESTADO</th>
+                                    <th>DETALLE</th>
+                                    <th>ACCIONES</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="i : ${vehiculosEnCamino}">
+                                    <td th:text="${i.idIncidente()}"></td>
+                                    <td><strong th:text="${i.placa()}"></strong></td>
+                                    <td th:text="${i.fechaReporte()}"></td>
+                                    <td th:text="${i.horaReporte()}"></td>
+                                    <td th:text="${i.nombreEstado()}"></td>
+                                    <td
+                                        th:text="${i.detallesIncidente() == null ? 'Sin detalle' : i.detallesIncidente()}">
+                                    </td>
+                                    <td>
+                                        <form th:if="${i.idEstado() == 7 or i.idEstado() == 17}"
+                                            th:action="@{/jefe-taller/incidentes/{idIncidente}/recibir(idIncidente=${i.idIncidente()})}"
+                                            method="post">
+                                            <button class="btn-primary-custom" type="submit">
+                                                <i class="bi bi-truck"></i> Recibir vehículo
+                                            </button>
+                                        </form>
+                                        <button th:unless="${i.idEstado() == 7 or i.idEstado() == 17}"
+                                            class="btn-primary-custom" type="button" disabled>
+                                            <i class="bi bi-hourglass-split"></i> Pendiente de traslado
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+                <section class="dashboard-card portal-section" id="recepcion">
+                    <div class="card-header-custom">
+                        <div>
+                            <h3><i class="bi bi-car-front"></i> Recepción de vehículos</h3>
+                            <p>Vehículos recibidos, ordenados por fecha y hora del reporte (FIFO).</p>
+                        </div>
+                        <strong th:text="${totalRecibidos}">0</strong>
+                    </div>
+                    <!-- RESULTADO DE LA OPERACION -->
+                    <div class="alert alert-success" role="status" th:if="${mensajeExito != null}">
+                        <i class="bi bi-check-circle"></i> <span th:text="${mensajeExito}"></span>
+                    </div>
+                    <div class="alert alert-danger" role="alert" th:if="${mensajeError != null}">
+                        <i class="bi bi-exclamation-triangle"></i> <span th:text="${mensajeError}"></span>
+                    </div>
+                    <p class="text-secondary" th:if="${#lists.isEmpty(vehiculosRecibidos)}">No hay incidentes en esta
+                        etapa.</p>
+                    <div class="table-responsive" th:unless="${#lists.isEmpty(vehiculosRecibidos)}">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>INCIDENTE</th>
+                                    <th>PLACA</th>
+                                    <th>FECHA</th>
+                                    <th>HORA</th>
+                                    <th>ESTADO</th>
+                                    <th>DETALLE</th>
+                                    <th>ACCIONES</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="i : ${vehiculosRecibidos}">
+                                    <td th:text="${i.idIncidente()}"></td>
+                                    <td><strong th:text="${i.placa()}"></strong></td>
+                                    <td th:text="${i.fechaReporte()}"></td>
+                                    <td th:text="${i.horaReporte()}"></td>
+                                    <td th:text="${i.nombreEstado()}"></td>
+                                    <td
+                                        th:text="${i.detallesIncidente() == null ? 'Sin detalle' : i.detallesIncidente()}">
+                                    </td>
+                                    <td>
+                                        <form th:if="${i.idIncidente() == idPrimerIncidenteFifo}"
+                                            th:action="@{/jefe-taller/incidentes/{idIncidente}/iniciar-diagnostico(idIncidente=${i.idIncidente()})}"
+                                            method="post">
+                                            <button class="btn-primary-custom" type="submit">
+                                                <i class="bi bi-clipboard-check"></i> Iniciar diagnóstico
+                                            </button>
+                                        </form>
+                                        <button th:unless="${i.idIncidente() == idPrimerIncidenteFifo}"
+                                            class="btn-primary-custom" type="button" disabled>
+                                            <i class="bi bi-hourglass-split"></i> Esperando turno FIFO
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+                <section class="dashboard-card portal-section" id="diagnosticos">
+                    <div class="card-header-custom">
+                        <div>
+                            <h3><i class="bi bi-clipboard-check"></i> Diagnósticos</h3>
+                            <p>Vehículos en revisión técnica.</p>
+                        </div>
+                        <strong th:text="${totalDiagnosticos}">0</strong>
+                    </div>
+                    <!-- RESULTADO DE LA OPERACION -->
+                    <div class="alert alert-success" role="status" th:if="${mensajeExito != null}">
+                        <i class="bi bi-check-circle"></i> <span th:text="${mensajeExito}"></span>
+                    </div>
+                    <div class="alert alert-danger" role="alert" th:if="${mensajeError != null}">
+                        <i class="bi bi-exclamation-triangle"></i> <span th:text="${mensajeError}"></span>
+                    </div>
+                    <p class="text-secondary" th:if="${#lists.isEmpty(diagnosticos)}">No hay incidentes en esta etapa.
+                    </p>
+                    <div class="table-responsive" th:unless="${#lists.isEmpty(diagnosticos)}">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>INCIDENTE</th>
+                                    <th>PLACA</th>
+                                    <th>FECHA</th>
+                                    <th>HORA</th>
+                                    <th>ESTADO</th>
+                                    <th>DETALLE</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="i : ${diagnosticos}">
+                                    <td th:text="${i.idIncidente()}"></td>
+                                    <td><strong th:text="${i.placa()}"></strong></td>
+                                    <td th:text="${i.fechaReporte()}"></td>
+                                    <td th:text="${i.horaReporte()}"></td>
+                                    <td th:text="${i.nombreEstado()}"></td>
+                                    <td
+                                        th:text="${i.detallesIncidente() == null ? 'Sin detalle' : i.detallesIncidente()}">
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+                <section class="dashboard-card portal-section" id="proformas">
+                    <div class="card-header-custom">
+                        <div>
+                            <h3><i class="bi bi-file-earmark-text"></i> Proformas</h3>
+                            <p>Incidentes en etapa de cotización.</p>
+                        </div>
+                        <strong th:text="${totalProformas}">0</strong>
+                    </div>
+                    <p class="text-secondary" th:if="${#lists.isEmpty(proformas)}">No hay incidentes en esta etapa.</p>
+                    <div class="table-responsive" th:unless="${#lists.isEmpty(proformas)}">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>INCIDENTE</th>
+                                    <th>PLACA</th>
+                                    <th>FECHA</th>
+                                    <th>HORA</th>
+                                    <th>ESTADO</th>
+                                    <th>DETALLE</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="i : ${proformas}">
+                                    <td th:text="${i.idIncidente()}"></td>
+                                    <td><strong th:text="${i.placa()}"></strong></td>
+                                    <td th:text="${i.fechaReporte()}"></td>
+                                    <td th:text="${i.horaReporte()}"></td>
+                                    <td th:text="${i.nombreEstado()}"></td>
+                                    <td
+                                        th:text="${i.detallesIncidente() == null ? 'Sin detalle' : i.detallesIncidente()}">
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+                <section class="dashboard-card portal-section" id="facturacion">
+                    <div class="card-header-custom">
+                        <div>
+                            <h3><i class="bi bi-receipt"></i> Pagos y facturas</h3>
+                            <p>Verificación del pago completo antes de reparar.</p>
+                        </div>
+                    </div>
+                    <p class="text-secondary">Consulta de facturación pendiente de integración.</p>
+                </section>
+                <section class="dashboard-card portal-section" id="reparaciones">
+                    <div class="card-header-custom">
+                        <div>
+                            <h3><i class="bi bi-wrench"></i> Reparaciones</h3>
+                            <p>Vehículos en reparación.</p>
+                        </div>
+                        <strong th:text="${totalReparaciones}">0</strong>
+                    </div>
+                    <p class="text-secondary" th:if="${#lists.isEmpty(reparaciones)}">No hay incidentes en esta etapa.
+                    </p>
+                    <div class="table-responsive" th:unless="${#lists.isEmpty(reparaciones)}">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>INCIDENTE</th>
+                                    <th>PLACA</th>
+                                    <th>FECHA</th>
+                                    <th>HORA</th>
+                                    <th>ESTADO</th>
+                                    <th>DETALLE</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="i : ${reparaciones}">
+                                    <td th:text="${i.idIncidente()}"></td>
+                                    <td><strong th:text="${i.placa()}"></strong></td>
+                                    <td th:text="${i.fechaReporte()}"></td>
+                                    <td th:text="${i.horaReporte()}"></td>
+                                    <td th:text="${i.nombreEstado()}"></td>
+                                    <td
+                                        th:text="${i.detallesIncidente() == null ? 'Sin detalle' : i.detallesIncidente()}">
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+                <section class="dashboard-card portal-section" id="entregas">
+                    <div class="card-header-custom">
+                        <div>
+                            <h3><i class="bi bi-check-circle"></i> Reparaciones finalizadas</h3>
+                            <p>Vehículos con reparación finalizada; entrega pendiente de validación.</p>
+                        </div>
+                        <strong th:text="${totalListos}">0</strong>
+                    </div>
+                    <p class="text-secondary" th:if="${#lists.isEmpty(vehiculosListos)}">No hay incidentes en esta
+                        etapa.</p>
+                    <div class="table-responsive" th:unless="${#lists.isEmpty(vehiculosListos)}">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>INCIDENTE</th>
+                                    <th>PLACA</th>
+                                    <th>FECHA</th>
+                                    <th>HORA</th>
+                                    <th>ESTADO</th>
+                                    <th>DETALLE</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="i : ${vehiculosListos}">
+                                    <td th:text="${i.idIncidente()}"></td>
+                                    <td><strong th:text="${i.placa()}"></strong></td>
+                                    <td th:text="${i.fechaReporte()}"></td>
+                                    <td th:text="${i.horaReporte()}"></td>
+                                    <td th:text="${i.nombreEstado()}"></td>
+                                    <td
+                                        th:text="${i.detallesIncidente() == null ? 'Sin detalle' : i.detallesIncidente()}">
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+                <section class="dashboard-card portal-section" id="historial">
+                    <div class="card-header-custom">
+                        <div>
+                            <h3><i class="bi bi-clock-history"></i> Historial</h3>
+                            <p>Incidentes finalizados.</p>
+                        </div>
+                        <strong th:text="${totalHistorial}">0</strong>
+                    </div>
+                    <p class="text-secondary" th:if="${#lists.isEmpty(historial)}">No hay incidentes en esta etapa.</p>
+                    <div class="table-responsive" th:unless="${#lists.isEmpty(historial)}">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>INCIDENTE</th>
+                                    <th>PLACA</th>
+                                    <th>FECHA</th>
+                                    <th>HORA</th>
+                                    <th>ESTADO</th>
+                                    <th>DETALLE</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="i : ${historial}">
+                                    <td th:text="${i.idIncidente()}"></td>
+                                    <td><strong th:text="${i.placa()}"></strong></td>
+                                    <td th:text="${i.fechaReporte()}"></td>
+                                    <td th:text="${i.horaReporte()}"></td>
+                                    <td th:text="${i.nombreEstado()}"></td>
+                                    <td
+                                        th:text="${i.detallesIncidente() == null ? 'Sin detalle' : i.detallesIncidente()}">
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+    <script th:src="@{/js/sidebar.js}"></script>
+</body>
+
+</html>

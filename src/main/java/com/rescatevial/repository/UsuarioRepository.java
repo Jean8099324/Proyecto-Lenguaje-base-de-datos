@@ -80,7 +80,8 @@ public class UsuarioRepository {
     }
 
     public Optional<Usuario> findByUsernameAndActivoTrue(String username) {
-        // El procedimiento devuelve los datos necesarios para construir los atributos de sesión al autenticar.
+        // El procedimiento devuelve los datos necesarios para construir los atributos
+        // de sesión al autenticar.
         var call = new SimpleJdbcCall(jdbc)
                 .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName("FIDE_OBTENER_USUARIO_POR_USERNAME_ESTADO_ACTIVO_SP")
@@ -207,7 +208,8 @@ public class UsuarioRepository {
         return new PaginaUsuarios(cursor(salida), total == null ? 0L : total.longValue());
     }
 
-    public record PaginaUsuarios(List<Usuario> usuarios, long total) {}
+    public record PaginaUsuarios(List<Usuario> usuarios, long total) {
+    }
 
     public List<String> findAllUsernames() {
         var call = new SimpleJdbcCall(jdbc)
@@ -281,6 +283,7 @@ public class UsuarioRepository {
                 .addValue("P_ID_USUARIO", userId)
                 .addValue("P_ID_ROL", roleId));
     }
+
     public void deleteById(Long userId) {
         var call = new SimpleJdbcCall(jdbc)
                 .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
@@ -344,7 +347,8 @@ public class UsuarioRepository {
             Timestamp value = rs.getTimestamp(column);
             return value == null ? null : value.toInstant();
         } catch (java.sql.SQLException ex) {
-            if ("S0022".equals(ex.getSQLState()) || ex.getErrorCode() == 17006) return null;
+            if ("S0022".equals(ex.getSQLState()) || ex.getErrorCode() == 17006)
+                return null;
             throw ex;
         }
     }
@@ -372,7 +376,10 @@ public class UsuarioRepository {
         return usuario;
     }
 
-    /** Mapea las columnas del cursor paginado, que intencionalmente no incluye PASSWORD. */
+    /**
+     * Mapea las columnas del cursor paginado, que intencionalmente no incluye
+     * PASSWORD.
+     */
     private static Usuario mapUsuarioPaginado(java.sql.ResultSet rs) throws java.sql.SQLException {
         Usuario usuario = new Usuario();
         usuario.setId(rs.getLong("ID_USUARIO"));

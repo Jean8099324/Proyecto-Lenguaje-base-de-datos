@@ -1,63 +1,68 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/head :: head('Flujo de reparación', false)}"></head>
-<body>
-<main class="page-content repair-flow-page">
-    <section class="page-heading">
-        <div>
-            <h2>Flujo de reparación</h2>
-            </div>
-        <div class="repair-flow-actions">
-            <a class="btn-secondary-custom" th:href="@{/incidentes/detalle/{id}(id=${reparacion.idIncidente})}">
-                <i class="bi bi-eye"></i> Historial del incidente
-            </a>
-            <a class="btn-secondary-custom" href="/reparaciones/listado">Volver a reparaciones</a>
-        </div>
-    </section>
 
-    <section class="content-card repair-flow-summary">
-        <div>
-            <span>Incidente asociado</span>
-            <strong th:text="${reparacion.idIncidente}">1</strong>
-        </div>
-        <div>
-            <span>Estado actual</span>
-            <strong class="repair-flow-current"
+<head th:replace="~{fragments/head :: head('Flujo de reparación', false)}"></head>
+
+<body>
+    <main class="page-content repair-flow-page">
+        <section class="page-heading">
+            <div>
+                <h2>Flujo de reparación</h2>
+            </div>
+            <div class="repair-flow-actions">
+                <a class="btn-secondary-custom" th:href="@{/incidentes/detalle/{id}(id=${reparacion.idIncidente})}">
+                    <i class="bi bi-eye"></i> Historial del incidente
+                </a>
+                <a class="btn-secondary-custom" href="/reparaciones/listado">Volver a reparaciones</a>
+            </div>
+        </section>
+
+        <section class="content-card repair-flow-summary">
+            <div>
+                <span>Incidente asociado</span>
+                <strong th:text="${reparacion.idIncidente}">1</strong>
+            </div>
+            <div>
+                <span>Estado actual</span>
+                <strong class="repair-flow-current"
                     th:classappend="${indiceEstadoActual >= 0 ? ' is-current' : ' is-unclassified'}"
                     th:text="${estadoActual}">Estado</strong>
-        </div>
-        <div>
-            <span>Mecánico asignado</span>
-            <strong th:text="${reparacion.idMecanico}">1</strong>
-        </div>
-    </section>
-
-    <section class="content-card repair-flow-card">
-        <div class="content-card-header">
-            <div>
-                <h3>Proceso de reparación</h3>
             </div>
-        </div>
+            <div>
+                <span>Mecánico asignado</span>
+                <strong th:text="${reparacion.idMecanico}">1</strong>
+            </div>
+        </section>
 
-        <ol class="repair-flow-steps" th:if="${!#lists.isEmpty(estadosFlujo)}">
-            <li th:each="etapa, iter : ${estadosFlujo}"
-                th:classappend="${iter.index < indiceEstadoActual ? ' is-complete' : (iter.index == indiceEstadoActual ? ' is-current' : ' is-pending')}">
-                <span class="repair-flow-marker">
-                    <i class="bi" th:classappend="${iter.index < indiceEstadoActual ? ' bi-check-lg' : (iter.index == indiceEstadoActual ? ' bi-record-circle' : ' bi-circle')}"></i>
-                </span>
-                <span class="repair-flow-step-name" th:text="${etapa.nombreEstado}">Etapa</span>
-                <span class="repair-flow-badge" th:if="${iter.index == indiceEstadoActual}">Estado actual</span>
-                <span class="repair-flow-badge done" th:if="${iter.index < indiceEstadoActual}">Completada</span>
-            </li>
-        </ol>
+        <section class="content-card repair-flow-card">
+            <div class="content-card-header">
+                <div>
+                    <h3>Proceso de reparación</h3>
+                </div>
+            </div>
 
-        <p class="detail-empty" th:if="${#lists.isEmpty(estadosFlujo)}">
-            No se encuentran los estados del flujo. Ejecute ESTADOS_REPARACION_MIGRACION.sql y vuelva a cargar la página.
-        </p>
-        <p class="repair-flow-note" th:if="${indiceEstadoActual < 0 and !#lists.isEmpty(estadosFlujo)}">
-            El estado asignado a esta reparación no corresponde a una etapa del flujo de taller.
-        </p>
-    </section>
-</main>
+            <ol class="repair-flow-steps" th:if="${!#lists.isEmpty(estadosFlujo)}">
+                <li th:each="etapa, iter : ${estadosFlujo}"
+                    th:classappend="${iter.index < indiceEstadoActual ? ' is-complete' : (iter.index == indiceEstadoActual ? ' is-current' : ' is-pending')}">
+                    <span class="repair-flow-marker">
+                        <i class="bi"
+                            th:classappend="${iter.index < indiceEstadoActual ? ' bi-check-lg' : (iter.index == indiceEstadoActual ? ' bi-record-circle' : ' bi-circle')}"></i>
+                    </span>
+                    <span class="repair-flow-step-name" th:text="${etapa.nombreEstado}">Etapa</span>
+                    <span class="repair-flow-badge" th:if="${iter.index == indiceEstadoActual}">Estado actual</span>
+                    <span class="repair-flow-badge done" th:if="${iter.index < indiceEstadoActual}">Completada</span>
+                </li>
+            </ol>
+
+            <p class="detail-empty" th:if="${#lists.isEmpty(estadosFlujo)}">
+                No se encuentran los estados del flujo. Ejecute ESTADOS_REPARACION_MIGRACION.sql y vuelva a cargar la
+                página.
+            </p>
+            <p class="repair-flow-note" th:if="${indiceEstadoActual < 0 and !#lists.isEmpty(estadosFlujo)}">
+                El estado asignado a esta reparación no corresponde a una etapa del flujo de taller.
+            </p>
+        </section>
+    </main>
 </body>
+
 </html>

@@ -105,6 +105,8 @@ public class SecurityConfig {
                 .requestMatchers("/incidentes/clientes/asociar/**").hasAnyRole("ADMIN", "SERVICIO_CLIENTE")
                 .requestMatchers("/acerca-de").hasAnyRole("ADMIN", "SERVICIO_CLIENTE", "CLIENT")
                 .requestMatchers("/cliente/**").hasAnyRole("ADMIN", "CLIENT")
+                // ACCESO EXCLUSIVO AL PORTAL DEL JEFE DE TALLER
+                .requestMatchers("/jefe-taller", "/jefe-taller/**").hasRole("JEFE_TALLER")
                 .requestMatchers("/tecnico", "/tecnico/**", "/grua", "/grua/**")
                 .hasAnyRole("ADMIN", "INSPECTOR", "OPERADOR_DE_GRUA")
                 .requestMatchers("/incidentes/clientes/**", "/incidentes/clientes")
@@ -224,6 +226,11 @@ public class SecurityConfig {
         if (authentication.getAuthorities().stream()
                 .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()))) {
             return "/dashboard";
+        }
+        // PORTAL DEL JEFE DE TALLER
+        if (authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_JEFE_TALLER".equals(authority.getAuthority()))) {
+            return "/jefe-taller/inicio";
         }
         if (authentication.getAuthorities().stream()
                 .anyMatch(authority -> "ROLE_SERVICIO_CLIENTE".equals(authority.getAuthority()))) {

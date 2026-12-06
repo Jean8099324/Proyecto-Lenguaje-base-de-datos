@@ -18,12 +18,12 @@ public class IndexController {
     private final boolean githubDisponible;
 
     public IndexController(DashboardService dashboardService,
-                           ObjectProvider<ClientRegistrationRepository> clientesOAuth) {
+            ObjectProvider<ClientRegistrationRepository> clientesOAuth) {
         this.dashboardService = dashboardService;
         this.githubDisponible = clientesOAuth.getIfAvailable() != null;
     }
 
-    @GetMapping({"/", "/login"})
+    @GetMapping({ "/", "/login" })
     public String login(Authentication authentication, Model model) {
         if (authentication != null && authentication.isAuthenticated()
                 && !(authentication instanceof AnonymousAuthenticationToken)) {
@@ -65,13 +65,15 @@ public class IndexController {
         // Conserva los tres colores originales; solo calcula proporciones reales.
         double anguloDisponible = totalUnidades > 0 ? 360.0 * disponibles / totalUnidades : 0;
         double anguloAsignadas = totalUnidades > 0
-                ? 360.0 * (disponibles + asignadas) / totalUnidades : 0;
+                ? 360.0 * (disponibles + asignadas) / totalUnidades
+                : 0;
         double anguloServicio = totalUnidades > 0
-                ? 360.0 * (disponibles + asignadas + enServicio) / totalUnidades : 0;
+                ? 360.0 * (disponibles + asignadas + enServicio) / totalUnidades
+                : 0;
         String estiloGrafico = String.format(Locale.ROOT,
                 "background: conic-gradient(#2c9b5f 0deg %.3fdeg, "
-                + "#e2a526 %.3fdeg %.3fdeg, #3979c5 %.3fdeg %.3fdeg, "
-                + "#d9dee3 %.3fdeg 360deg)",
+                        + "#e2a526 %.3fdeg %.3fdeg, #3979c5 %.3fdeg %.3fdeg, "
+                        + "#d9dee3 %.3fdeg 360deg)",
                 anguloDisponible, anguloDisponible, anguloAsignadas, anguloAsignadas,
                 anguloServicio, anguloServicio);
         model.addAttribute("estiloGraficoUnidades", estiloGrafico);

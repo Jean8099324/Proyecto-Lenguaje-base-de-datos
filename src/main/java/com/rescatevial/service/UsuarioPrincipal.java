@@ -9,8 +9,8 @@ public class UsuarioPrincipal extends User {
     private final String nombreCompleto;
 
     public UsuarioPrincipal(String username, String password,
-                            Collection<? extends GrantedAuthority> authorities,
-                            String nombreCompleto) {
+            Collection<? extends GrantedAuthority> authorities,
+            String nombreCompleto) {
         super(username, password, authorities);
         this.nombreCompleto = nombreCompleto;
     }

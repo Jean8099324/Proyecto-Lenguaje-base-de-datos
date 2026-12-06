@@ -148,8 +148,9 @@
 
                         <a th:href="@{/cliente/facturas/pendientes}" class="nav-link"
                             th:classappend="${filtroFacturas == 'pendientes'} ? 'active' : ''"
-                            th:attr="aria-current=${filtroFacturas == 'pendientes' ? 'page' : null}"><span>Facturas pendientes</span><span
-                            class="nav-badge" th:if="${pendientes > 0}" th:text="${pendientes}"></span></a>
+                            th:attr="aria-current=${filtroFacturas == 'pendientes' ? 'page' : null}"><span>Facturas
+                                pendientes</span><span class="nav-badge" th:if="${pendientes > 0}"
+                                th:text="${pendientes}"></span></a>
 
                         <a th:href="@{/cliente/facturas/pagadas}" class="nav-link"
                             th:classappend="${filtroFacturas == 'pagadas'} ? 'active' : ''"
