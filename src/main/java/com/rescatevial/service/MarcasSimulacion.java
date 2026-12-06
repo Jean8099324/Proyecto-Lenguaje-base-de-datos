@@ -18,16 +18,19 @@ public class MarcasSimulacion {
 
     private final EstadoScriptsSql scripts;
     private final boolean tecnicoSimulado;
+    private final boolean inspeccionesReal;
     private final boolean personalReal;
     private final boolean unidadesReal;
     private final Map<String, Definicion> catalogo = new LinkedHashMap<>();
 
     public MarcasSimulacion(EstadoScriptsSql scripts,
                             @Value("${rescatevial.tecnico.simulacion:true}") boolean tecnicoSimulado,
+                            @Value("${rescatevial.inspecciones.real:false}") boolean inspeccionesReal,
                             @Value("${rescatevial.taller.personal.real:false}") boolean personalReal,
                             @Value("${rescatevial.taller.unidades.real:false}") boolean unidadesReal) {
         this.scripts = scripts;
         this.tecnicoSimulado = tecnicoSimulado;
+        this.inspeccionesReal = inspeccionesReal;
         this.personalReal = personalReal;
         this.unidadesReal = unidadesReal;
 
@@ -51,7 +54,8 @@ public class MarcasSimulacion {
                 List.of(tabla("FIDE_INSPECCIONES_TB"),
                         proc("FIDE_ASIGNAR_INSPECTOR_SP"),
                         proc("FIDE_OBTENER_INSPECCIONES_INSPECTOR_SP"),
-                        nota("Cuando estén compilados en Oracle, falta conectar la aplicación a estos procedimientos.")),
+                        nota("La aplicación ya está conectada a estos procedimientos (AsignacionTecnicoRepository); "
+                                + "se activa con el último paso, junto con la atención del técnico.")),
                 List.of());
 
         definir("atencion", "Atención del técnico",
@@ -67,9 +71,12 @@ public class MarcasSimulacion {
                         proc("FIDE_FINALIZAR_INSPECCION_SP"),
                         proc("FIDE_OBTENER_RESULTADOS_INSPECCION_ACTIVAS_SP"),
                         proc("FIDE_OBTENER_ULTIMA_UNIDAD_INSPECTOR_FN"),
-                        nota("FIDE_OBTENER_ULTIMA_UNIDAD_INSPECTOR_FN es para el aviso diario «aceptar o cambiar unidad»; "
-                                + "aún no existe con ningún nombre."),
-                        nota("Cuando estén compilados en Oracle, falta conectar la aplicación a estos procedimientos.")),
+                        nota("La aplicación ya está conectada a estos procedimientos (TecnicoAtencionRepository); "
+                                + "se activa con el último paso, junto con la asignación."),
+                        nota("Datos en Oracle: cada unidad técnica debe tener taller (el del técnico) y estar DISPONIBLE; "
+                                + "si no, el técnico no puede escoger unidad."),
+                        nota("Los incidentes asignados con el flujo anterior (unidad elegida por Despacho, sin inspección) "
+                                + "no se pueden atender en este flujo.")),
                 List.of());
 
         definir("grua", "Servicios de grúa",
@@ -138,9 +145,12 @@ public class MarcasSimulacion {
             Marca parte = marca(incluida);
             if (parte != null) partes.add(parte);
         }
-        boolean global = !clave.equals("personal") && !clave.equals("unidades");
-        return new Marca(clave, d.titulo(), d.resumen(), d.problema(), pasos, partes,
-                global ? "rescatevial.tecnico.simulacion=false" : null,
+        String ultimoPaso = switch (clave) {
+            case "personal", "unidades" -> null;
+            case "despacho", "atencion", "tecnico" -> "rescatevial.inspecciones.real=true";
+            default -> "rescatevial.tecnico.simulacion=false";
+        };
+        return new Marca(clave, d.titulo(), d.resumen(), d.problema(), pasos, partes, ultimoPaso,
                 pasos.stream().filter(p -> p.estado() == Estado.FALTA).count());
     }
 
@@ -148,6 +158,8 @@ public class MarcasSimulacion {
         return switch (clave) {
             case "personal" -> tecnicoSimulado && !personalReal;
             case "unidades" -> tecnicoSimulado && !unidadesReal;
+            case "despacho", "atencion", "tecnico" -> !inspeccionesReal;
+            case "incidentes" -> !inspeccionesReal || tecnicoSimulado;
             default -> tecnicoSimulado;
         };
     }

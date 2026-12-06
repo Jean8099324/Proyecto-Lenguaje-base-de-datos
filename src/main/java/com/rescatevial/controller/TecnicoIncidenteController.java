@@ -312,13 +312,14 @@ public class TecnicoIncidenteController {
             @RequestParam(required = false) String hallazgos,
             @RequestParam(required = false) String resultado,
             @RequestParam(required = false) Long idTaller,
+            @RequestParam(required = false) Long kilometrajeFinal,
             Authentication authentication,
             RedirectAttributes redirect) {
         Usuario responsable = tecnico(authentication);
         validarAsignacion(id, responsable);
         try {
             atencion.finalizar(id, responsable.getId(),
-                    new TecnicoAtencion.Finalizacion(hallazgos, resultado, idTaller));
+                    new TecnicoAtencion.Finalizacion(hallazgos, resultado, idTaller, kilometrajeFinal));
             redirect.addFlashAttribute("mensajeExito", "D".equals(resultado)
                     ? "Inspección finalizada. El caso quedó en la bolsa de grúa para el primer operador disponible."
                     : "Inspección finalizada. Ya puedes iniciar el siguiente incidente de tu orden.");

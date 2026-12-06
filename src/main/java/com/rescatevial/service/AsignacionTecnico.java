@@ -6,7 +6,7 @@ import java.util.Optional;
 
 /**
  * Asignación de incidentes a una persona (técnico), sin unidad: el técnico elige la unidad al iniciar.
- * Implementación real: AsignacionTecnicoRepository (FIDE_ASIGNAR_INSPECTOR_SP).
+ * Implementación real: AsignacionTecnicoRepository (FIDE_ASIGNAR_INSPECTOR_SP), con rescatevial.inspecciones.real=true.
  * Implementación simulada: AsignacionTecnicoSimulada (memoria de la aplicación).
  */
 public interface AsignacionTecnico {
