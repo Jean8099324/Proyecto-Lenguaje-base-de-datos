@@ -107,6 +107,11 @@ class BotSoporte {
         return ia.disponible();
     }
 
+    /** "Gemini" si la IA está activa; null si solo hay reglas. */
+    String proveedorIA() {
+        return ia.nombreProveedor();
+    }
+
     // ---------- Comprensión ----------
 
     static String normalizar(String texto) {

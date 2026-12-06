@@ -50,9 +50,11 @@
     // Opciones que pasan la conversación a una persona: botón principal, siempre al final.
     const PRINCIPALES = new Set(['Hablar con un asesor', 'Sí, que un asesor me contacte']);
     const BOT_IA = 'Asistente RescateVial · IA';
+    let proveedorIA = '';
     // Nota discreta bajo el cuadro de texto cuando el bot puede responder con IA.
     const notaIA = crear('p', 'soporte-ia-nota');
-    notaIA.append(icono('bi-stars'), ' Respuestas con IA de Claude');
+    const notaIATexto = crear('span');
+    notaIA.append(icono('bi-stars'), ' ', notaIATexto);
     notaIA.hidden = true;
     if (cliente) formulario.append(notaIA);
     function icono(clase) {
@@ -84,6 +86,7 @@
     }
 
     function dibujar(vista) {
+        proveedorIA = vista.ia || proveedorIA;
         const nueva = JSON.stringify(vista);
         if (nueva === firma) return;
         firma = nueva;
@@ -117,7 +120,7 @@
                 const autor = crear('strong', 'soporte-autor');
                 if (mensaje.autor === 'BOT' && mensaje.nombre === BOT_IA) {
                     const marca = crear('span', 'soporte-marca-ia', 'IA');
-                    marca.title = 'Respuesta generada con IA de Claude';
+                    marca.title = 'Respuesta generada con IA' + (proveedorIA ? ' de ' + proveedorIA : '');
                     autor.append(icono('bi-robot'), ' Asistente RescateVial ', marca);
                 } else if (mensaje.autor === 'BOT') autor.append(icono('bi-robot'), ' ' + mensaje.nombre);
                 else if (mensaje.autor === 'ASESOR' && cliente) autor.append(icono('bi-headset'), ' Asesor · ' + nombreVisible(mensaje.nombre));
@@ -165,6 +168,7 @@
             dibujar.seguir = window.setTimeout(() => actualizar(), 1200);
         }
         notaIA.hidden = !vista.ia;
+        if (vista.ia) notaIATexto.textContent = 'Respuestas con IA de ' + vista.ia;
         if (estado) {
             estado.textContent = nombresEstado[vista.estado] + (vista.asesor && vista.estado !== 'ESPERA' ? ' · ' + nombreVisible(vista.asesor) : '');
             estado.dataset.estado = vista.estado.toLowerCase();

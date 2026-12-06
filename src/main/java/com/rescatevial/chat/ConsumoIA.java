@@ -2,6 +2,7 @@ package com.rescatevial.chat;
 
 import static com.rescatevial.chat.SoporteRepository.CACHE_ESCRITA;
 import static com.rescatevial.chat.SoporteRepository.CACHE_LEIDA;
+import static com.rescatevial.chat.SoporteRepository.COSTO_MICRO;
 import static com.rescatevial.chat.SoporteRepository.ENTRADA;
 import static com.rescatevial.chat.SoporteRepository.LLAMADAS;
 import static com.rescatevial.chat.SoporteRepository.MILISEGUNDOS;
@@ -20,35 +21,26 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.SortedMap;
 import java.util.TreeMap;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
- * Estadísticas del consumo de Claude por el asistente de soporte, para "Acerca de": gasto, tokens, eficiencia,
+ * Estadísticas del consumo de IA (Gemini) del bot de soporte, para "Acerca de": gasto, tokens, eficiencia,
  * impacto del bot de reglas (consultas resueltas sin IA) y evolución por día y por hora. Lo registra la propia
- * aplicación con el uso que devuelve cada respuesta de la API; la facturación oficial está en la consola de Anthropic.
+ * aplicación con el uso que devuelve cada respuesta de la API; los datos oficiales están en Google AI Studio.
  */
 @Component
 public class ConsumoIA {
 
-    // Precios en USD por millón de tokens (Claude Opus 5.5). Escritura en caché = 1,25 × entrada.
-    private static final double P_ENTRADA = 4.0;
-    private static final double P_SALIDA = 20.0;
-    private static final double P_CACHE_LEIDA = 0.20;
-    private static final double P_CACHE_ESCRITA = 5.0;
     private static final int DIAS_GRAFICO = 14;
     private static final ZoneId ZONA = ZoneId.of("America/Costa_Rica");
     private static final Locale ES = Locale.forLanguageTag("es-CR");
 
     private final SoporteRepository repositorio;
     private final AsistenteIA asistente;
-    private final String modelo;
 
-    ConsumoIA(SoporteRepository repositorio, AsistenteIA asistente,
-              @Value("${rescatevial.bot.ia.modelo:claude-opus-5-5}") String modelo) {
+    ConsumoIA(SoporteRepository repositorio, AsistenteIA asistente) {
         this.repositorio = repositorio;
         this.asistente = asistente;
-        this.modelo = modelo;
     }
 
     /** Una barra de un gráfico: etiqueta, detalle para el tooltip, cifras y altura relativa (0–100). */
@@ -58,7 +50,7 @@ public class ConsumoIA {
     /** Un gráfico: sus barras y la barra de mayor gasto (null si no hubo gasto). */
     public record Grafico(List<Barra> barras, Barra pico) {}
 
-    public record Resumen(String modelo, boolean activa, String desde,
+    public record Resumen(String proveedor, String modelo, boolean activa, String desde,
                           long respuestasIA, long respuestasReglas, long entrada, long salida, long cacheLeida,
                           long cacheEscrita, double costoUsd, double costoHoy, double costo7Dias, double costo30Dias,
                           double proyeccionMes, double costoPorRespuesta, long tokensPorRespuesta,
@@ -124,7 +116,7 @@ public class ConsumoIA {
         long entradaTotal = total[ENTRADA] + total[CACHE_LEIDA] + total[CACHE_ESCRITA];
         double porRespuesta = ia > 0 ? costo / ia : 0;
         String desde = porFecha.isEmpty() ? null : fechaLarga(LocalDate.parse(porFecha.keySet().iterator().next()));
-        return new Resumen(modelo, asistente.disponible(), desde, ia, reglas,
+        return new Resumen(asistente.nombreProveedor(), asistente.modelo(), asistente.disponible(), desde, ia, reglas,
                 total[ENTRADA], total[SALIDA], total[CACHE_LEIDA], total[CACHE_ESCRITA],
                 costo, costoHoy, costo7, costo30, costo7 / 7 * 30, porRespuesta,
                 ia > 0 ? (entradaTotal + total[SALIDA]) / ia : 0,
@@ -156,16 +148,16 @@ public class ConsumoIA {
     }
 
     private static long[] vacio() {
-        return new long[REGLAS + 1];
+        return new long[COSTO_MICRO + 1];
     }
 
     private static void sumar(long[] destino, long[] d) {
         for (int i = 0; i < destino.length && i < d.length; i++) destino[i] += d[i];
     }
 
+    // El costo lo registra cada llamada al momento (nivel gratuito de Gemini = 0).
     private static double costo(long[] d) {
-        return (d[ENTRADA] * P_ENTRADA + d[SALIDA] * P_SALIDA + d[CACHE_LEIDA] * P_CACHE_LEIDA
-                + d[CACHE_ESCRITA] * P_CACHE_ESCRITA) / 1_000_000;
+        return d.length > COSTO_MICRO ? d[COSTO_MICRO] / 1_000_000.0 : 0;
     }
 
     private static String diaCorto(LocalDate fecha) {

@@ -14170,7 +14170,7 @@ a.tecnico-module-card:focus-visible {
 }
 .topbar-insignia[hidden] { display: none; }
 
-/* Acerca de: consumo de Claude del asistente (solo administradores) */
+/* Acerca de: consumo de IA del bot de soporte (solo administradores) */
 .about-ia-card .about-info-card__body h2 { margin: 0 0 6px; color: var(--text); font-size: clamp(19px, 1.6vw, 21px); font-weight: 700; }
 .about-info-card__body .about-ia-estado { max-width: none; color: #536170; font-size: 14px; }
 .about-ia-estado span { font-weight: 600; }

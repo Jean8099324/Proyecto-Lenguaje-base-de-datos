@@ -187,10 +187,11 @@ class SoporteRepository {
     }
 
     // Uso del asistente por hora (aaaa-mm-ddThh, zona de Costa Rica): {llamadas IA, entrada, salida, caché leída, caché escrita,
-    // milisegundos de espera acumulados, respuestas resueltas por reglas sin IA}. Histórico: no se borra con los chats.
-    static final int LLAMADAS = 0, ENTRADA = 1, SALIDA = 2, CACHE_LEIDA = 3, CACHE_ESCRITA = 4, MILISEGUNDOS = 5, REGLAS = 6;
+    // milisegundos de espera acumulados, respuestas resueltas por reglas sin IA, costo en millonésimas de dólar}. Histórico: no se borra con los chats.
+    static final int LLAMADAS = 0, ENTRADA = 1, SALIDA = 2, CACHE_LEIDA = 3, CACHE_ESCRITA = 4, MILISEGUNDOS = 5, REGLAS = 6, COSTO_MICRO = 7;
 
-    synchronized void sumarUsoIA(long entrada, long salida, long cacheLeida, long cacheEscrita, long milisegundos) {
+    synchronized void sumarUsoIA(long entrada, long salida, long cacheLeida, long cacheEscrita, long milisegundos,
+                                 long costoMicro) {
         String hora = ahora();
         long[] dia = franja(hora);
         dia[LLAMADAS]++;
@@ -199,6 +200,7 @@ class SoporteRepository {
         dia[CACHE_LEIDA] += cacheLeida;
         dia[CACHE_ESCRITA] += cacheEscrita;
         dia[MILISEGUNDOS] += milisegundos;
+        dia[COSTO_MICRO] += costoMicro;
         usoIA.put(hora, dia);
     }
 
@@ -218,7 +220,7 @@ class SoporteRepository {
 
     private long[] franja(String fecha) {
         long[] guardado = usoIA.get(fecha);
-        long[] dia = new long[REGLAS + 1];
+        long[] dia = new long[COSTO_MICRO + 1];
         if (guardado != null) System.arraycopy(guardado, 0, dia, 0, Math.min(guardado.length, dia.length));
         return dia;
     }

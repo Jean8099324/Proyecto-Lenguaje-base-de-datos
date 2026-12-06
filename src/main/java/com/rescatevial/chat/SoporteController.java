@@ -333,7 +333,7 @@ class SoporteController {
         var actual = soporte.conversacion(cliente);
         if (actual == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         return new Vista(actual.nombre(), actual.estado(), actual.nombreAsesor(), soporte.mensajes(cliente),
-                escribiendo.contains(cliente), cerebro.iaDisponible());
+                escribiendo.contains(cliente), cerebro.proveedorIA());
     }
 
     private Persona persona(Authentication auth, HttpSession sesion) {
@@ -372,7 +372,7 @@ class SoporteController {
     record Envio(String texto, UUID solicitud) {}
     record Opcion(int numero, UUID solicitud) {}
     record Vista(String cliente, Estado estado, String asesor, List<SoporteRepository.Mensaje> mensajes,
-                 boolean escribiendo, boolean ia) {}
+                 boolean escribiendo, String ia) {}
     record ResumenCliente(long ultimoId, int sinLeer) {}
     private record Persona(String cuenta, long id, String nombre) implements Serializable {}
 }

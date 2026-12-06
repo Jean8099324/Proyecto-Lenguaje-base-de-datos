@@ -39,11 +39,11 @@
                 <div class="about-info-card__body">
                     <div class="about-ia-encabezado">
                         <div>
-                            <h2 id="aboutIaTitle">Consumo de Claude del bot de soporte</h2>
+                            <h2 id="aboutIaTitle">Consumo de IA del bot de soporte</h2>
                             <p class="about-ia-estado">
                                 <span th:classappend="${c.activa} ? ' about-ia-activa'"
-                                      th:text="${c.activa} ? 'IA activa' : 'IA inactiva (falta ANTHROPIC_API_KEY): responde solo el bot de reglas'">IA activa</span>
-                                · Modelo <code th:text="${c.modelo}">claude-opus-5-5</code>
+                                      th:text="${c.activa} ? 'IA activa · ' + ${c.proveedor} : 'IA inactiva (sin GEMINI_API_KEY): responde solo el bot de reglas'">IA activa</span>
+                                · Modelo <code th:text="${c.modelo}">gemini-flash-latest</code>
                                 <th:block th:if="${c.desde != null}">· Registro desde <span th:text="${c.desde}"></span></th:block>
                             </p>
                         </div>
@@ -98,9 +98,9 @@
                         </figure>
                     </div>
 
-                    <p class="about-ia-nota">Datos que registra la aplicación con el uso que informa la API en cada respuesta;
-                        el costo es una estimación con las tarifas públicas (US$ 4 entrada / US$ 20 salida por millón de tokens).
-                        La facturación oficial de la cuenta está en la consola de Anthropic.</p>
+                    <p class="about-ia-nota">Datos que registra la aplicación con el uso que informa la API en cada respuesta.
+                        Gemini en su nivel gratuito no tiene costo (con límite de solicitudes por minuto y por día).
+                        Los datos oficiales están en Google AI Studio.</p>
                 </div>
             </section>
 
