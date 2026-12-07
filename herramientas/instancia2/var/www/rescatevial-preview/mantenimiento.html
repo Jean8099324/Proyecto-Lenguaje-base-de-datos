@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Actualizando · Rescate Vial CR</title>
+<!-- Página de nginx: se muestra cuando la aplicación no responde (502/504). No depende de Spring Boot.
+     Lee /_rv-preview/status (lo escribe el supervisor), va agregando a la consola lo que se ejecuta
+     y vuelve sola a la página pedida cuando la aplicación responde. -->
+<style>
+    :root { --azul: #102a43; --texto: #1f2933; --suave: #627d98; --borde: #d9e2ec; --ok: #2f9e6e; --error: #d64545; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: #f0f4f8; color: var(--texto); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    .caja { max-width: 900px; margin: 0 auto; padding: 28px 16px; }
+    .marca { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .marca img { width: 38px; height: 38px; border-radius: 9px; }
+    .marca b { display: block; font-size: 16px; color: var(--azul); }
+    .marca span { color: var(--suave); font-size: 13px; }
+    h1 { margin: 0 0 2px; font-size: 21px; }
+    .sub { margin: 0 0 16px; color: var(--suave); }
+    .pasos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0 0 18px; padding: 0; list-style: none; }
+    .pasos li { padding-top: 8px; border-top: 4px solid var(--borde); color: var(--suave); font-size: 13px; }
+    .pasos li.hecho { border-color: var(--ok); color: var(--texto); }
+    .pasos li.actual { border-color: var(--azul); color: var(--texto); font-weight: 600; }
+    .pasos li.actual.fallo { border-color: var(--error); color: var(--error); }
+    .pasos li.actual::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: currentColor; animation: latido 1s infinite alternate; }
+    @keyframes latido { from { opacity: .25; } to { opacity: 1; } }
+
+    /* Consola: las líneas se van agregando mientras corren los procesos. */
+    .consola { position: relative; overflow: hidden; border-radius: 12px; background: #0d1626; box-shadow: 0 8px 24px rgba(16, 42, 67, .22); }
+    .consola-barra { display: flex; align-items: center; gap: 8px; padding: 9px 14px; background: #18243a; color: #9fb3c8; font-size: 12.5px; }
+    .consola-barra i { width: 11px; height: 11px; border-radius: 50%; background: #3a4a63; }
+    .consola-barra i:nth-child(1) { background: #ff5f57; } .consola-barra i:nth-child(2) { background: #febc2e; } .consola-barra i:nth-child(3) { background: #28c840; }
+    .consola-barra b { margin-left: 6px; font-weight: 600; color: #d5e1ee; }
+    .consola-barra span { margin-left: auto; font-variant-numeric: tabular-nums; }
+    .lineas { height: min(58vh, 520px); margin: 0; padding: 12px 16px 16px; overflow: auto; color: #c9d6e3; font: 12.5px/1.55 ui-monospace, Consolas, "Cascadia Mono", monospace; white-space: pre-wrap; word-break: break-word; }
+    .lineas div { animation: entra .35s ease-out; }
+    @keyframes entra { from { opacity: 0; transform: translateY(4px); } }
+    .lineas .paso { margin: 6px 0 2px; color: #7cc4ff; font-weight: 600; }
+    .lineas .paso time { color: #5d7a99; font-weight: 400; margin-right: 8px; }
+    .lineas .WARN { color: #f7c56b; }
+    .lineas .ERROR, .lineas .err { color: #ff8a8a; }
+    .lineas .listo { color: #6ee7a8; font-weight: 600; }
+    .cursor { display: inline-block; width: 8px; height: 14px; margin-top: 4px; background: #7cc4ff; animation: latido .6s infinite alternate; }
+    .nuevas { position: absolute; right: 16px; bottom: 14px; padding: 5px 12px; border: 0; border-radius: 99px; background: #2f80ed; color: #fff; font: 600 12.5px system-ui, sans-serif; cursor: pointer; }
+    .pie { margin: 12px 2px 0; color: var(--suave); font-size: 13px; }
+    .aviso { color: var(--error); }
+    @media (max-width: 560px) { .pasos { grid-template-columns: repeat(2, 1fr); } .lineas { font-size: 11.5px; } }
+    /* Dentro de un marco (chat flotante) solo el título. */
+    .marco .caja { padding: 10px; } .marco .marca, .marco .consola, .marco .pasos, .marco .pie { display: none; }
+</style>
+</head>
+<body>
+<div class="caja">
+    <div class="marca">
+        <img src="/img/logo-factura.png" alt="" onerror="this.remove()">
+        <div><b>Rescate Vial CR</b><span>Gestión de Asistencia Vial</span></div>
+    </div>
+    <h1 id="titulo">Estamos actualizando la aplicación</h1>
+    <p class="sub" id="sub">La página volverá sola en cuanto la aplicación esté lista.</p>
+    <ol class="pasos" id="pasos">
+        <li>Cambios recibidos</li>
+        <li>Compilando</li>
+        <li>Iniciando</li>
+        <li>Lista</li>
+    </ol>
+    <section class="consola" aria-label="Registro en vivo">
+        <div class="consola-barra"><i></i><i></i><i></i><b>Registro en vivo</b><span id="reloj">—</span></div>
+        <div class="lineas" id="lineas" role="log" aria-live="polite"><span class="cursor" id="cursor"></span></div>
+        <button type="button" class="nuevas" id="nuevas" hidden>↓ Líneas nuevas</button>
+    </section>
+    <p class="pie" id="pie"></p>
+</div>
+<script>
+(() => {
+    if (window.top !== window) document.body.classList.add('marco');
+    const $ = id => document.getElementById(id);
+    const lineas = $('lineas'), cursor = $('cursor'), nuevas = $('nuevas');
+    const hora = t => new Date(t * 1000).toLocaleTimeString('es-CR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const duracion = s => s < 60 ? `${Math.round(s)} s` : `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`;
+    const textos = {
+        compiling: ['Estamos actualizando la aplicación', 'Se están compilando los cambios nuevos.'],
+        restarting: ['La aplicación se está iniciando', 'La página volverá sola en cuanto la aplicación esté lista.'],
+        ready: ['La aplicación ya está lista', 'Volviendo a la página…'],
+        error: ['Error al compilar los cambios', 'Se mantiene la versión anterior mientras se corrige.'],
+        unavailable: ['La aplicación no responde', 'Lleva más de 3 minutos sin iniciar. Revisa el registro.']
+    };
+    const eventosVistos = new Set();
+    let logVisto = [];
+    let volviendo = false;
+    let commitVisto = null;
+    let desde = Date.now() / 1000;
+    setInterval(() => { $('reloj').textContent = 'En esta etapa: ' + duracion(Math.max(0, Date.now() / 1000 - desde)); }, 1000);
+
+    function alFinal() { return lineas.scrollHeight - lineas.scrollTop - lineas.clientHeight < 40; }
+    function agregar(texto, clase, t) {
+        const quedarAbajo = alFinal();
+        const div = document.createElement('div');
+        if (clase) div.className = clase;
+        if (t) {
+            const tm = document.createElement('time');
+            tm.textContent = hora(t);
+            div.append(tm);
+        }
+        div.append(document.createTextNode(texto));
+        lineas.insertBefore(div, cursor);
+        if (quedarAbajo) lineas.scrollTop = lineas.scrollHeight;
+        else nuevas.hidden = false;
+    }
+    lineas.addEventListener('scroll', () => { if (alFinal()) nuevas.hidden = true; });
+    nuevas.addEventListener('click', () => { lineas.scrollTop = lineas.scrollHeight; nuevas.hidden = true; });
+
+    // El estado trae una ventana de las últimas líneas; se agregan solo las que no se habían mostrado.
+    function lineasNuevas(ventana) {
+        let k = Math.min(logVisto.length, ventana.length);
+        for (; k > 0; k--) {
+            let igual = true;
+            for (let i = 0; i < k && igual; i++) igual = logVisto[logVisto.length - k + i] === ventana[i];
+            if (igual) break;
+        }
+        logVisto = ventana.slice();
+        return ventana.slice(k);
+    }
+    function claseDe(l) {
+        const nivel = l.match(/^(WARN|ERROR)\b/);
+        if (nivel) return nivel[1];
+        if (/^\[ERROR]|Exception|error:/i.test(l)) return 'err';
+        return '';
+    }
+
+    function pasos(fase) {
+        const orden = ['cambios', 'compiling', 'restarting', 'ready'];
+        const i = orden.indexOf(fase === 'error' ? 'compiling' : fase === 'unavailable' ? 'restarting' : fase);
+        document.querySelectorAll('#pasos li').forEach((li, n) => {
+            li.className = n < i ? 'hecho' : n === i ? 'actual' : '';
+            if (n === i && (fase === 'error' || fase === 'unavailable')) li.classList.add('fallo');
+        });
+    }
+
+    function pintar(e) {
+        // Esta página solo se ve con la app sin responder: "ready" aquí es que el supervisor aún no notó la caída.
+        const fase = e.phase in textos && e.phase !== 'ready' ? e.phase : 'restarting';
+        $('titulo').textContent = textos[fase][0];
+        $('sub').textContent = textos[fase][1];
+        pasos(fase);
+        for (const ev of e.eventos || []) {
+            const clave = ev.t + ev.texto;
+            if (eventosVistos.has(clave)) continue;
+            eventosVistos.add(clave);
+            agregar('▸ ' + ev.texto, 'paso', ev.t);
+        }
+        for (const l of lineasNuevas(e.log || [])) agregar(l, claseDe(l));
+        // El contador avanza con el reloj del navegador, corregido por la diferencia con el servidor.
+        if (e.fase_desde && e.phase !== 'ready') desde = e.fase_desde + (Date.now() / 1000 - (e.ahora || Date.now() / 1000));
+        if (e.commit && e.commit.hash !== commitVisto) commitVisto = e.commit.hash;
+        $('pie').textContent = (e.commit ? `Versión ${e.commit.hash} · ${e.commit.mensaje}` : '')
+            + (e.total_cambios ? ` · ${e.total_cambios} archivo(s) modificado(s)` : '');
+    }
+
+    async function appResponde() {
+        try {
+            const r = await fetch('/login', { method: 'HEAD', cache: 'no-store', redirect: 'manual', signal: AbortSignal.timeout(3000) });
+            return r.type === 'opaqueredirect' || (r.status > 0 && r.status < 500);
+        } catch { return false; }
+    }
+
+    async function revisar() {
+        try {
+            const r = await fetch('/_rv-preview/status', { cache: 'no-store', signal: AbortSignal.timeout(3000) });
+            if (!r.ok) throw new Error();
+            pintar(await r.json());
+        } catch {
+            $('pie').innerHTML = '<span class="aviso">No se pudo leer el estado del servidor. Se seguirá intentando.</span>';
+        }
+        // Abierta directamente (/_rv-preview/mantenimiento.html) es una vista previa: no vuelve a ninguna página.
+        const vistaPrevia = location.pathname.startsWith('/_rv-preview/');
+        if (vistaPrevia) $('sub').textContent = 'Vista previa: así se ve mientras la aplicación no responde. Abajo, el registro real del servidor.';
+        if (!vistaPrevia && !volviendo && await appResponde()) {
+            volviendo = true;
+            pasos('ready');
+            $('titulo').textContent = textos.ready[0];
+            $('sub').textContent = textos.ready[1];
+            agregar('✔ Aplicación disponible. Volviendo a la página…', 'listo');
+            setTimeout(() => location.reload(), 1200);
+            return;
+        }
+        setTimeout(revisar, document.hidden ? 4000 : 1000);
+    }
+    revisar();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+RESCATEVIAL - DESARROLLO LOCAL
+Proyecto: C:\GitHub\Proyecto-Lenguaje-base-de-datos
+
+Iniciar: acceso del escritorio RescateVial - Iniciar.
+Abrir aplicacion con recarga e indicador: http://localhost:3000
+Detener: acceso del escritorio RescateVial - Detener.
+
+Tambien disponibles en VS Code > Terminal > Ejecutar tarea.
+Al iniciar el depurador Java, las herramientas se inician automaticamente.
+La aplicacion iniciada desde VS Code se detiene desde el propio depurador.
+El boton Detener solo termina procesos iniciados por estas herramientas.
+
+Los cambios en src/main se compilan con Maven. Si compilan correctamente,
+se activa DevTools y se recarga el navegador cuando /login vuelve a responder.
+Java: VS Code compila al guardar y el supervisor solo reinicia la app (si VS Code esta cerrado, compila con Maven).
+Los errores de compilacion se muestran en el indicador (clic en el para ver el detalle).
+Si cambias pom.xml mientras depuras desde VS Code, reinicia el depurador.
+
+Configuracion local, no publicada en Git. Logs y herramientas:
+C:\Users\rigel\.rescate-vial\desarrollo-local
+La aplicacion utiliza la configuracion Oracle existente del proyecto.
+No se modificaron los servicios de la instancia 1.

@@ -1,5 +1,17 @@
 # Instrucciones del proyecto
 
+## Trabajo en localhost e instancia 1
+
+Desde el 7 de diciembre de 2026, el usuario solicita aplicar los cambios pedidos
+tanto en este proyecto local como en la instancia 1, `159.54.145.117`
+(SSH: `cserv-mobile-oci`). El proyecto remoto está en
+`/home/ubuntu/Documents/Codex/2026-12-03-ahorita-en-la-instancia-1-tengo/rescatevial-dev`.
+Conservar los archivos privados de cada entorno: `.env`, `application.properties`,
+archivos de credenciales y `.rescatevial-runtime/*.env`, incluida la clave de Gemini.
+No copiarlos entre entornos, mostrarlos ni incluirlos en Git. Respaldar antes de
+reemplazar archivos remotos y verificar compilación y respuesta de la aplicación.
+Esta instrucción no implica hacer commit/push ni cambiar la instancia 2.
+
 ## Recarga automática al iniciar sesión
 
 El usuario solicita que, al comenzar cada sesión de trabajo en este proyecto,

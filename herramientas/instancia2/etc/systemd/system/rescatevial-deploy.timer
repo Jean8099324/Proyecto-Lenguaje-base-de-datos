@@ -1,0 +1,11 @@
+[Unit]
+Description=Check GitHub main for Rescate Vial updates
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+AccuracySec=10sec
+Persistent=true
+
+[Install]
+WantedBy=timers.target

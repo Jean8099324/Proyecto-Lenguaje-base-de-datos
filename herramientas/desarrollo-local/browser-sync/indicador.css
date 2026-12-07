@@ -1,0 +1,66 @@
+.rv-preview-status {
+    --rv-borde: #374151;
+    --rv-punto: #94a3b8;
+    position: fixed;
+    z-index: 2147483647;
+    top: max(.65rem, env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .4rem .65rem;
+    border: 1px solid var(--rv-borde);
+    border-radius: 1rem;
+    background: #101b30;
+    color: #fff;
+    font: 600 .75rem/1.25 system-ui, sans-serif;
+    pointer-events: none;
+    transition: background-color .3s, border-color .3s;
+}
+.rv-preview-status > span:first-child {
+    width: .55rem;
+    height: .55rem;
+    box-sizing: border-box;
+    border-radius: 50%;
+    background: var(--rv-punto);
+}
+
+/* Colores por estado */
+.rv-preview-status[data-state="live"]         { --rv-borde: #2563eb; --rv-punto: #60a5fa; } /* azul */
+.rv-preview-status[data-state="updated"]      { --rv-borde: #16a34a; --rv-punto: #4ade80; } /* verde */
+.rv-preview-status[data-state="compiling"]    { --rv-borde: #d97706; --rv-punto: #fbbf24; } /* ámbar */
+.rv-preview-status[data-state="restarting"]   { --rv-borde: #7c3aed; --rv-punto: #c4b5fd; } /* violeta */
+.rv-preview-status[data-state="reloading"]    { --rv-borde: #0891b2; --rv-punto: #67e8f9; } /* cian */
+.rv-preview-status[data-state="connecting"]   { --rv-borde: #64748b; --rv-punto: #cbd5e1; } /* gris azulado */
+.rv-preview-status[data-state="reconnecting"] { --rv-borde: #ea580c; --rv-punto: #fdba74; } /* naranja */
+.rv-preview-status[data-state="error"]        { --rv-borde: #dc2626; --rv-punto: #f87171; } /* rojo */
+.rv-preview-status[data-state="unavailable"]  { --rv-borde: #db2777; --rv-punto: #f9a8d4; } /* rosa */
+.rv-preview-status[data-state="stuck"]        { --rv-borde: #dc2626; --rv-punto: #f87171; pointer-events: auto; cursor: pointer; } /* rojo: recarga manual */
+.rv-preview-status[data-state="offline"]      { --rv-borde: #374151; --rv-punto: #94a3b8; } /* gris */
+
+/* Punto que late: en vivo */
+.rv-preview-status[data-state="live"] > span:first-child {
+    animation: rv-preview-pulse 1.8s ease-out infinite;
+}
+/* Punto que parpadea: error y sin conexión */
+.rv-preview-status:is([data-state="error"], [data-state="unavailable"], [data-state="stuck"]) > span:first-child {
+    animation: rv-preview-blink 1.2s ease-in-out infinite;
+}
+/* Rueda girando: estados en proceso */
+.rv-preview-status:is([data-state="compiling"], [data-state="restarting"], [data-state="reloading"],
+        [data-state="connecting"], [data-state="reconnecting"]) > span:first-child {
+    background: transparent;
+    border: 2px solid var(--rv-punto);
+    border-right-color: transparent;
+    animation: rv-preview-spin .8s linear infinite;
+}
+@keyframes rv-preview-pulse {
+    from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--rv-punto) 65%, transparent); }
+    80%, to { box-shadow: 0 0 0 .35rem transparent; }
+}
+@keyframes rv-preview-blink { 50% { opacity: .35; } }
+@keyframes rv-preview-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+    .rv-preview-status > span:first-child { animation: none !important; }
+}

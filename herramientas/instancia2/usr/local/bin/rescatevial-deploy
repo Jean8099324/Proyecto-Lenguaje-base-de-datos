@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Modo desarrollo (instancia 2): trae main y deja que rescatevial-dev-watch compile y DevTools reinicie.
+# El modo jar anterior quedó en /usr/local/bin/rescatevial-deploy.modo-jar
+set -Eeuo pipefail
+exec 9>/var/lib/rescatevial/deploy.lock
+flock -n 9 || exit 0
+repo=/opt/rescatevial/repo
+commit_file=/var/lib/rescatevial/deployed-commit
+git -C "$repo" fetch --quiet origin main
+commit=$(git -C "$repo" rev-parse origin/main)
+current=$(cat "$commit_file" 2>/dev/null || git -C "$repo" rev-parse HEAD)
+if [[ "$commit" == "$current" ]]; then exit 0; fi
+git -C "$repo" reset --hard "$commit" >/dev/null
+printf '%s\n' "$commit" > "$commit_file"
+logger -t rescatevial-deploy "synced commit $commit (dev mode)"

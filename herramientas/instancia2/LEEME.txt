@@ -1,0 +1,31 @@
+INSTANCIA 2 - CONFIGURACION EXTERNA RECUPERADA
+Origen: ubuntu@163.192.131.49 (antonio-instancia2)
+Fecha: 7 diciembre 2026
+
+Las carpetas reproducen las rutas del servidor. Copia de consulta y respaldo;
+no es un instalador ni cambia el servidor al editar estos archivos.
+
+Incluye:
+- Nginx: proxy, indicador En vivo y pagina de mantenimiento.
+- indicador.js/css: estados y consola emergente de compilacion/reinicio.
+- supervisor.py: detecta cambios, copia recursos y compila Java con DevTools.
+- rescatevial-deploy y timer: obtiene main aproximadamente cada minuto.
+- Unidades systemd y ajustes de desarrollo/journal.
+
+Verificado: nginx, rescatevial, rescatevial-dev-watch y el timer activos;
+estado del supervisor: ready.
+
+Flujo actual: guardar local -> commit/push del usuario a main -> timer del
+servidor -> copia/compilacion -> actualizacion automatica del navegador.
+CSS se reemplaza sin recargar; Java necesita compilacion y reinicio.
+No hay sincronizacion de cada guardado local hacia el servidor.
+
+No se copiaron claves SSH/TLS, app.env, credenciales, logs, estado temporal,
+respaldos antiguos ni ajustes privados de chat/override/observacion-temporal.
+La unidad base usa app.env externo y development.conf reemplaza ExecStart.
+Para reconstruir toda la aplicacion tambien se necesitan esos ajustes privados.
+No ejecutar rescatevial-deploy localmente: contiene reset --hard del checkout
+remoto de despliegue. No se ejecuto ningun push ni despliegue en esta copia.
+
+Instancia 1 (159.54.145.117): segun historial de Claude, quedo con pagina de
+redireccion a instancia 2. No se modifico ni verifico su configuracion aqui.

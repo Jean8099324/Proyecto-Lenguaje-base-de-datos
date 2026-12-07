@@ -4,47 +4,61 @@
 <body>
 <main class="login-page login-page--standalone">
     <section class="login-form-section">
-        <div class="login-card">
+        <div class="login-card registro-card">
             <div class="form-header">
                 <h2>Crea tu cuenta</h2>
                 <p>Regístrate como cliente para solicitar y dar seguimiento a asistencia vial.</p>
             </div>
+            <p class="required-fields-note"><span aria-hidden="true">*</span> Campos obligatorios</p>
             <div th:if="${errorRegistro}" class="alert alert-danger" role="alert" th:text="${errorRegistro}"></div>
             <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger" role="alert" th:each="error : ${#fields.globalErrors()}" th:text="${error}"></div>
-            <form th:action="@{/registro}" th:object="${registro}" method="post">
+            <form th:action="@{/registro}" th:object="${registro}" method="post" id="formRegistro" novalidate>
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+
+                <!-- DATOS PERSONALES -->
+                <h3 class="registro-seccion">Datos personales</h3>
                 <div class="mb-3">
-                    <label for="nombre" class="form-label">Nombre</label>
-                    <div class="input-group-custom"><i class="bi bi-person"></i><input id="nombre" th:field="*{nombre}" autocomplete="given-name" required></div>
+                    <label for="nombre" class="form-label required-label">Nombre</label>
+                    <div class="input-group-custom"><i class="bi bi-person"></i><input id="nombre" th:field="*{nombre}" autocomplete="given-name" maxlength="100" placeholder="Ej.: María" required aria-required="true"></div>
                     <small class="text-danger" th:errors="*{nombre}"></small>
                 </div>
                 <div class="mb-3">
-                    <label for="primerApellido" class="form-label">Primer apellido</label>
-                    <div class="input-group-custom"><i class="bi bi-person"></i><input id="primerApellido" th:field="*{primerApellido}" autocomplete="family-name" required></div>
+                    <label for="primerApellido" class="form-label required-label">Primer apellido</label>
+                    <div class="input-group-custom"><i class="bi bi-person"></i><input id="primerApellido" th:field="*{primerApellido}" autocomplete="family-name" maxlength="100" required aria-required="true"></div>
                     <small class="text-danger" th:errors="*{primerApellido}"></small>
                 </div>
                 <div class="mb-3">
                     <label for="segundoApellido" class="form-label">Segundo apellido</label>
-                    <div class="input-group-custom"><i class="bi bi-person"></i><input id="segundoApellido" th:field="*{segundoApellido}" autocomplete="additional-name"></div>
+                    <div class="input-group-custom"><i class="bi bi-person"></i><input id="segundoApellido" th:field="*{segundoApellido}" autocomplete="additional-name" maxlength="100" placeholder="Opcional"></div>
+                    <small class="text-danger" th:errors="*{segundoApellido}"></small>
                 </div>
                 <div class="mb-3">
-                    <label for="correo" class="form-label">Correo electrónico</label>
-                    <div class="input-group-custom"><i class="bi bi-envelope"></i><input type="email" id="correo" th:field="*{correo}" autocomplete="email" required></div>
+                    <label for="correo" class="form-label required-label">Correo electrónico</label>
+                    <div class="input-group-custom"><i class="bi bi-envelope"></i><input type="email" id="correo" th:field="*{correo}" autocomplete="email" maxlength="150" placeholder="correo@ejemplo.com" required aria-required="true" aria-describedby="ayudaCorreo"></div>
+                    <small id="ayudaCorreo" class="registro-ayuda">Te enviaremos un código para verificarlo.</small>
                     <small class="text-danger" th:errors="*{correo}"></small>
                 </div>
+
+                <!-- DATOS DE ACCESO -->
+                <h3 class="registro-seccion">Datos de acceso</h3>
                 <div class="mb-3">
-                    <label for="username" class="form-label">Usuario</label>
-                    <div class="input-group-custom"><i class="bi bi-person-badge"></i><input id="username" th:field="*{username}" autocomplete="username" required></div>
+                    <label for="username" class="form-label required-label">Usuario</label>
+                    <div class="input-group-custom"><i class="bi bi-person-badge"></i><input id="username" th:field="*{username}" autocomplete="username" minlength="3" maxlength="100" pattern="[A-Za-z0-9._\-]{3,100}" required aria-required="true" aria-describedby="ayudaUsuario"></div>
+                    <small id="ayudaUsuario" class="registro-ayuda">De 3 a 100 caracteres: letras, números, punto, guion o guion bajo, sin espacios.</small>
                     <small class="text-danger" th:errors="*{username}"></small>
                 </div>
                 <div class="mb-3">
-                    <label for="password" class="form-label">Contraseña</label>
-                    <div class="input-group-custom"><i class="bi bi-lock"></i><input type="password" id="password" th:field="*{password}" autocomplete="new-password" minlength="8" required></div>
+                    <label for="password" class="form-label required-label">Contraseña</label>
+                    <div class="input-group-custom"><i class="bi bi-lock"></i><input type="password" id="password" th:field="*{password}" autocomplete="new-password" minlength="8" maxlength="72" required aria-required="true" aria-describedby="ayudaClave">
+                        <button type="button" class="password-toggle" data-mostrar="password" aria-label="Mostrar u ocultar contraseña"><i class="bi bi-eye"></i></button></div>
+                    <small id="ayudaClave" class="registro-ayuda">Entre 8 y 72 caracteres.</small>
                     <small class="text-danger" th:errors="*{password}"></small>
                 </div>
                 <div class="mb-3">
-                    <label for="confirmacion" class="form-label">Confirmar contraseña</label>
-                    <div class="input-group-custom"><i class="bi bi-lock-fill"></i><input type="password" id="confirmacion" th:field="*{confirmacion}" autocomplete="new-password" minlength="8" required></div>
+                    <label for="confirmacion" class="form-label required-label">Confirmar contraseña</label>
+                    <div class="input-group-custom"><i class="bi bi-lock-fill"></i><input type="password" id="confirmacion" th:field="*{confirmacion}" autocomplete="new-password" minlength="8" maxlength="72" required aria-required="true">
+                        <button type="button" class="password-toggle" data-mostrar="confirmacion" aria-label="Mostrar u ocultar la confirmación"><i class="bi bi-eye"></i></button></div>
+                    <small class="text-danger" id="claveDistinta" hidden>Las contraseñas no coinciden.</small>
                     <small class="text-danger" th:errors="*{confirmacion}"></small>
                 </div>
                 <button type="submit" class="btn-login"><span>Crear cuenta</span><i class="bi bi-arrow-right"></i></button>
@@ -55,5 +69,37 @@
         </div>
     </section>
 </main>
+<script>
+    /* Mostrar u ocultar contraseñas y avisar antes de enviar si faltan datos o no coinciden. */
+    document.querySelectorAll('.password-toggle[data-mostrar]').forEach(function (boton) {
+        boton.addEventListener('click', function () {
+            var campo = document.getElementById(boton.dataset.mostrar);
+            var oculto = campo.type === 'password';
+            campo.type = oculto ? 'text' : 'password';
+            boton.querySelector('i').className = oculto ? 'bi bi-eye-slash' : 'bi bi-eye';
+        });
+    });
+    (function () {
+        var formulario = document.getElementById('formRegistro');
+        var clave = document.getElementById('password');
+        var confirmacion = document.getElementById('confirmacion');
+        var aviso = document.getElementById('claveDistinta');
+        function revisarClaves() {
+            var distintas = confirmacion.value !== '' && clave.value !== confirmacion.value;
+            aviso.hidden = !distintas;
+            confirmacion.setCustomValidity(distintas ? 'Las contraseñas no coinciden.' : '');
+        }
+        clave.addEventListener('input', revisarClaves);
+        confirmacion.addEventListener('input', revisarClaves);
+        formulario.addEventListener('submit', function (evento) {
+            revisarClaves();
+            if (!formulario.checkValidity()) {
+                evento.preventDefault();
+                formulario.classList.add('registro-revisado');
+                formulario.reportValidity();
+            }
+        });
+    })();
+</script>
 </body>
 </html>
