@@ -31,9 +31,21 @@ def listening(port):
     except OSError:
         return False
 
+EVENTOS = []
+FASE = {'phase': None, 'desde': time.time()}
+
+def evento(texto):
+    """Paso que se muestra en la página de mantenimiento (y en la consola del supervisor)."""
+    EVENTOS.append({'t': time.time(), 'texto': texto})
+    del EVENTOS[:-14]
+    print(texto, flush=True)
+
 def publish(phase, revision=None, log=None):
     revision = revision or (MARKER.read_text() if MARKER.exists() else 'initial')
-    estado = {'phase': phase, 'revision': revision}
+    if FASE['phase'] != phase:
+        FASE.update(phase=phase, desde=time.time())
+    estado = {'phase': phase, 'revision': revision, 'eventos': EVENTOS, 'ahora': time.time(),
+              'fase_desde': FASE['desde']}
     if log:
         estado['log'] = log
     temp = STATUS.with_suffix('.tmp')
@@ -263,6 +275,8 @@ def main():
     pending = True
     startup_at = time.monotonic()
     next_health = 0.0
+    sin_puerto_desde = None  # desde cuándo nada escucha en el puerto 8080
+    evento('Supervisor iniciado; esperando la aplicación…')
     try:
         while not STOP.exists():
             time.sleep(0.4)
@@ -273,13 +287,33 @@ def main():
                 check_app = True
             else:
                 check_app = False
+            if check_app:
+                # Solo cuenta el puerto cerrado: con la app pausada en un punto de interrupción el puerto sigue
+                # abierto y no debe tomarse como caída.
+                if listening(8080):
+                    sin_puerto_desde = None
+                elif sin_puerto_desde is None:
+                    sin_puerto_desde = time.monotonic()
+                if not pending and sin_puerto_desde and time.monotonic() - sin_puerto_desde > 3:
+                    evento('La aplicación dejó de responder.')
+                    publish('restarting')
+                    pending = True
+                    startup_at = time.monotonic()
             if pending and check_app and ready():
                 revision = str(time.time())
+                evento(f'Aplicación lista en {time.monotonic() - startup_at:.0f} s.')
                 publish('ready', revision)
                 MARKER.parent.mkdir(parents=True, exist_ok=True)
                 MARKER.write_text(revision)
                 pending = False
+            elif pending and check_app and sin_puerto_desde and time.monotonic() - sin_puerto_desde > 15:
+                if FASE['phase'] != 'stopped':
+                    evento('La aplicación está detenida: nada responde en el puerto 8080. '
+                           'Iníciala desde VS Code (F5) o con Iniciar.ps1.')
+                    publish('stopped')
             elif pending and check_app and time.monotonic() - startup_at > 180:
+                if FASE['phase'] != 'unavailable':
+                    evento('La aplicación lleva más de 3 minutos sin responder.')
                 publish('unavailable')
             current = snapshot()
             if current == last:
@@ -290,6 +324,8 @@ def main():
                 continue
             changed = {p for p in set(last) | set(current) if last.get(p) != current.get(p)}
             print('Cambios: ' + ', '.join(sorted(changed)), flush=True)
+            if not all(Path(n).is_relative_to('src/main/resources') for n in changed):
+                evento(f'Cambios recibidos: {len(changed)} archivo(s).')
             # Solo recursos (JS, CSS, plantillas, scripts SQL): se copian a target/classes y se recarga el
             # navegador al instante, sin Maven ni reinicio (Thymeleaf sin caché, recursos sin filtrado).
             # application*.properties sí necesita reinicio.
@@ -324,17 +360,17 @@ def main():
                         shutil.copy2(REPO / name, destino)
                 last = current
                 if resultado:
-                    print('VS Code compiló con errores.', flush=True)
+                    evento('VS Code compiló con errores; se mantiene la versión anterior.')
                     publish('error', log=resultado)
                     continue
-                print(f'Compilado por VS Code; listo en {time.monotonic() - inicio:.1f} s.', flush=True)
+                evento(f'Compilado por VS Code en {time.monotonic() - inicio:.1f} s. Reiniciando la aplicación…')
                 publish('restarting')
                 (CLASES / '.reloadtrigger').write_text(str(time.time()))
                 time.sleep(2)
                 pending = True
                 startup_at = time.monotonic()
                 continue
-            print('VS Code no compiló el cambio; se usa Maven.', flush=True)
+            evento('VS Code no compiló el cambio; compilando con Maven…')
             publish('compiling')
             compile_proc, salida, lector = compilar()
             while compile_proc.poll() is None and not STOP.exists():
@@ -344,6 +380,7 @@ def main():
             lector.join(timeout=5)
             last = current
             if compile_proc.returncode:
+                evento('Error al compilar con Maven; se mantiene la versión anterior.')
                 publish('error', log=errores_maven(salida))
                 continue
             for name in changed:
@@ -355,6 +392,7 @@ def main():
                     output.unlink(missing_ok=True)
                     for inner in output.parent.glob(output.stem + '$*.class'):
                         inner.unlink()
+            evento('Compilación con Maven correcta. Reiniciando la aplicación…')
             publish('restarting')
             if 'pom.xml' in changed and app is not None and app.poll() is None:
                 subprocess.run(['taskkill', '/PID', str(app.pid), '/T', '/F'], capture_output=True)
