@@ -11,8 +11,8 @@
             </div>
             <p class="required-fields-note"><span aria-hidden="true">*</span> Campos obligatorios</p>
             <div th:if="${errorRegistro}" class="alert alert-danger" role="alert" th:text="${errorRegistro}"></div>
-            <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger" role="alert" th:each="error : ${#fields.globalErrors()}" th:text="${error}"></div>
             <form th:action="@{/registro}" th:object="${registro}" method="post" id="formRegistro" novalidate>
+                <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger" role="alert" th:each="error : ${#fields.globalErrors()}" th:text="${error}"></div>
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 
                 <!-- DATOS PERSONALES -->
