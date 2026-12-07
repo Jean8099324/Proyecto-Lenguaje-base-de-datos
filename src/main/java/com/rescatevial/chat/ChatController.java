@@ -12,23 +12,34 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.context.request.async.DeferredResult;
 import org.springframework.web.server.ResponseStatusException;
 
 @Controller
@@ -127,8 +138,8 @@ class ChatController {
                     }, hilos))
                     .toList();
             return tareas.stream()
-                    .map(CompletableFuture::join)
-                    .sorted(Comparator.comparing(Candidato::nombre, String.CASE_INSENSITIVE_ORDER))
+                    .map(item -> item.join())
+                    .sorted(Comparator.comparing(item -> item.nombre(), String.CASE_INSENSITIVE_ORDER))
                     .toList();
         }
     }
@@ -160,7 +171,7 @@ class ChatController {
                 .filter(dato -> dato.getIdEstado() != null && dato.getIdEstado() == 1L)
                 .map(dato -> dato.getValor())
                 .filter(valor -> valor != null && CORREO_VALIDO.matcher(valor.strip()).matches())
-                .map(String::strip)
+                .map(item -> item.strip())
                 .findFirst()
                 .orElse(null);
     }
@@ -198,12 +209,7 @@ class ChatController {
         if (texto == null || texto.isBlank() || texto.length() > 2000 || envio.solicitud() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
-        var destino = usuarios.findById(contacto)
-                .flatMap(usuario -> usuarios.findByUsernameAndActivoTrue(usuario.getUsername()))
-                .filter(usuario -> Objects.equals(usuario.getId(), contacto))
-                .filter(usuario -> permitido(usuario, yo, admin(auth)))
-                .map(ChatController::contacto)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        Contacto destino = destino(contacto, yo, auth);
         if (esZumbido) {
             limitar(zumbidos, yo);
         }
@@ -212,6 +218,138 @@ class ChatController {
         } catch (DuplicateKeyException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
+    }
+
+    // Mensaje de voz: el cuerpo es la grabación tal cual (audio/webm, audio/ogg o audio/mp4), hasta 2 MB.
+    @PostMapping("/api/chat/audios/{contacto}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void enviarAudio(@PathVariable long contacto, @RequestParam UUID solicitud,
+            @RequestHeader(value = "Content-Type", required = false) String tipo, @RequestBody byte[] datos,
+            Authentication auth, HttpSession sesion) {
+        Contacto yo = actual(auth, sesion);
+        limitar(envios, yo);
+        String base = tipo == null ? "" : tipo.split(";", 2)[0].strip().toLowerCase(Locale.ROOT);
+        if (!TIPOS_AUDIO.contains(base) || datos.length == 0 || datos.length > MAXIMO_AUDIO) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        Contacto destino = destino(contacto, yo, auth);
+        try {
+            chat.enviar(yo, destino, TEXTO_AUDIO, solicitud, false, base, datos);
+        } catch (DuplicateKeyException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
+        }
+    }
+
+    @GetMapping("/api/chat/audios/{id}")
+    ResponseEntity<byte[]> audio(@PathVariable long id, Authentication auth, HttpSession sesion) {
+        ChatRepository.Audio audio = chat.audio(actual(auth, sesion).id(), id);
+        if (audio == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(audio.tipo()))
+                .cacheControl(CacheControl.maxAge(Duration.ofHours(24)).cachePrivate())
+                .body(audio.datos());
+    }
+
+    private static final Set<String> TIPOS_AUDIO = Set.of("audio/webm", "audio/ogg", "audio/mp4");
+    private static final int MAXIMO_AUDIO = 2 * 1024 * 1024;
+    // Texto del mensaje de voz: se ve en la bandeja y en el respaldo por correo.
+    static final String TEXTO_AUDIO = "🎤 Mensaje de voz";
+
+    private Contacto destino(long contacto, Contacto yo, Authentication auth) {
+        return usuarios.findById(contacto)
+                .flatMap(usuario -> usuarios.findByUsernameAndActivoTrue(usuario.getUsername()))
+                .filter(usuario -> Objects.equals(usuario.getId(), contacto))
+                .filter(usuario -> permitido(usuario, yo, admin(auth)))
+                .map(ChatController::contacto)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    // Llamadas de voz (WebRTC): el servidor solo pasa las señales entre los dos navegadores; el audio va directo.
+    // Cada señal queda también en el buzón de quien la envía, para que sus otras pestañas sepan que ya se atendió.
+    private static final Set<String> TIPOS_SENAL = Set.of("oferta", "respuesta", "colgar", "rechazar", "ocupado");
+    private static final long VIDA_SENAL = 60_000;
+    private final LimiteSolicitudes senales = new LimiteSolicitudes(30, Duration.ofMinutes(1));
+    private final Map<Long, List<Senal>> buzones = new ConcurrentHashMap<>();
+    private final AtomicLong numeroSenal = new AtomicLong();
+    private final Map<Long, List<Espera>> esperas = new ConcurrentHashMap<>();
+
+    @PostMapping("/api/chat/llamadas/{contacto}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void senal(@PathVariable long contacto, @RequestBody SenalEnviada senal, Authentication auth, HttpSession sesion) {
+        Contacto yo = actual(auth, sesion);
+        limitar(senales, yo);
+        if (senal.llamada() == null || !TIPOS_SENAL.contains(senal.tipo())
+                || (senal.datos() != null && senal.datos().length() > 20_000)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        Contacto destino = destino(contacto, yo, auth);
+        long ahora = System.currentTimeMillis();
+        String llamada = senal.llamada().toString();
+        guardarSenal(destino.id(), new Senal(numeroSenal.incrementAndGet(), llamada, yo.id(), yo.nombre(), false,
+                senal.tipo(), senal.datos(), ahora));
+        guardarSenal(yo.id(), new Senal(numeroSenal.incrementAndGet(), llamada, destino.id(), destino.nombre(), true,
+                senal.tipo(), null, ahora));
+    }
+
+    // Espera larga: si no hay señales nuevas, la respuesta queda abierta hasta 25 s y sale en cuanto llega una.
+    // Así la llamada entra al instante aunque la pestaña esté en segundo plano (el navegador frena los temporizadores).
+    @GetMapping("/api/chat/llamadas")
+    @ResponseBody
+    DeferredResult<Senales> senales(@RequestParam(defaultValue = "0") long desde,
+            @RequestParam(defaultValue = "false") boolean esperar, Authentication auth, HttpSession sesion) {
+        long usuario = actual(auth, sesion).id();
+        DeferredResult<Senales> resultado = new DeferredResult<>(25_000L);
+        Senales actuales = senalesDesde(usuario, desde);
+        if (!esperar || !actuales.senales().isEmpty()) {
+            resultado.setResult(actuales);
+            return resultado;
+        }
+        Espera espera = new Espera(desde, resultado);
+        esperas.computeIfAbsent(usuario, id -> new CopyOnWriteArrayList<>()).add(espera);
+        Runnable quitar = () -> esperas.computeIfPresent(usuario, (id, lista) -> {
+            lista.remove(espera);
+            return lista.isEmpty() ? null : lista;
+        });
+        resultado.onTimeout(() -> resultado.setResult(senalesDesde(usuario, desde)));
+        resultado.onCompletion(quitar);
+        resultado.onError(error -> quitar.run());
+        // Por si llegó una señal entre la consulta y el registro de la espera.
+        Senales otraVez = senalesDesde(usuario, desde);
+        if (!otraVez.senales().isEmpty()) resultado.setResult(otraVez);
+        return resultado;
+    }
+
+    private Senales senalesDesde(long usuario, long desde) {
+        long limite = System.currentTimeMillis() - VIDA_SENAL;
+        List<Senal> lista = buzones.getOrDefault(usuario, List.of());
+        List<Senal> nuevas = lista.stream().filter(item -> item.numero() > desde && item.enviada() > limite).toList();
+        return new Senales(numeroSenal.get(), nuevas);
+    }
+
+    private void guardarSenal(long usuario, Senal senal) {
+        long limite = senal.enviada() - VIDA_SENAL;
+        buzones.compute(usuario, (id, lista) -> {
+            List<Senal> nueva = new ArrayList<>();
+            if (lista != null) {
+                lista.stream().filter(item -> item.enviada() > limite).forEach(nueva::add);
+            }
+            if (nueva.size() >= 50) {
+                nueva.removeFirst();
+            }
+            nueva.add(senal);
+            return List.copyOf(nueva);
+        });
+        for (Espera espera : esperas.getOrDefault(usuario, List.of())) {
+            espera.resultado().setResult(senalesDesde(usuario, espera.desde()));
+        }
+    }
+
+    @Scheduled(initialDelay = 300_000, fixedDelay = 300_000)
+    void limpiarSenales() {
+        long limite = System.currentTimeMillis() - VIDA_SENAL;
+        buzones.entrySet().removeIf(entrada -> entrada.getValue().stream().allMatch(item -> item.enviada() <= limite));
     }
 
     // Al salir del chat se ofrece respaldar la conversación: se precarga el texto (para Compartir en el
@@ -237,7 +375,7 @@ class ChatController {
             Authentication auth, HttpSession sesion) {
         String correo = destino.correo() == null ? "" : destino.correo().strip();
         if (correo.length() > 254 || !CORREO_VALIDO.matcher(correo).matches()) {
-            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY);
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT);
         }
         Contacto yo = actual(auth, sesion);
         limitar(respaldos, yo);
@@ -285,7 +423,7 @@ class ChatController {
         if (destino.respaldar() && !lista.isEmpty()) {
             String correo = destino.correo() == null ? "" : destino.correo().strip();
             if (correo.length() > 254 || !CORREO_VALIDO.matcher(correo).matches()) {
-                throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY);
+                throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT);
             }
             limitar(respaldos, yo);
             try {
@@ -350,6 +488,12 @@ class ChatController {
     }
 
     record Envio(String texto, UUID solicitud, Boolean zumbido) {}
+    record SenalEnviada(UUID llamada, String tipo, String datos) {}
+    // propia: la envió este mismo usuario (desde otra pestaña); contacto es siempre la otra persona.
+    record Senal(long numero, String llamada, long contacto, String nombre, boolean propia, String tipo, String datos,
+                 long enviada) {}
+    record Senales(long ultimo, List<Senal> senales) {}
+    private record Espera(long desde, DeferredResult<Senales> resultado) {}
     record Respaldo(String contacto, String correo, String texto) {}
     record DestinoRespaldo(String correo) {}
     record Salida(int conversaciones, String correo, String texto) {}

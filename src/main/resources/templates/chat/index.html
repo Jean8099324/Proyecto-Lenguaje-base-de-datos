@@ -42,6 +42,10 @@
                 <form id="chat-enviar" class="chat-redactor" hidden>
                     <label for="chat-texto" class="visually-hidden">Mensaje</label>
                     <textarea id="chat-texto" required maxlength="2000" rows="1" placeholder="Escribe un mensaje…"></textarea>
+                    <button type="button" id="chat-emojis" class="chat-redactor-emojis" title="Emoticones" aria-label="Emoticones" aria-expanded="false" aria-controls="chat-panel-emojis"><i class="bi bi-emoji-smile" aria-hidden="true"></i></button>
+                    <div id="chat-panel-emojis" class="chat-panel-emojis" role="listbox" aria-label="Emoticones" hidden></div>
+                    <button type="button" id="chat-audio" class="chat-redactor-audio" title="Grabar mensaje de voz" aria-label="Grabar mensaje de voz" aria-pressed="false"><i class="bi bi-mic-fill" aria-hidden="true"></i></button>
+                    <button type="button" id="chat-llamar" class="chat-redactor-llamar" title="Llamar" aria-label="Llamar"><i class="bi bi-telephone-fill" aria-hidden="true"></i></button>
                     <button type="button" id="chat-zumbido" class="chat-redactor-zumbido" title="Enviar un zumbido" aria-label="Enviar un zumbido"><i class="bi bi-lightning-charge-fill" aria-hidden="true"></i></button>
                     <button type="submit" class="chat-redactor-enviar" title="Enviar" aria-label="Enviar"><i class="bi bi-send-fill" aria-hidden="true"></i></button>
                 </form>
@@ -74,7 +78,7 @@
             </div>
         </dialog>
     </main>
-    <script defer th:src="@{/js/chat.js(v='20261206-hilo3')}" th:data-api="@{/api/chat}"
+    <script defer th:src="@{/js/chat.js(v='20261206-leido1')}" th:data-api="@{/api/chat}"
             th:data-presencia="@{/api/observacion-temporal/panel}"
             th:data-csrf-header="${_csrf.headerName}" th:data-csrf-token="${_csrf.token}"></script>
 </body>

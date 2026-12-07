@@ -61,7 +61,11 @@
                             <div class="incident-location-dispatch"><span>Ubicación y otras señas</span><strong th:text="${incidente.ubicacion != null and !incidente.ubicacion.isBlank() ? incidente.ubicacion : 'Sin ubicación registrada'}">Ubicación y señas</strong></div>
                             <div class="incident-detail-dispatch"><span>Detalle del incidente</span><p th:text="${incidente.detalle != null and !incidente.detalle.isBlank() ? incidente.detalle : 'Sin detalle registrado'}">Detalle del incidente</p></div>
                         </div>
-                        <form class="dispatch-assignment" th:action="@{/despacho/asignar}" method="post">
+                        <div class="dispatch-assignment" th:if="${gruaSolicitada.contains(incidente.id)}">
+                            <p><i class="bi bi-truck"></i> <strong>Grúa solicitada.</strong> El caso está en la bolsa de grúas.</p>
+                            <div class="assignment-actions"><a class="btn-secondary-custom btn-detail" th:href="@{/incidentes/detalle/{id}(id=${incidente.id})}"><i class="bi bi-eye"></i> Ver detalle</a></div>
+                        </div>
+                        <form class="dispatch-assignment" th:unless="${gruaSolicitada.contains(incidente.id)}" th:action="@{/despacho/asignar}" method="post">
                             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                             <input type="hidden" name="idIncidente" th:value="${incidente.id}">
                             <label th:for="${'taller-' + incidente.id}">Taller</label>
@@ -78,7 +82,12 @@
                             <small th:if="${#lists.isEmpty(tecnicos)}">No hay técnicos activos disponibles.</small>
                             <label th:for="${'observaciones-' + incidente.id}">Indicaciones para el técnico</label>
                             <textarea th:id="${'observaciones-' + incidente.id}" name="observaciones" rows="2" maxlength="500" placeholder="Opcional"></textarea>
-                            <div class="assignment-actions"><a class="btn-secondary-custom btn-detail" th:href="@{/incidentes/detalle/{id}(id=${incidente.id})}"><i class="bi bi-eye"></i> Ver detalle</a><button type="submit" th:disabled="${#lists.isEmpty(tecnicos)}"><i class="bi bi-send-check"></i> Asignar técnico <span th:replace="~{fragments/simulado :: marcaCorta('despacho')}"></span></button></div>
+                            <div class="assignment-actions"><a class="btn-secondary-custom btn-detail" th:href="@{/incidentes/detalle/{id}(id=${incidente.id})}"><i class="bi bi-eye"></i> Ver detalle</a><button type="submit" class="dispatch-pedir-grua" th:if="${pedirGrua}" th:attr="form=${'pedir-grua-' + incidente.id}" formnovalidate title="Sin inspección: el caso pasa a la bolsa de grúas"><i class="bi bi-truck"></i> Pedir grúa</button><button type="submit" th:disabled="${#lists.isEmpty(tecnicos)}"><i class="bi bi-send-check"></i> Asignar técnico <span th:replace="~{fragments/simulado :: marcaCorta('despacho')}"></span></button></div>
+                        </form>
+                        <form hidden th:if="${pedirGrua and !gruaSolicitada.contains(incidente.id)}" th:id="${'pedir-grua-' + incidente.id}" th:action="@{/despacho/pedir-grua}" method="post"
+                              onsubmit="return confirm('¿Pedir grúa sin inspección para este incidente?');">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                            <input type="hidden" name="idIncidente" th:value="${incidente.id}">
                         </form>
                     </article>
                 </div>

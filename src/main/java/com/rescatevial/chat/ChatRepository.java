@@ -27,6 +27,8 @@ class ChatRepository {
     private final MVMap<String, Long> contadores;
     // Último mensaje leído por cada usuario en cada conversación (usuario/contacto → id): da los no leídos.
     private final MVMap<String, Long> leidos;
+    // Mensajes de voz: bytes de la grabación por id de mensaje (el tipo va en el campo 7 del mensaje).
+    private final MVMap<Long, byte[]> audios;
 
     ChatRepository(@Value("${rescatevial.chat.archivo:}") String ruta) {
         var configuracion = new MVStore.Builder().autoCommitDisabled();
@@ -39,6 +41,7 @@ class ChatRepository {
         solicitudes = almacen.openMap("solicitudes");
         contadores = almacen.openMap("contadores");
         leidos = almacen.openMap("leidos");
+        audios = almacen.openMap("audios");
     }
 
     synchronized List<Conversacion> bandeja(long usuario) {
@@ -56,7 +59,7 @@ class ChatRepository {
                     esZumbido(mensaje), sinLeer(usuario, grupo)));
             entrada = participantes.ceilingKey(grupo + ':');
         }
-        bandeja.sort(Comparator.comparingLong(Conversacion::ultimoId).reversed());
+        bandeja.sort(Comparator.comparingLong((Conversacion item) -> item.ultimoId()).reversed());
         return bandeja;
     }
 
@@ -91,18 +94,25 @@ class ChatRepository {
         while (recientes.size() < 50 && clave != null && clave.startsWith(prefijo)) {
             long id = participantes.get(clave);
             String[] mensaje = mensajes.get(id);
-            recientes.add(new Mensaje(id, mensaje[0].equals(Long.toString(usuario)), mensaje[4], mensaje[5], esZumbido(mensaje)));
+            recientes.add(new Mensaje(id, mensaje[0].equals(Long.toString(usuario)), mensaje[4], mensaje[5], esZumbido(mensaje),
+                    esAudio(mensaje)));
             clave = participantes.lowerKey(clave);
         }
         return recientes.reversed();
     }
 
     synchronized void enviar(Contacto remitente, Contacto destino, String texto, UUID solicitud, boolean zumbido) {
+        enviar(remitente, destino, texto, solicitud, zumbido, null, null);
+    }
+
+    synchronized void enviar(Contacto remitente, Contacto destino, String texto, UUID solicitud, boolean zumbido,
+            String tipoAudio, byte[] audio) {
         String clave = remitente.id() + "/" + solicitud;
         Long anterior = solicitudes.get(clave);
         if (anterior != null) {
             String[] mensaje = mensajes.get(anterior);
-            if (!mensaje[2].equals(Long.toString(destino.id())) || !mensaje[4].equals(texto) || esZumbido(mensaje) != zumbido) {
+            if (!mensaje[2].equals(Long.toString(destino.id())) || !mensaje[4].equals(texto) || esZumbido(mensaje) != zumbido
+                    || esAudio(mensaje) != (audio != null)) {
                 throw new DuplicateKeyException("La solicitud ya identifica otro mensaje.");
             }
             return;
@@ -114,7 +124,9 @@ class ChatRepository {
         try {
             contadores.put("mensajes", id);
             mensajes.put(id, new String[] {Long.toString(remitente.id()), remitente.nombre(),
-                    Long.toString(destino.id()), destino.nombre(), texto, Instant.now().toString(), Boolean.toString(zumbido)});
+                    Long.toString(destino.id()), destino.nombre(), texto, Instant.now().toString(), Boolean.toString(zumbido),
+                    audio == null ? "" : tipoAudio});
+            if (audio != null) audios.put(id, audio);
             participantes.put(segmento(remitente.id()) + segmento(destino.id()) + segmento(id), id);
             participantes.put(segmento(destino.id()) + segmento(remitente.id()) + segmento(id), id);
             solicitudes.put(clave, id);
@@ -160,6 +172,7 @@ class ChatRepository {
                 long id = participantes.remove(clave);
                 if (!participantes.containsKey(segmento(contacto) + segmento(usuario) + segmento(id))) {
                     mensajes.remove(id);
+                    audios.remove(id);
                     eliminados.add(id);
                 }
             }
@@ -194,6 +207,23 @@ class ChatRepository {
         return vencidas;
     }
 
+    /** Grabación de un mensaje de voz, solo si el usuario todavía tiene ese mensaje en su conversación. */
+    synchronized Audio audio(long usuario, long id) {
+        String[] mensaje = mensajes.get(id);
+        if (mensaje == null || !esAudio(mensaje)) return null;
+        String propio = Long.toString(usuario);
+        String otro = mensaje[0].equals(propio) ? mensaje[2] : mensaje[2].equals(propio) ? mensaje[0] : null;
+        if (otro == null || !participantes.containsKey(segmento(usuario) + segmento(Long.parseLong(otro)) + segmento(id))) {
+            return null;
+        }
+        byte[] datos = audios.get(id);
+        return datos == null ? null : new Audio(mensaje[7], datos);
+    }
+
+    private static boolean esAudio(String[] mensaje) {
+        return mensaje.length > 7 && !mensaje[7].isEmpty();
+    }
+
     private static boolean esZumbido(String[] mensaje) {
         return mensaje.length > 6 && Boolean.parseBoolean(mensaje[6]);
     }
@@ -212,7 +242,8 @@ class ChatRepository {
     record Contacto(long id, String nombre) implements Serializable {}
     record Conversacion(long contacto, String nombre, String ultimoMensaje, long ultimoId, boolean recibido, boolean zumbido,
                         int sinLeer) {}
-    record Mensaje(long id, boolean propio, String texto, String enviado, boolean zumbido) {}
+    record Mensaje(long id, boolean propio, String texto, String enviado, boolean zumbido, boolean audio) {}
+    record Audio(String tipo, byte[] datos) {}
     record Vencida(long usuario, long contacto) {}
     record Linea(boolean propio, String remitente, String destinatario, String texto, String enviado, boolean zumbido) {}
 }

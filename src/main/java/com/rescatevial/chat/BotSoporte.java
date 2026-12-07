@@ -275,7 +275,7 @@ class BotSoporte {
 
     private Incidente ultimoIncidente(long cliente) {
         return incidentes.listarPorCliente(cliente).stream()
-                .max(Comparator.comparing(Incidente::getId, Comparator.nullsFirst(Comparator.naturalOrder())))
+                .max(Comparator.comparing(item -> item.getId(), Comparator.nullsFirst(Comparator.naturalOrder())))
                 .orElse(null);
     }
 
@@ -304,8 +304,8 @@ class BotSoporte {
             if (pendientes.isEmpty()) {
                 return lista.isEmpty() ? "No tienes facturas registradas." : "No tienes facturas pendientes; todo está al día.";
             }
-            BigDecimal saldo = pendientes.stream().map(FacturacionIncidente::getSaldoPendiente)
-                    .filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal saldo = pendientes.stream().map(item -> item.getSaldoPendiente())
+                    .filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO, (a, b) -> a.add(b));
             return "Tienes " + (pendientes.size() == 1 ? "1 factura pendiente" : pendientes.size() + " facturas pendientes")
                     + " por un saldo de " + colones(saldo) + ". Puedes pagarla en línea desde tu portal.";
         } catch (RuntimeException e) {
@@ -352,7 +352,7 @@ class BotSoporte {
         if (lista.isEmpty()) return "Ofrecemos grúa, asistencia en carretera y taller. Un asesor te da el detalle.";
         List<ConceptoServicio> nombrados = lista.stream().filter(c -> coincide(consulta, c.getNombreConcepto())).toList();
         if (!nombrados.isEmpty()) return tarifas(consulta);
-        String nombres = String.join(", ", lista.stream().limit(6).map(ConceptoServicio::getNombreConcepto)
+        String nombres = String.join(", ", lista.stream().limit(6).map(item -> item.getNombreConcepto())
                 .map(n -> n.toLowerCase(Locale.ROOT)).toList());
         return "Ofrecemos, entre otros: " + nombres + ". ¿Te interesa alguno en particular?";
     }

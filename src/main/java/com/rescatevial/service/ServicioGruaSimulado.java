@@ -18,11 +18,11 @@ import org.springframework.stereotype.Service;
 
 /**
  * ACCIÓN SIMULADA: turnos y servicios de grúa en la memoria de la aplicación, sin escribir en Oracle.
- * Se pierde al reiniciar la aplicación. El SQL real está en SCRIPTS SQL/IA
- * (FIDE_TURNOS_GRUA_TB, FIDE_SERVICIOS_GRUA_TB y sus procedimientos).
+ * Se pierde al reiniciar la aplicación. Se usa solo con rescatevial.grua.real=false;
+ * la versión real es ServicioGruaRepository (FIDE_SERVICIOS_GRUAS_TB y sus procedimientos).
  */
 @Service
-@ConditionalOnProperty(name = "rescatevial.tecnico.simulacion", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(name = "rescatevial.grua.real", havingValue = "false", matchIfMissing = true)
 public class ServicioGruaSimulado implements ServicioGrua {
     private static final ZoneId COSTA_RICA = ZoneId.of("America/Costa_Rica");
     /* ACCIÓN SIMULADA: tarifa de grúa copiada de Oracle; la real la da FIDE_OBTENER_TARIFA_POR_TIPO_UNIDAD_SP. */
@@ -64,8 +64,8 @@ public class ServicioGruaSimulado implements ServicioGrua {
     @Override
     public List<Servicio> porTomar() {
         return servicios.values().stream()
-                .filter(Servicio::porTomar)
-                .sorted(Comparator.comparing(Servicio::solicitud).thenComparingLong(Servicio::numero))
+                .filter(item -> item.porTomar())
+                .sorted(Comparator.comparing((Servicio item) -> item.solicitud()).thenComparingLong(item -> item.numero()))
                 .toList();
     }
 
@@ -85,7 +85,7 @@ public class ServicioGruaSimulado implements ServicioGrua {
     public List<Servicio> entregadosDe(Long operador) {
         return servicios.values().stream()
                 .filter(s -> operador.equals(s.operador()) && s.entrega() != null)
-                .sorted(Comparator.comparing(Servicio::entrega).reversed())
+                .sorted(Comparator.comparing((Servicio item) -> item.entrega()).reversed())
                 .toList();
     }
 
@@ -134,13 +134,13 @@ public class ServicioGruaSimulado implements ServicioGrua {
     public List<Turno> turnos() {
         return turnos.values().stream()
                 .filter(ServicioGruaSimulado::deHoy)
-                .sorted(Comparator.comparing(Turno::entrada))
+                .sorted(Comparator.comparing(item -> item.entrada()))
                 .toList();
     }
 
     /* ACCIÓN SIMULADA: equivale a FIDE_TOMAR_SERVICIO_GRUA_SP. */
     @Override
-    public synchronized void tomar(Long incidente, Long operador) {
+    public synchronized void tomar(Long incidente, Long operador, Long grua) {
         Turno turno = turno(operador)
                 .orElseThrow(() -> new IllegalArgumentException("Marca entrada con tu grúa antes de tomar un servicio."));
         if (enCurso(operador).isPresent()) {
@@ -161,7 +161,7 @@ public class ServicioGruaSimulado implements ServicioGrua {
 
     /* ACCIÓN SIMULADA: equivale a FIDE_REGISTRAR_SALIDA_GRUA_SP. */
     @Override
-    public synchronized void salir(Long incidente, Long operador) {
+    public synchronized void salir(Long incidente, Long operador, Long kilometrajeInicial) {
         Servicio s = propio(incidente, operador, 14L, "Este servicio no está pendiente de salida.");
         guardar(s, ahora(), null, null, null, null, null);
         historial.registrar(incidente, "GRUA_SALIDA", "El operador salió con la grúa " + s.gruaEtiqueta() + ".");
@@ -189,7 +189,7 @@ public class ServicioGruaSimulado implements ServicioGrua {
 
     /* ACCIÓN SIMULADA: equivale a FIDE_REGISTRAR_ENTREGA_TALLER_SP (km adicionales pendientes de aprobación). */
     @Override
-    public synchronized void entregar(Long incidente, Long operador, Long kilometrajeFinal) {
+    public synchronized void entregar(Long incidente, Long operador, Long kilometrajeFinal, String observaciones) {
         Servicio s = propio(incidente, operador, 7L, "El vehículo no está en traslado.");
         if (kilometrajeFinal == null || kilometrajeFinal < s.kilometrajeInicial()) {
             throw new IllegalArgumentException(
@@ -206,7 +206,7 @@ public class ServicioGruaSimulado implements ServicioGrua {
     /* Grúas de los turnos de hoy: en Oracle ya no salen como DISPONIBLES (10 u 11). */
     @Override
     public Set<Long> gruasEnUso() {
-        return turnos().stream().map(Turno::grua).collect(Collectors.toSet());
+        return turnos().stream().map(item -> item.grua()).collect(Collectors.toSet());
     }
 
     private Servicio propio(Long incidente, Long operador, long estado, String error) {

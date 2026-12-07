@@ -53,6 +53,10 @@ public class IndexController {
     @GetMapping("/dashboard")
     public String dashboard(Model model) {
 
+        // Saludo según la hora de Costa Rica (el servidor trabaja en UTC).
+        int hora = java.time.LocalTime.now(java.time.ZoneId.of("America/Costa_Rica")).getHour();
+        model.addAttribute("saludo", hora < 12 ? "Buenos días" : hora < 19 ? "Buenas tardes" : "Buenas noches");
+
         var datos = dashboardService.cargarDashboard();
         long totalUnidades = datos.totalUnidades();
         long disponibles = datos.unidadesDisponibles();

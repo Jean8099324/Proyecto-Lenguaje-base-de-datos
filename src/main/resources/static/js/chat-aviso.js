@@ -138,15 +138,23 @@
     const TRAZOS = {
         atras: '<path d="M19 12H5"/><path d="m11 18-6-6 6-6"/>',
         esconder: '<path d="m9 18 6-6-6-6"/>',
-        salir: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>'
+        // Puerta abierta con flecha hacia afuera: salir del chat (dibujada sobre una cuadrícula de 512).
+        salir: '<path d="M24 62 206 22v456L24 438Z"/><path d="M206 72h148v70"/><path d="M206 438h148v-70"/>'
+            + '<path d="M158 256h.01"/><path d="M290 256h196"/><path d="m424 190 66 66-66 66"/>'
     };
     function icono(nombre) {
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         for (const [clave, valor] of Object.entries({
             viewBox: '0 0 24 24', width: '18', height: '18', fill: 'none',
             stroke: 'currentColor', 'stroke-width': '1.75', 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
-            'aria-hidden': 'true', focusable: 'false'
-        })) svg.setAttribute(clave, valor);
+            'aria-hidden': 'true', focusable: 'false' })) svg.setAttribute(clave, valor);
+        // La puerta lleva más detalle: un poco más grande y de línea más fina para que se distinga.
+        if (nombre === 'salir') {
+            svg.setAttribute('viewBox', '0 0 512 512');
+            svg.setAttribute('width', '23');
+            svg.setAttribute('height', '23');
+            svg.setAttribute('stroke-width', '31');
+        }
         svg.innerHTML = TRAZOS[nombre];
         return svg;
     }
@@ -499,12 +507,11 @@
             const nueva = filas.find(fila => fila.recibido && fila.ultimoId > anterior);
             // Con la conversación ya abierta, la propia ventana muestra el mensaje y avisa.
             if (!nueva) return;
-            if (contactoAbierto === nueva.contacto) {
-                marcarNuevo();
-                return;
-            }
-            abrirVentana(nueva);
-            esconder(false);
+            // Un mensaje no abre la ventana: se marca en rojo el borde del chat y la insignia cuenta los pendientes.
+            // Con la ventana escondida, queda lista en esa conversación para cuando la abra; si está a la vista
+            // (la persona la está usando) no se le cambia la conversación.
+            if (!ventana) abrirVentana(nueva, true);
+            else if (estaEscondida() && contactoAbierto !== nueva.contacto) abrirVentana(nueva);
             marcarNuevo();
             const efectos = window.rescatevialChatEfectos;
             if (nueva.zumbido) window.setTimeout(() => efectos?.zumbido(ventana), 250);
@@ -555,16 +562,23 @@
                 try { localStorage.setItem(CLAVE_CLIENTES, String(maximo)); } catch { /* sin almacenamiento */ }
             }
             if (anterior === null || maximo <= anterior) return;
-            if (!ventana || estaEscondida() || ventana.classList.contains('chat-flotante-precargada')) {
-                abrirVentana(LISTA);
-                esconder(false);
-            }
+            // Igual que los mensajes del equipo: no se abre la ventana, solo se marca el borde y la insignia.
+            if (!ventana) abrirVentana(LISTA, true);
+            else if (estaEscondida() || ventana.classList.contains('chat-flotante-precargada')) abrirVentana(LISTA);
             marcarNuevo();
             window.rescatevialChatEfectos?.aviso();
         } catch {
             // Se reintenta en la próxima consulta.
         }
     }
+
+    // Llamada entrante (chat-llamadas.js): esta sí abre la ventana, en la conversación de quien llama.
+    window.addEventListener('rescatevial-llamada-entrante', evento => {
+        const { contacto, nombre } = evento.detail;
+        abrirVentana({ contacto, nombre });
+        cancelarEsconder();
+        esconder(false);
+    });
 
     window.addEventListener('message', evento => {
         if (evento.origin !== location.origin || evento.data?.tipo !== 'rescatevial-zumbido' || !ventana) return;

@@ -125,7 +125,7 @@ class SoporteRepository {
             lista.add(new Resumen(cliente, datos[0], estado, datos[3], ultimo.texto(), ultimo.autor(), ultimo.id(),
                     sinLeer(asesor + "/" + cliente, cliente, Autor.CLIENTE)));
         });
-        lista.sort(Comparator.comparingLong(Resumen::ultimoId).reversed());
+        lista.sort(Comparator.comparingLong((Resumen item) -> item.ultimoId()).reversed());
         return lista;
     }
 

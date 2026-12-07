@@ -21,18 +21,24 @@ public class MarcasSimulacion {
     private final boolean inspeccionesReal;
     private final boolean personalReal;
     private final boolean unidadesReal;
+    private final boolean gruaReal;
+    private final boolean historialReal;
     private final Map<String, Definicion> catalogo = new LinkedHashMap<>();
 
     public MarcasSimulacion(EstadoScriptsSql scripts,
                             @Value("${rescatevial.tecnico.simulacion:true}") boolean tecnicoSimulado,
                             @Value("${rescatevial.inspecciones.real:false}") boolean inspeccionesReal,
                             @Value("${rescatevial.taller.personal.real:false}") boolean personalReal,
-                            @Value("${rescatevial.taller.unidades.real:false}") boolean unidadesReal) {
+                            @Value("${rescatevial.taller.unidades.real:false}") boolean unidadesReal,
+                            @Value("${rescatevial.grua.real:false}") boolean gruaReal,
+                            @Value("${rescatevial.historial.real:false}") boolean historialReal) {
         this.scripts = scripts;
         this.tecnicoSimulado = tecnicoSimulado;
         this.inspeccionesReal = inspeccionesReal;
         this.personalReal = personalReal;
         this.unidadesReal = unidadesReal;
+        this.gruaReal = gruaReal;
+        this.historialReal = historialReal;
 
         definir("historial", "Historial de eventos",
                 "Los eventos se guardan solo en la memoria de la aplicación.",
@@ -42,7 +48,8 @@ public class MarcasSimulacion {
                 List.of(tabla("FIDE_TIPOS_EVENTOS_INCIDENTES_TB"),
                         tabla("FIDE_HISTORIALES_INCIDENTES_TB"),
                         proc("FIDE_INSERTAR_HISTORIAL_INCIDENTE_SP"),
-                        procEn("FIDE_HIST_EVENTOS_SP", "MODULO_HISTORIAL.sql"),
+                        proc("FIDE_OBTENER_EVENTOS_INCIDENTE_SP"),
+                        propiedad("rescatevial.historial.real=true"),
                         nota("Cada procedimiento del módulo (asignar, escoger unidad, salida, llegada, finalizar, grúa) "
                                 + "debe llamar a FIDE_INSERTAR_HISTORIAL_INCIDENTE_SP; si no, el historial real queda vacío.")),
                 List.of());
@@ -80,23 +87,22 @@ public class MarcasSimulacion {
                 List.of());
 
         definir("grua", "Servicios de grúa",
-                "Turnos de los operadores y la bolsa de casos D se guardan solo en la memoria de la aplicación.",
-                "Marcar entrada/salida, tomar el servicio, salir, llegar, cargar y entregar no se escriben en Oracle: "
-                        + "la grúa no queda ocupada en la base de datos, no se cobran los km adicionales y al reiniciar "
-                        + "se pierden los turnos y los servicios en curso.",
-                List.of(tabla("FIDE_TURNOS_GRUA_TB"),
-                        tabla("FIDE_SERVICIOS_GRUA_TB"),
-                        proc("FIDE_MARCAR_ENTRADA_OPERADOR_SP"),
-                        proc("FIDE_MARCAR_SALIDA_OPERADOR_SP"),
-                        proc("FIDE_OBTENER_TURNOS_GRUA_SP"),
+                "La bolsa de casos D y los servicios de grúa se guardan solo en la memoria de la aplicación.",
+                "Tomar el servicio, salir, llegar, cargar y entregar no se escriben en Oracle: la grúa no queda "
+                        + "ocupada en la base de datos y al reiniciar se pierden los servicios en curso.",
+                List.of(tabla("FIDE_SERVICIOS_GRUAS_TB"),
+                        proc("FIDE_SOLICITAR_SERVICIO_GRUA_SP"),
                         proc("FIDE_OBTENER_SERVICIOS_POR_TOMAR_SP"),
                         proc("FIDE_OBTENER_SERVICIOS_OPERADOR_SP"),
                         proc("FIDE_OBTENER_SERVICIO_GRUA_SP"),
+                        proc("FIDE_OBTENER_GRUAS_DISPONIBLES_SP"),
+                        proc("FIDE_OBTENER_SERVICIOS_GRUA_PENDIENTES_SP"),
                         proc("FIDE_TOMAR_SERVICIO_GRUA_SP"),
                         proc("FIDE_REGISTRAR_SALIDA_GRUA_SP"),
                         proc("FIDE_REGISTRAR_LLEGADA_GRUA_SP"),
                         proc("FIDE_REGISTRAR_CARGA_VEHICULO_SP"),
-                        proc("FIDE_REGISTRAR_ENTREGA_TALLER_SP")),
+                        proc("FIDE_REGISTRAR_ENTREGA_TALLER_SP"),
+                        propiedad("rescatevial.grua.real=true")),
                 List.of());
 
         definir("tecnico", "Portal del técnico",
@@ -148,6 +154,9 @@ public class MarcasSimulacion {
         String ultimoPaso = switch (clave) {
             case "personal", "unidades" -> null;
             case "despacho", "atencion", "tecnico" -> "rescatevial.inspecciones.real=true";
+            case "grua" -> "rescatevial.grua.real=true";
+            case "historial" -> "rescatevial.historial.real=true";
+            case "incidentes" -> "rescatevial.inspecciones.real=true y rescatevial.grua.real=true";
             default -> "rescatevial.tecnico.simulacion=false";
         };
         return new Marca(clave, d.titulo(), d.resumen(), d.problema(), pasos, partes, ultimoPaso,
@@ -159,7 +168,10 @@ public class MarcasSimulacion {
             case "personal" -> tecnicoSimulado && !personalReal;
             case "unidades" -> tecnicoSimulado && !unidadesReal;
             case "despacho", "atencion", "tecnico" -> !inspeccionesReal;
-            case "incidentes" -> !inspeccionesReal || tecnicoSimulado;
+            // Los estados los cambian los procedimientos de Oracle de Despacho, atención técnica y grúa.
+            case "incidentes" -> !inspeccionesReal || !gruaReal;
+            case "grua" -> !gruaReal;
+            case "historial" -> !historialReal;
             default -> tecnicoSimulado;
         };
     }
@@ -183,10 +195,6 @@ public class MarcasSimulacion {
                     yield new Paso(faltan.isEmpty() ? Estado.LISTO : Estado.FALTA, r.nombre(),
                             faltan.isEmpty() ? "ENCABEZADO.SQL y CUERPO.SQL" : "en " + faltan);
                 }
-                case "PROC_EN" -> {
-                    boolean ok = scripts.tieneProcedimientoEn(r.nombre(), r.tabla());
-                    yield new Paso(ok ? Estado.LISTO : Estado.FALTA, r.nombre(), (ok ? "" : "en ") + r.tabla());
-                }
                 case "PROPIEDAD" -> new Paso(Estado.FALTA, r.nombre(), "en application.properties (último paso)");
                 default -> new Paso(Estado.NOTA, r.nombre(), null);
             });
@@ -202,7 +210,6 @@ public class MarcasSimulacion {
     private static Requisito tabla(String nombre) { return new Requisito("TABLA", nombre, null); }
     private static Requisito columna(String tabla, String nombre) { return new Requisito("COLUMNA", nombre, tabla); }
     private static Requisito proc(String nombre) { return new Requisito("PROC", nombre, null); }
-    private static Requisito procEn(String nombre, String archivo) { return new Requisito("PROC_EN", nombre, archivo); }
     private static Requisito propiedad(String texto) { return new Requisito("PROPIEDAD", texto, null); }
     private static Requisito nota(String texto) { return new Requisito("NOTA", texto, null); }
 
@@ -228,7 +235,7 @@ public class MarcasSimulacion {
     public record Marca(String clave, String titulo, String resumen, String problema, List<Paso> pasos,
                         List<Marca> partes, String ultimoPaso, long faltan) {
         public long faltanTotal() {
-            return faltan + partes.stream().mapToLong(Marca::faltanTotal).sum();
+            return faltan + partes.stream().mapToLong(item -> item.faltanTotal()).sum();
         }
 
         public String tooltip() {

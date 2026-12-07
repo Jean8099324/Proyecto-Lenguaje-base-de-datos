@@ -65,15 +65,16 @@ public class GruaServicioController {
         var turno = servicios.turno(operador).orElse(null);
         Long taller = tallerDe(operador);
         model.addAttribute("turno", turno);
+        model.addAttribute("conTurnos", servicios.conTurnos());
         model.addAttribute("sinTaller", taller == null);
         model.addAttribute("miTaller", taller == null ? null
                 : talleres.buscar(taller).map(t -> t.getNombreTaller()).orElse("Taller #" + taller));
-        if (turno == null) {
+        if (turno == null && servicios.conTurnos()) {
             model.addAttribute("gruas", gruasLibres(taller));
         }
         model.addAttribute("enCurso", servicios.enCurso(operador).map(this::fila).orElse(null));
         model.addAttribute("disponible", servicios.disponible(operador));
-        model.addAttribute("bolsa", servicios.porTomar(taller).stream().map(this::fila).toList());
+        model.addAttribute("bolsa", servicios.bolsaDe(operador, taller).stream().map(this::fila).toList());
         model.addAttribute("entregados", servicios.entregadosDe(operador).stream().map(this::fila).toList());
         return "grua/servicios/listado";
     }
@@ -102,34 +103,50 @@ public class GruaServicioController {
     public String detalle(@PathVariable Long id, Model model, Authentication authentication) {
         Long operador = operador(authentication).getId();
         Servicio servicio = servicios.servicio(id)
-                .filter(s -> (s.porTomar() && s.taller() != null && s.taller().equals(tallerDe(operador)))
-                        || operador.equals(s.operador()))
+                .filter(s -> (s.porTomar() && enMiTaller(s, operador)) || operador.equals(s.operador()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
                         "El servicio no está en la bolsa de tu taller ni asignado a tu usuario."));
         model.addAttribute("servicio", servicio);
+        model.addAttribute("conTurnos", servicios.conTurnos());
         model.addAttribute("incidente", incidentes.buscarDetalle(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
         model.addAttribute("inspeccion", atencion.finalizacion(id).orElse(null));
         model.addAttribute("taller", taller(id));
         model.addAttribute("eventos", historial.eventos(id));
         if (servicio.porTomar()) {
-            model.addAttribute("bloqueo", bloqueo(id, operador));
+            String bloqueo = bloqueo(id, operador);
+            model.addAttribute("bloqueo", bloqueo);
+            // Sin turnos: el operador escoge la grúa al tomar; se propone la última que usó (aceptar o cambiar).
+            if (bloqueo == null && !servicios.conTurnos()) {
+                var gruas = servicios.gruasParaTomar(operador);
+                model.addAttribute("gruas", gruas);
+                Long ultima = servicios.ultimaGrua(operador).orElse(null);
+                model.addAttribute("gruaPropuesta", gruas.stream().anyMatch(g -> g.id().equals(ultima)) ? ultima : null);
+            }
         }
         return "grua/servicios/detalle";
     }
 
     @PostMapping("/{id}/tomar")
-    public String tomar(@PathVariable Long id, Authentication authentication, RedirectAttributes redirect) {
+    public String tomar(@PathVariable Long id, @RequestParam(required = false) Long idGrua,
+            Authentication authentication, RedirectAttributes redirect) {
         Long operador = operador(authentication).getId();
+        String bloqueo = bloqueo(id, operador);
+        if (bloqueo != null) {
+            redirect.addFlashAttribute("mensajeError", bloqueo);
+            return volver(id);
+        }
         accion(redirect, "Servicio tomado. Pulsa Salir cuando vayas hacia el incidente.",
-                () -> servicios.tomar(id, operador));
+                () -> servicios.tomar(id, operador, idGrua));
         return volver(id);
     }
 
     @PostMapping("/{id}/salir")
-    public String salir(@PathVariable Long id, Authentication authentication, RedirectAttributes redirect) {
+    public String salir(@PathVariable Long id, @RequestParam(required = false) Long kilometrajeInicial,
+            Authentication authentication, RedirectAttributes redirect) {
         Long operador = operador(authentication).getId();
-        accion(redirect, "Salida registrada. La grúa va en camino.", () -> servicios.salir(id, operador));
+        accion(redirect, "Salida registrada. La grúa va en camino.",
+                () -> servicios.salir(id, operador, kilometrajeInicial));
         return volver(id);
     }
 
@@ -151,23 +168,24 @@ public class GruaServicioController {
 
     @PostMapping("/{id}/entregar")
     public String entregar(@PathVariable Long id, @RequestParam(required = false) Long kilometrajeFinal,
+            @RequestParam(required = false) String observaciones,
             Authentication authentication, RedirectAttributes redirect) {
         Long operador = operador(authentication).getId();
         accion(redirect, "Vehículo entregado en el taller. Quedas disponible para el siguiente servicio.",
-                () -> servicios.entregar(id, operador, kilometrajeFinal));
+                () -> servicios.entregar(id, operador, kilometrajeFinal, observaciones));
         return volver(id);
     }
 
     /* Motivo por el que el operador no puede tomar este servicio, o null si puede. */
     private String bloqueo(Long id, Long operador) {
-        if (servicios.turno(operador).isEmpty()) {
+        if (servicios.conTurnos() && servicios.turno(operador).isEmpty()) {
             return "Marca entrada con tu grúa para poder tomar servicios.";
         }
         var enCurso = servicios.enCurso(operador);
         if (enCurso.isPresent()) {
             return "Entrega primero el servicio #" + String.format("%06d", enCurso.get().incidente()) + ".";
         }
-        var bolsa = servicios.porTomar(tallerDe(operador));
+        var bolsa = servicios.bolsaDe(operador, tallerDe(operador));
         if (!bolsa.isEmpty() && !bolsa.get(0).incidente().equals(id)) {
             return "Toma primero el servicio #" + String.format("%06d", bolsa.get(0).incidente())
                     + ", que va de primero en la bolsa.";
@@ -192,9 +210,15 @@ public class GruaServicioController {
 
     private String taller(Long incidente) {
         return atencion.finalizacion(incidente)
-                .map(TecnicoAtencion.InspeccionFinalizada::taller)
+                .map(item -> item.taller())
                 .flatMap(t -> talleres.buscar(t).map(x -> x.getNombreTaller()))
                 .orElse(null);
+    }
+
+    /* Servicio por tomar visible para el operador: de su taller, o sin taller (lo puede tomar cualquiera). */
+    private boolean enMiTaller(Servicio servicio, Long operador) {
+        Long taller = tallerDe(operador);
+        return servicio.taller() == null ? !servicios.conTurnos() : servicio.taller().equals(taller);
     }
 
     /* Taller del operador: solo ve la bolsa y las grúas de ese taller. */

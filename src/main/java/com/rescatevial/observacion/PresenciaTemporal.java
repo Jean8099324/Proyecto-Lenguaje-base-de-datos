@@ -105,7 +105,7 @@ class PresenciaTemporal implements HttpSessionListener {
             registro.salida = null;
             if (!registro.pestanas.containsKey(pestana) && registro.pestanas.size() >= MAXIMO_PESTANAS) {
                 registro.pestanas.entrySet().stream()
-                        .min(Map.Entry.comparingByValue(Comparator.comparing(Pestana::ultimoLatido)))
+                        .min(Map.Entry.comparingByValue(Comparator.comparing(item -> item.ultimoLatido())))
                         .ifPresent(antigua -> registro.pestanas.remove(antigua.getKey()));
             }
             registro.pestanas.put(pestana, new Pestana(sesion, ahora, null));
@@ -123,7 +123,7 @@ class PresenciaTemporal implements HttpSessionListener {
     synchronized void salirPestana(String cuenta, String pestana, Instant ahora) {
         Registro registro = registros.get(cuenta);
         Pestana actual = registro == null ? null : registro.pestanas.get(pestana);
-        if (actual != null) {
+        if (registro != null && actual != null) {
             registro.pestanas.put(pestana, new Pestana(actual.sesion(), actual.ultimoLatido(), ahora.plus(MARGEN_CIERRE)));
         }
     }
@@ -194,9 +194,9 @@ class PresenciaTemporal implements HttpSessionListener {
                     return new Persona(entrada.getKey(), registro.nombre, registro.iniciales,
                             estado != Estado.DESCONECTADO, estado);
                 })
-                .sorted(Comparator.comparing(Persona::conectado).reversed()
-                        .thenComparing(Persona::nombre, String.CASE_INSENSITIVE_ORDER)
-                        .thenComparing(Persona::cuenta))
+                .sorted(Comparator.comparing((Persona item) -> item.conectado()).reversed()
+                        .thenComparing(item -> item.nombre(), String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(item -> item.cuenta()))
                 .toList();
     }
 

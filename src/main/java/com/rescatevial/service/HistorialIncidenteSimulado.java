@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
  * El usuario sale de la sesión, como haría CLIENT_IDENTIFIER en Oracle. Se pierde al reiniciar la aplicación.
  */
 @Service
-@ConditionalOnProperty(name = "rescatevial.tecnico.simulacion", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(name = "rescatevial.historial.real", havingValue = "false", matchIfMissing = true)
 public class HistorialIncidenteSimulado implements HistorialIncidente {
     private static final ZoneId COSTA_RICA = ZoneId.of("America/Costa_Rica");
 

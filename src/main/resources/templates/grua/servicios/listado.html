@@ -18,14 +18,22 @@
                 <div>
                     <p class="tecnico-eyebrow"><i class="bi bi-truck-flatbed" aria-hidden="true"></i> Portal del operador de grúa</p>
                     <h2>Servicios de grúa <span th:replace="~{fragments/simulado :: marca('grua')}"></span></h2>
-                    <p class="tecnico-heading-description">Marca entrada con tu grúa; mientras estés disponible, toma el primer servicio de la bolsa.</p>
+                    <p class="tecnico-heading-description" th:text="${conTurnos ? 'Marca entrada con tu grúa; mientras estés disponible, toma el primer servicio de la bolsa.' : 'Mientras estés disponible, toma el primer servicio de la bolsa y escoge la grúa con la que lo atenderás.'}">Toma el primer servicio de la bolsa.</p>
                 </div>
             </section>
 
             <div th:if="${mensajeExito}" class="alert alert-success" role="status" th:text="${mensajeExito}"></div>
             <div th:if="${mensajeError}" class="alert alert-danger" role="alert" th:text="${mensajeError}"></div>
 
-            <section class="tecnico-owned-card" aria-labelledby="tituloTurno">
+            <!-- Sin turnos (Oracle): la grúa se escoge al tomar cada servicio. -->
+            <section th:unless="${conTurnos}" class="tecnico-owned-card" aria-labelledby="tituloSituacion">
+                <h3 id="tituloSituacion"><i class="bi bi-person-badge" aria-hidden="true"></i> Mi situación</h3>
+                <p th:if="${miTaller != null}" th:text="|Taller: ${miTaller}|">Taller</p>
+                <p th:if="${sinTaller}" class="alert alert-warning" role="status">Tu usuario no tiene taller asignado. Pide al administrador que lo asigne en Personal.</p>
+                <p>Situación: <strong th:text="${disponible ? 'Disponible' : 'Atendiendo un servicio'}">Disponible</strong></p>
+            </section>
+
+            <section th:if="${conTurnos}" class="tecnico-owned-card" aria-labelledby="tituloTurno">
                 <h3 id="tituloTurno"><i class="bi bi-clock" aria-hidden="true"></i> Mi turno</h3>
                 <p th:if="${miTaller != null}" th:text="|Taller: ${miTaller}|">Taller</p>
                 <th:block th:if="${turno == null}">
@@ -89,7 +97,8 @@
                         </p>
                         <p class="tecnico-owned-location"><i class="bi bi-geo-alt" aria-hidden="true"></i>
                             <span th:text="${fila.incidente == null or #strings.isEmpty(fila.incidente.ubicacionEtiqueta) ? 'Ubicación no disponible' : fila.incidente.ubicacionEtiqueta}">San José</span></p>
-                        <form th:if="${n.first and disponible}" th:action="@{/grua/servicios/{id}/tomar(id=${fila.servicio.incidente})}" method="post">
+                        <a th:if="${n.first and disponible and !conTurnos}" class="btn-primary-custom" th:href="@{/grua/servicios/{id}(id=${fila.servicio.incidente})}"><i class="bi bi-hand-index" aria-hidden="true"></i> Ver y tomar servicio</a>
+                        <form th:if="${n.first and disponible and conTurnos}" th:action="@{/grua/servicios/{id}/tomar(id=${fila.servicio.incidente})}" method="post">
                             <button type="submit" class="btn-primary-custom"><i class="bi bi-hand-index" aria-hidden="true"></i> Tomar servicio <span th:replace="~{fragments/simulado :: marcaCorta('grua')}"></span></button>
                         </form>
                     </article>

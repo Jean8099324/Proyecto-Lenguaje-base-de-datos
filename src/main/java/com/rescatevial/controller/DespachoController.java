@@ -76,6 +76,12 @@ public class DespachoController {
                 .toList();
         totalPendientes -= resultado.incidentes().size() - pendientes.size();
         model.addAttribute("incidentesPendientes", pendientes);
+        // Sin inspección: Despacho puede pedir la grúa directo (incidente en estado 3).
+        model.addAttribute("pedirGrua", !servicioGrua.conTurnos());
+        model.addAttribute("gruaSolicitada", pendientes.stream()
+                .map(incidente -> incidente.getId())
+                .filter(id -> servicioGrua.servicio(id).isPresent())
+                .collect(java.util.stream.Collectors.toSet()));
         model.addAttribute("unidadesDisponibles", unidades);
         model.addAttribute("tecnicos", usuarioService.tecnicosActivos());
         // Despacho elige el taller de cada incidente y solo ve los inspectores de ese taller.
@@ -88,22 +94,35 @@ public class DespachoController {
         model.addAttribute("finRegistro", Math.min((long) paginaActual * tamanioPagina, totalPendientes));
         model.addAttribute("totalUnidades", unidades.size());
         model.addAttribute("colas", colas());
-        var bolsa = bolsaGrua();
-        model.addAttribute("bolsaGrua", bolsa);
+        model.addAttribute("bolsaGrua", bolsaGrua());
         var turnos = servicioGrua.turnos();
         model.addAttribute("turnosGrua", turnos.stream()
                 .map(t -> new TurnoOperador(t.operadorNombre(), t.gruaEtiqueta(), nombreTaller(t.taller()),
-                        servicioGrua.enCurso(t.operador()).map(ServicioGrua.Servicio::incidente).orElse(null)))
+                        servicioGrua.enCurso(t.operador()).map(item -> item.incidente()).orElse(null)))
                 .toList());
         // Alerta por taller: hay casos esperando y ningún operador en turno de ese taller está libre.
-        model.addAttribute("talleresSinOperador", servicioGrua.porTomar().stream()
-                .map(ServicioGrua.Servicio::taller)
+        // Sin turnos (Oracle) no se sabe quién está trabajando: no se muestra la alerta.
+        model.addAttribute("talleresSinOperador", !servicioGrua.conTurnos() ? List.of() : servicioGrua.porTomar().stream()
+                .map(item -> item.taller())
                 .distinct()
                 .filter(taller -> turnos.stream().noneMatch(t -> Objects.equals(t.taller(), taller)
                         && servicioGrua.disponible(t.operador())))
                 .map(this::nombreTaller)
                 .toList());
         return "despacho/listado";
+    }
+
+    /* Pide la grúa sin inspección: el caso queda en la bolsa del taller del incidente. */
+    @PostMapping("/pedir-grua")
+    public String pedirGrua(@RequestParam Long idIncidente, RedirectAttributes redirect) {
+        try {
+            servicioGrua.solicitar(idIncidente, null);
+            redirect.addFlashAttribute("mensajeExito", "Grúa solicitada para el incidente #"
+                    + String.format("%06d", idIncidente) + ".");
+        } catch (Exception ex) {
+            redirect.addFlashAttribute("mensajeError", ex.getMessage());
+        }
+        return "redirect:/despacho";
     }
 
     @PostMapping("/asignar")
@@ -157,10 +176,10 @@ public class DespachoController {
         // Cada taller tiene su propia bolsa: la posición se cuenta dentro del taller de destino.
         var posiciones = new java.util.HashMap<Long, Integer>();
         for (var s : bolsa) {
-            int posicion = posiciones.merge(s.taller() == null ? -1L : s.taller(), 1, Integer::sum);
+            int posicion = posiciones.merge(s.taller() == null ? -1L : s.taller(), 1, (a, b) -> a + b);
             var inspeccion = atencion.finalizacion(s.incidente()).orElse(null);
             casos.add(new CasoBolsa(posicion, s.incidente(),
-                    incidenteService.buscar(s.incidente()).map(Incidente::getPlacaVehiculo).orElse(null),
+                    incidenteService.buscar(s.incidente()).map(item -> item.getPlacaVehiculo()).orElse(null),
                     nombreTaller(s.taller()),
                     inspeccion == null ? null : inspeccion.hallazgos(),
                     s.solicitud().format(formato)));
@@ -175,8 +194,8 @@ public class DespachoController {
                 .map(tecnico -> {
                     var todas = asignacionTecnico.asignacionesDe(tecnico.getId());
                     List<Long> enAtencion = todas.stream()
-                            .filter(AsignacionTecnico.Asignacion::enAtencion)
-                            .map(AsignacionTecnico.Asignacion::incidente)
+                            .filter(item -> item.enAtencion())
+                            .map(item -> item.incidente())
                             .toList();
                     var pendientes = asignacionTecnico.pendientesDe(tecnico.getId());
                     List<FilaCola> filas = new java.util.ArrayList<>();

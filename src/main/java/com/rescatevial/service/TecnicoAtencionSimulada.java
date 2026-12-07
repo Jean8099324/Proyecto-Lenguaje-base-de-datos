@@ -1,11 +1,9 @@
 package com.rescatevial.service;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Map;
-import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -114,8 +112,8 @@ public class TecnicoAtencionSimulada implements TecnicoAtencion {
     public Optional<Long> ultimaUnidad(Long responsable) {
         return salidas.values().stream()
                 .filter(s -> s.responsable().equals(responsable))
-                .max(java.util.Comparator.comparing(SalidaUnidad::fecha).thenComparing(SalidaUnidad::hora))
-                .map(SalidaUnidad::unidad);
+                .max(java.util.Comparator.comparing((SalidaUnidad item) -> item.fecha()).thenComparing(item -> item.hora()))
+                .map(item -> item.unidad());
     }
 
     /*

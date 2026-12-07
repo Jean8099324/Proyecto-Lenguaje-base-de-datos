@@ -98,7 +98,7 @@ public class TransaccionPagoService {
      * DENTRO DE UNA MISMA TRANSACCION.
      *
      * SI ALGUNA OPERACION FALLA,
-     * SE REVIERTE TODO EL PROCESO.
+     * SE REVIERTE EL PROCESO COMPLETO.
      *
      * NO REALIZA COBROS BANCARIOS REALES.
      *

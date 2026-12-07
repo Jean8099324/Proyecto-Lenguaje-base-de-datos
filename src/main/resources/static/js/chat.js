@@ -12,6 +12,10 @@
     const texto = document.querySelector('#chat-texto');
     const enviar = formulario.querySelector('[type="submit"]');
     const zumbido = document.querySelector('#chat-zumbido');
+    const botonEmojis = document.querySelector('#chat-emojis');
+    const panelEmojis = document.querySelector('#chat-panel-emojis');
+    const botonAudio = document.querySelector('#chat-audio');
+    const botonLlamar = document.querySelector('#chat-llamar');
     const hilo = formulario.closest('.chat-hilo');
     const estado = document.querySelector('#chat-estado');
     const embebido = document.body.classList.contains('chat-embebido');
@@ -370,6 +374,15 @@
                 rayo.className = 'bi bi-lightning-charge-fill';
                 rayo.setAttribute('aria-hidden', 'true');
                 fila.append(rayo, crear('span', mensaje.propio ? 'Enviaste un zumbido' : 'Recibiste un zumbido'), hora);
+            } else if (mensaje.audio) {
+                // Mensaje de voz: el reproductor descarga la grabación solo al darle play.
+                fila.className = mensaje.propio ? 'chat-mensaje chat-propio' : 'chat-mensaje';
+                const reproductor = crear('audio');
+                reproductor.controls = true;
+                reproductor.preload = 'none';
+                reproductor.src = api + '/audios/' + mensaje.id;
+                reproductor.setAttribute('aria-label', 'Mensaje de voz');
+                fila.append(reproductor, hora);
             } else {
                 fila.className = mensaje.propio ? 'chat-mensaje chat-propio' : 'chat-mensaje';
                 fila.append(crear('p', mensaje.texto), hora);
@@ -384,7 +397,7 @@
 
     async function cargarMensajes(destino, version, antes, alFondo = false) {
         // Solo cuenta como leído si la conversación se ve (no en la lista ni con la pestaña oculta).
-        const leer = !antes && !lista && !document.hidden;
+        const leer = !antes && !lista && aLaVista();
         const ruta = '/mensajes/' + destino.id + (antes ? '?antes=' + antes : leer ? '?leer=true' : '');
         const filas = await consultar(ruta);
         if (version !== versionHilo) return;
@@ -482,6 +495,7 @@
     function actualizarBotones() {
         enviar.disabled = envioEnCurso;
         zumbido.disabled = envioEnCurso || Date.now() < proximoZumbido;
+        botonAudio.disabled = envioEnCurso && !grabadora;
     }
 
     async function enviarAlContacto(esZumbido) {
@@ -539,6 +553,138 @@
         enviarAlContacto(false);
     });
     zumbido.addEventListener('click', () => enviarAlContacto(true));
+
+    // Emoticones: se insertan donde está el cursor del mensaje.
+    const EMOJIS = ['😀', '😃', '😄', '😁', '😆', '😅', '😂', '🤣', '😊', '🙂', '😉', '😍', '😘', '😎', '🤩', '🥳',
+        '🤔', '🤨', '😐', '🙄', '😏', '😴', '😌', '😮', '😢', '😭', '😡', '😱', '🤯', '😬', '🤗', '🤝',
+        '👍', '👎', '👌', '🙏', '👏', '🙌', '💪', '👋', '✌️', '🤞', '☝️', '👀', '❤️', '💯', '🔥', '⭐',
+        '✅', '❌', '⚠️', '❓', '🎉', '☕', '🚗', '🚚', '🛻', '🔧', '🛠️', '⛽', '📍', '📞', '⏰', '💰'];
+    for (const emoji of EMOJIS) {
+        const opcion = crear('button', emoji);
+        opcion.type = 'button';
+        opcion.setAttribute('role', 'option');
+        opcion.setAttribute('aria-label', emoji);
+        panelEmojis.append(opcion);
+    }
+    function mostrarEmojis(visible) {
+        panelEmojis.hidden = !visible;
+        botonEmojis.setAttribute('aria-expanded', String(visible));
+    }
+    botonEmojis.addEventListener('click', () => mostrarEmojis(panelEmojis.hidden));
+    panelEmojis.addEventListener('click', evento => {
+        const opcion = evento.target.closest('button');
+        if (!opcion) return;
+        const inicio = texto.selectionStart ?? texto.value.length;
+        const fin = texto.selectionEnd ?? inicio;
+        const nuevo = texto.value.slice(0, inicio) + opcion.textContent + texto.value.slice(fin);
+        if (nuevo.length > texto.maxLength) return;
+        texto.value = nuevo;
+        texto.focus();
+        texto.selectionStart = texto.selectionEnd = inicio + opcion.textContent.length;
+        texto.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    document.addEventListener('click', evento => {
+        if (!panelEmojis.hidden && !evento.target.closest('#chat-panel-emojis, #chat-emojis')) mostrarEmojis(false);
+    });
+    document.addEventListener('keydown', evento => {
+        if (evento.key === 'Escape' && !panelEmojis.hidden) {
+            mostrarEmojis(false);
+            botonEmojis.focus();
+        }
+    });
+
+    // Mensaje de voz: un toque empieza a grabar y otro lo envía (máximo 2 minutos).
+    let grabadora = null;
+    let relojGrabacion;
+    const TIPOS_GRABACION = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'];
+    function marcarGrabando(activo) {
+        botonAudio.setAttribute('aria-pressed', String(activo));
+        botonAudio.title = activo ? 'Detener y enviar' : 'Grabar mensaje de voz';
+        botonAudio.setAttribute('aria-label', botonAudio.title);
+    }
+    async function grabar() {
+        if (grabadora) {
+            grabadora.stop();
+            return;
+        }
+        if (!contacto || envioEnCurso) return;
+        if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+            estado.textContent = 'Este navegador no permite grabar audio.';
+            return;
+        }
+        let microfono;
+        try {
+            microfono = await navigator.mediaDevices.getUserMedia({ audio: true });
+        } catch {
+            estado.textContent = 'No se pudo usar el micrófono. Revisa el permiso del navegador.';
+            return;
+        }
+        const tipo = TIPOS_GRABACION.find(opcion => MediaRecorder.isTypeSupported(opcion));
+        const destino = contacto;
+        const partes = [];
+        const inicio = Date.now();
+        grabadora = new MediaRecorder(microfono, tipo ? { mimeType: tipo, audioBitsPerSecond: 32000 } : {});
+        grabadora.addEventListener('dataavailable', evento => { if (evento.data.size) partes.push(evento.data); });
+        grabadora.addEventListener('stop', () => {
+            const tipoFinal = (grabadora.mimeType || tipo || 'audio/webm').split(';')[0];
+            microfono.getTracks().forEach(pista => pista.stop());
+            clearInterval(relojGrabacion);
+            grabadora = null;
+            marcarGrabando(false);
+            estado.textContent = '';
+            // Menos de medio segundo: toque accidental, no se envía.
+            if (Date.now() - inicio < 500 || !partes.length) return;
+            enviarAudio(destino, new Blob(partes, { type: tipoFinal }));
+        });
+        grabadora.start();
+        marcarGrabando(true);
+        const mostrarTiempo = () => {
+            const segundos = Math.floor((Date.now() - inicio) / 1000);
+            estado.textContent = 'Grabando ' + Math.floor(segundos / 60) + ':' + String(segundos % 60).padStart(2, '0')
+                + ' · toca el micrófono para enviar';
+            if (segundos >= 120) grabadora?.stop();
+        };
+        mostrarTiempo();
+        relojGrabacion = setInterval(mostrarTiempo, 1000);
+    }
+    async function enviarAudio(destino, grabacion) {
+        if (contacto?.id !== destino.id || envioEnCurso) return;
+        if (grabacion.size > 2 * 1024 * 1024) {
+            estado.textContent = 'El mensaje de voz es muy largo.';
+            return;
+        }
+        envioEnCurso = true;
+        actualizarBotones();
+        pendiente = crear('li');
+        pendiente.className = 'chat-mensaje chat-propio chat-enviando';
+        pendiente.append(crear('p', '🎤 Mensaje de voz'), crear('time', 'Enviando…'));
+        historial.append(pendiente);
+        historial.scrollTop = historial.scrollHeight;
+        try {
+            await consultar('/audios/' + destino.id + '?solicitud=' + identificador(), {
+                method: 'POST',
+                headers: { 'Content-Type': grabacion.type, [csrfHeader]: csrfToken },
+                body: grabacion
+            });
+            await Promise.all([cargarBandeja(), cargarMensajes(destino, versionHilo, null, true)]);
+        } catch (error) {
+            estado.textContent = error.message;
+        } finally {
+            pendiente?.remove();
+            pendiente = null;
+            envioEnCurso = false;
+            actualizarBotones();
+        }
+    }
+    botonAudio.addEventListener('click', grabar);
+
+    // Llamada de voz: la maneja chat-llamadas.js de la página (en la ventana flotante, la página que la contiene).
+    botonLlamar.addEventListener('click', () => {
+        if (!contacto) return;
+        const llamadas = window.rescatevialLlamadas || (parent !== window ? parent.rescatevialLlamadas : null);
+        if (llamadas) llamadas.llamar({ id: contacto.id, nombre: contacto.nombre });
+        else estado.textContent = 'Las llamadas no están disponibles en esta página.';
+    });
 
     function registrarInteraccion() {
         const volver = Date.now() - ultimaInteraccion > 300_000;
@@ -700,6 +846,18 @@
         else if (!formulario.hidden) texto.focus({ preventScroll: true });
         else return false;
         return true;
+    }
+    // Ventana flotante escondida o precargada: la conversación está cargada pero nadie la ve, así que no se
+    // marca como leída (el aviso del otro lado se conserva). Al mostrarse la ventana, se marca.
+    const ventanaFlotante = (() => { try { return window.frameElement?.closest('.chat-flotante') || null; } catch { return null; } })();
+    function aLaVista() {
+        if (document.hidden) return false;
+        return !ventanaFlotante || !ventanaFlotante.matches('.chat-flotante-escondida, .chat-flotante-precargada');
+    }
+    if (ventanaFlotante) {
+        new MutationObserver(() => {
+            if (contacto && !lista && aLaVista()) cargarMensajes(contacto, versionHilo).catch(() => {});
+        }).observe(ventanaFlotante, { attributes: true, attributeFilter: ['class'] });
     }
     window.addEventListener('message', evento => {
         if (evento.origin !== location.origin || evento.source !== parent || evento.data?.tipo !== 'rescatevial-enfocar') return;

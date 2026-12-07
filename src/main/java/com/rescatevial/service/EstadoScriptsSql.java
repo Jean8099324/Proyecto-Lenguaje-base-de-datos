@@ -28,12 +28,6 @@ public class EstadoScriptsSql {
         return String.join(" y ", faltan);
     }
 
-    /* true si el procedimiento está en otro script (por ejemplo, un paquete aparte como MODULO_HISTORIAL.sql). */
-    public boolean tieneProcedimientoEn(String nombre, String archivo) {
-        return Pattern.compile("(?:PROCEDURE|FUNCTION)\\s+" + Pattern.quote(nombre) + "\\b", Pattern.CASE_INSENSITIVE)
-                .matcher(leer(archivo)).find();
-    }
-
     /* true si la columna aparece en el CREATE TABLE de la tabla en TABLAS.sql. */
     public boolean tieneColumna(String tabla, String columna) {
         Matcher bloque = Pattern.compile("CREATE\\s+TABLE\\s+(?:\\w+\\.)?" + Pattern.quote(tabla) + "\\s*\\((.*?)\\);",

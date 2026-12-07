@@ -13,11 +13,10 @@ import org.springframework.jdbc.core.simple.SimpleJdbcCall;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Módulo 13: SOLO CONSULTAS. Todas las lecturas usan FIDE_HISTORIAL_PCK en Oracle. */
+/** Módulo 13: SOLO CONSULTAS. Todas las lecturas usan el paquete principal de Rescate Vial en Oracle. */
 @Repository
 @Transactional(readOnly = true)
 public class HistorialConsultaRepository {
-    private static final String PAQUETE = "FIDE_HISTORIAL_PCK";
     private final JdbcTemplate jdbc;
 
     public HistorialConsultaRepository(JdbcTemplate jdbc) {
@@ -75,7 +74,7 @@ public class HistorialConsultaRepository {
 
     private SimpleJdbcCall llamada(String procedimiento, SqlParameter... parametros) {
         return new SimpleJdbcCall(jdbc)
-                .withCatalogName(PAQUETE)
+                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withProcedureName(procedimiento)
                 .withoutProcedureColumnMetaDataAccess()
                 .declareParameters(parametros);

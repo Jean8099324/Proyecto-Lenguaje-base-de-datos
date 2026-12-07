@@ -11,8 +11,30 @@ import java.util.Set;
  * El inspector solo marca D: el caso entra a la bolsa del taller de destino (primero que llega, primero que sale)
  * y el operador disponible de ese taller toma el primero; después Salir → Llegué → Vehículo cargado → Entrega en taller.
  * Implementación real: ServicioGruaRepository (Oracle). Simulada: ServicioGruaSimulado (memoria).
+ * En Oracle no hay turnos: la disponibilidad la da el estado de la grúa y el operador la escoge al tomar el servicio,
+ * registra el odómetro inicial al salir y el final (con observaciones) al entregar.
  */
 public interface ServicioGrua {
+
+    /* true: el operador marca entrada con una grúa para el día (simulación). false: escoge la grúa al tomar (Oracle). */
+    default boolean conTurnos() {
+        return true;
+    }
+
+    /* Bolsa que ve el operador: la de su taller. */
+    default List<Servicio> bolsaDe(Long operador, Long taller) {
+        return porTomar(taller);
+    }
+
+    /* Grúas disponibles del taller del operador para tomar un servicio (solo sin turnos). */
+    default List<Grua> gruasParaTomar(Long operador) {
+        return List.of();
+    }
+
+    /* Última grúa que usó el operador: se propone de primera al tomar (aceptar o cambiar). */
+    default Optional<Long> ultimaGrua(Long operador) {
+        return Optional.empty();
+    }
 
     /* Inspector, resultado D: el caso entra a la bolsa del taller de destino. Incidente queda en 13 hasta que lo tomen. */
     void solicitar(Long incidente, Long taller);
@@ -45,20 +67,21 @@ public interface ServicioGrua {
     /* Turnos vigentes de todos los operadores (para Despacho). */
     List<Turno> turnos();
 
-    /* Tomar: solo el primero de la bolsa de su taller y solo si está disponible. Incidente 13 → 14. */
-    void tomar(Long incidente, Long operador);
+    /* Tomar: solo el primero de la bolsa de su taller y solo si está disponible. Incidente 13 → 14.
+       grua: la que escoge el operador (sin turnos); con turnos se usa la del turno. */
+    void tomar(Long incidente, Long operador, Long grua);
 
-    /* Salir con la grúa del turno: 14 → 15, grúa 10 → 11. */
-    void salir(Long incidente, Long operador);
+    /* Salir: 14 → 15, grúa 10 → 11. kilometrajeInicial: odómetro al salir (sin turnos). */
+    void salir(Long incidente, Long operador, Long kilometrajeInicial);
 
     /* Llegué: 15 → 16. */
     void llegar(Long incidente, Long operador);
 
-    /* Vehículo cargado: 16 → 7, odómetro inicial. */
+    /* Vehículo cargado: 16 → 7. Con turnos aquí se registra el odómetro inicial. */
     void cargar(Long incidente, Long operador, Long kilometrajeInicial);
 
-    /* Entrega en taller: 7 → 21, odómetro final; la grúa vuelve al turno (11 → 9 → 10). */
-    void entregar(Long incidente, Long operador, Long kilometrajeFinal);
+    /* Entrega en taller: odómetro final y observaciones; la grúa vuelve a quedar disponible. */
+    void entregar(Long incidente, Long operador, Long kilometrajeFinal, String observaciones);
 
     /* Grúas tomadas por turnos que Oracle todavía no conoce (solo en simulación). */
     Set<Long> gruasEnUso();
@@ -66,6 +89,8 @@ public interface ServicioGrua {
     default boolean disponible(Long operador) {
         return turno(operador).isPresent() && enCurso(operador).isEmpty();
     }
+
+    record Grua(Long id, String etiqueta) {}
 
     record Turno(Long operador, String operadorNombre, Long taller, Long grua, String gruaEtiqueta,
             LocalDateTime entrada, boolean simulado) {}

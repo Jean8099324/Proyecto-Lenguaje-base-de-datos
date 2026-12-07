@@ -83,7 +83,7 @@ public class AsignacionTecnicoRepository implements AsignacionTecnico {
 
     @Override
     public Optional<Asignacion> asignacion(Long incidente) {
-        return inspeccion(incidente).map(Inspeccion::comoAsignacion);
+        return inspeccion(incidente).map(item -> item.comoAsignacion());
     }
 
     // CONSULTAR DIRECTAMENTE LAS INSPECCIONES DEL TECNICO AUTENTICADO.
@@ -93,9 +93,9 @@ public class AsignacionTecnicoRepository implements AsignacionTecnico {
         if (tecnico == null || tecnico <= 0)
             return List.of();
         return deTecnico(tecnico).stream()
-                .sorted(Comparator.comparing(Inspeccion::fechaAsignacion,
-                        Comparator.nullsLast(Comparator.naturalOrder())).thenComparingLong(Inspeccion::id))
-                .map(Inspeccion::comoAsignacion)
+                .sorted(Comparator.comparing((Inspeccion item) -> item.fechaAsignacion(),
+                        Comparator.nullsLast(Comparator.naturalOrder())).thenComparingLong(item -> item.id()))
+                .map(item -> item.comoAsignacion())
                 .toList();
     }
 
