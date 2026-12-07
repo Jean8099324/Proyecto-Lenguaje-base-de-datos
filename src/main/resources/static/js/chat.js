@@ -397,7 +397,7 @@
 
     async function cargarMensajes(destino, version, antes, alFondo = false) {
         // Solo cuenta como leído si la conversación se ve (no en la lista ni con la pestaña oculta).
-        const leer = !antes && !lista && !document.hidden;
+        const leer = !antes && !lista && aLaVista();
         const ruta = '/mensajes/' + destino.id + (antes ? '?antes=' + antes : leer ? '?leer=true' : '');
         const filas = await consultar(ruta);
         if (version !== versionHilo) return;
@@ -846,6 +846,18 @@
         else if (!formulario.hidden) texto.focus({ preventScroll: true });
         else return false;
         return true;
+    }
+    // Ventana flotante escondida o precargada: la conversación está cargada pero nadie la ve, así que no se
+    // marca como leída (el aviso del otro lado se conserva). Al mostrarse la ventana, se marca.
+    const ventanaFlotante = (() => { try { return window.frameElement?.closest('.chat-flotante') || null; } catch { return null; } })();
+    function aLaVista() {
+        if (document.hidden) return false;
+        return !ventanaFlotante || !ventanaFlotante.matches('.chat-flotante-escondida, .chat-flotante-precargada');
+    }
+    if (ventanaFlotante) {
+        new MutationObserver(() => {
+            if (contacto && !lista && aLaVista()) cargarMensajes(contacto, versionHilo).catch(() => {});
+        }).observe(ventanaFlotante, { attributes: true, attributeFilter: ['class'] });
     }
     window.addEventListener('message', evento => {
         if (evento.origin !== location.origin || evento.source !== parent || evento.data?.tipo !== 'rescatevial-enfocar') return;
