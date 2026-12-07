@@ -131,6 +131,10 @@ public class DespachoController {
     @PostMapping("/pedir-grua")
     public String pedirGrua(@RequestParam Long idIncidente, RedirectAttributes redirect) {
         try {
+            if (servicioGrua.conTurnos()) {
+                throw new IllegalStateException(
+                        "La modalidad con turnos no admite esta solicitud directa desde despacho.");
+            }
             servicioGrua.solicitar(idIncidente, null);
             redirect.addFlashAttribute("mensajeExito", "Grúa solicitada para el incidente #"
                     + String.format("%06d", idIncidente) + ".");

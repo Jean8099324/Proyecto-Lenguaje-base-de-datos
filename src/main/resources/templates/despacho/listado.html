@@ -34,18 +34,18 @@
                     </article>
                 </section>
 
-                <section class="content-card dispatch-card dispatch-tow"
-                    th:unless="${#lists.isEmpty(bolsaGrua) and #lists.isEmpty(turnosGrua)}"
-                    aria-labelledby="tituloBolsaGrua">
+                <section class="content-card dispatch-card dispatch-tow" aria-labelledby="tituloBolsaGrua">
                     <div class="dispatch-card-header">
                         <div>
                             <h3 id="tituloBolsaGrua"><i class="bi bi-truck-flatbed" aria-hidden="true"></i> Servicios de
                                 grúa <span th:replace="~{fragments/simulado :: marca('grua')}"></span></h3>
                             <p class="dispatch-queue-help">Cada taller tiene su bolsa: los casos D los toma el primer
-                                operador disponible de ese taller, en orden de llegada. Despacho solo consulta.</p>
+                                operador disponible de ese taller, en orden de llegada. Despacho supervisa la bolsa y
+                                puede solicitar grúas cuando la modalidad activa lo permite.</p>
                         </div>
                     </div>
-                    <span class="alert alert-warning dispatch-queue-sim">Acción simulada: turnos y bolsa están en la
+                    <span th:if="${!pedirGrua}" class="alert alert-warning dispatch-queue-sim">Acción simulada: turnos y
+                        bolsa están en la
                         memoria de la aplicación, no en Oracle.</span>
                     <p th:each="tallerSinOperador : ${talleresSinOperador}" class="alert alert-danger" role="alert"><i
                             class="bi bi-exclamation-triangle" aria-hidden="true"></i>
@@ -66,6 +66,7 @@
                         </div>
                     </article>
                     <h4>Operadores en turno</h4>
+                    <p th:if="${pedirGrua}">La modalidad actual no registra turnos de operadores.</p>
                     <p th:if="${#lists.isEmpty(turnosGrua)}">Ningún operador ha marcado entrada hoy.</p>
                     <ul th:unless="${#lists.isEmpty(turnosGrua)}">
                         <li th:each="t : ${turnosGrua}">
@@ -189,8 +190,7 @@
                         </div>
                     </div>
                 </section>
-                <section class="content-card dispatch-card" th:unless="${#lists.isEmpty(colas)}"
-                    aria-labelledby="tituloColas">
+                <section class="content-card dispatch-card" aria-labelledby="tituloColas">
                     <div class="dispatch-card-header">
                         <div>
                             <h3 id="tituloColas">Orden de atención de los técnicos <span
@@ -201,6 +201,7 @@
                     </div>
                     <span class="alert alert-warning dispatch-queue-sim">Acción simulada: las asignaciones están en la
                         memoria de la aplicación, no en Oracle.</span>
+                    <p th:if="${#lists.isEmpty(colas)}">No hay técnicos con incidentes en cola.</p>
                     <div class="dispatch-queues">
                         <article class="dispatch-queue" th:each="cola : ${colas}" th:id="|cola-${cola.tecnico.id}|">
                             <h4><i class="bi bi-person-badge" aria-hidden="true"></i> <span

@@ -41,8 +41,8 @@ public class SecurityConfig {
     }
 
     @Bean(name = "applicationSecurityKey")
-    public String applicationSecurityKey() {
-        return claveLocalRecordarme();
+    public String applicationSecurityKey(@Value("${APP_SECURITY_REMEMBER_ME_KEY:}") String configuredKey) {
+        return configuredKey.isBlank() ? claveLocalRecordarme() : configuredKey;
     }
 
     @Bean
@@ -107,6 +107,8 @@ public class SecurityConfig {
                 .requestMatchers("/cliente/**").hasAnyRole("ADMIN", "CLIENT")
                 // ACCESO EXCLUSIVO AL PORTAL DEL JEFE DE TALLER
                 .requestMatchers("/jefe-taller", "/jefe-taller/**").hasRole("JEFE_TALLER")
+                // Se conserva el acceso ADMIN existente; el menú administrativo no enlaza al
+                // portal técnico.
                 .requestMatchers("/tecnico", "/tecnico/**", "/grua", "/grua/**")
                 .hasAnyRole("ADMIN", "INSPECTOR", "OPERADOR_DE_GRUA")
                 .requestMatchers("/incidentes/clientes/**", "/incidentes/clientes")
