@@ -2,6 +2,7 @@
 package com.rescatevial.service;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -21,13 +22,55 @@ import com.rescatevial.repository.ProformaRepository;
  * SERVICIO ENCARGADO DE GESTIONAR
  * LAS PROFORMAS, DETALLES,
  * AUTORIZACIONES Y GENERACION
- * AUTOMATICA DE FACTURAS.
+ * POSTERIOR DE FACTURAS.
  *
  * PROYECTO: RESCATE VIAL CR
  */
 
 @Service
 public class ProformaService {
+
+        // TASA GENERAL DEL IVA UTILIZADA EN LA FACTURACION DE ORACLE.
+        private static final BigDecimal TASA_IVA = new BigDecimal("0.13");
+
+        public record ImportesProforma(
+                        BigDecimal subtotal,
+                        BigDecimal iva,
+                        BigDecimal total) {
+        }
+
+        /*
+         * CALCULAR IMPORTES DE LA COTIZACION CON IVA.
+         * TOTAL_ESTIMADO EN ORACLE CONSERVA EL SUBTOTAL SIN IVA.
+         * SE UTILIZA EL MISMO REDONDEO DEL PROCEDIMIENTO DE FACTURACION.
+         */
+        public static ImportesProforma calcularImportes(BigDecimal subtotal) {
+
+                if (subtotal == null || subtotal.signum() <= 0) {
+                        throw new IllegalArgumentException(
+                                        "El subtotal de la proforma debe ser mayor a cero.");
+                }
+
+                BigDecimal iva = subtotal.multiply(TASA_IVA)
+                                .setScale(4, RoundingMode.HALF_UP);
+
+                BigDecimal total = subtotal.add(iva)
+                                .setScale(2, RoundingMode.HALF_UP);
+
+                // AJUSTAR EL IVA PARA QUE SUBTOTAL MAS IVA SEA EXACTO.
+                iva = total.subtract(subtotal);
+
+                return new ImportesProforma(subtotal, iva, total);
+        }
+
+        @Transactional(readOnly = true)
+        public ImportesProforma consultarImportesCliente(
+                        Long idProforma, Long idUsuario) {
+
+                Proforma proforma = buscarProformaCliente(idProforma, idUsuario);
+                validarProformaParaFacturar(proforma);
+                return calcularImportes(proforma.getTotalEstimado());
+        }
 
         private final ProformaRepository proformaRepository;
 
@@ -133,7 +176,7 @@ public class ProformaService {
                         validarDetalle(detalle);
                 }
 
-                // CALCULAR TOTAL DE LA PROFORMA
+                // CALCULAR SUBTOTAL SIN IVA DE LA PROFORMA
                 BigDecimal total = calcularTotal(detalles);
 
                 if (total.compareTo(BigDecimal.ZERO) <= 0) {
@@ -169,6 +212,7 @@ public class ProformaService {
 
                 proforma.setNumeroVersion(numeroVersion);
 
+                // ORACLE AGREGA EL IVA AL GENERAR LA FACTURA.
                 proforma.setTotalEstimado(total);
 
                 proforma.setIdEstado(
@@ -378,9 +422,8 @@ public class ProformaService {
          * DESCRIPCION:
          * REGISTRA LA DECISION DEL CLIENTE.
          *
-         * SI LA PROFORMA ES APROBADA,
-         * GENERA AUTOMATICAMENTE LA FACTURA
-         * MEDIANTE EL PAQUETE DE ORACLE.
+         * LA APROBACION AUTORIZA LA REPARACION.
+         * NO GENERA FACTURA NI REGISTRA PAGOS.
          *
          * SI OCURRE UN ERROR, SE REVIERTE
          * LA TRANSACCION.
@@ -435,8 +478,7 @@ public class ProformaService {
                                                 : observaciones.trim());
 
                 /*
-                 * GENERAR FACTURA AUTOMATICAMENTE
-                 * SI EL CLIENTE APRUEBA LA PROFORMA.
+                 * CONFIRMAR APROBACION SIN FACTURAR.
                  */
                 if ("APROBADA".equals(decisionValida)) {
 
@@ -454,25 +496,7 @@ public class ProformaService {
                         // VALIDAR PROFORMA APROBADA
                         validarProformaParaFacturar(aprobada);
 
-                        /*
-                         * GENERAR VENTA, DETALLES DE VENTA
-                         * Y FACTURA MEDIANTE ORACLE.
-                         */
-                        proformaRepository.generarFactura(
-                                        idProforma);
-
-                        // CONSULTAR PROFORMA FACTURADA
-                        Proforma facturada = buscarPorId(idProforma);
-
-                        // VERIFICAR FACTURACION
-                        if (!facturada.isFacturada()) {
-
-                                throw new IllegalStateException(
-                                                "Oracle no confirmo la facturacion "
-                                                                + "de la proforma.");
-                        }
-
-                        return facturada;
+                        return aprobada;
                 }
 
                 /*

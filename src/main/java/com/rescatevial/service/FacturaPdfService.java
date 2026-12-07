@@ -201,6 +201,66 @@ public class FacturaPdfService {
                 this.facturaService = facturaService;
         }
 
+        // RECUPERAR DATOS REALES DE LA FACTURA DESDE ORACLE.
+        private org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+        @org.springframework.beans.factory.annotation.Autowired
+        void setJdbc(org.springframework.jdbc.core.JdbcTemplate jdbc) {
+                this.jdbc = jdbc;
+        }
+
+        private DatosFacturaPdf completarDatosFactura(Long idFactura, DatosFacturaPdf anteriores) {
+                if (jdbc == null)
+                        return anteriores;
+                return jdbc.queryForObject(
+                                """
+                                                SELECT TRIM(U.NOMBRE || ' ' || U.PRIMER_APELLIDO || ' ' || U.SEGUNDO_APELLIDO) NOMBRE,
+                                                       (SELECT MIN(C.CORREO) FROM FIDE_CORREOS_TB C WHERE C.ID_USUARIO=U.ID_USUARIO AND C.ID_ESTADO=1) CORREO,
+                                                       (SELECT MIN(T.NUMERO_TELEFONO) FROM FIDE_TELEFONOS_TB T WHERE T.ID_USUARIO=U.ID_USUARIO AND T.ID_ESTADO=1) TELEFONO,
+                                                       (SELECT MIN(P.NOMBRE_PROVINCIA || ', ' || C.NOMBRE_CANTON || ', ' || D.NOMBRE_DISTRITO ||
+                                                           CASE WHEN A.OTRAS_SENAS IS NOT NULL THEN ', ' || A.OTRAS_SENAS END)
+                                                        FROM FIDE_DIRECCIONES_TB A
+                                                        JOIN FIDE_PROVINCIAS_TB P ON P.ID_PROVINCIA=A.ID_PROVINCIA
+                                                        JOIN FIDE_CANTONES_TB C ON C.ID_CANTON=A.ID_CANTON
+                                                        JOIN FIDE_DISTRITOS_TB D ON D.ID_DISTRITO=A.ID_DISTRITO
+                                                        WHERE A.ID_USUARIO=U.ID_USUARIO AND A.ID_ESTADO=1) DIRECCION,
+                                                       V.PLACA, TRIM(M.NOMBRE_MARCA || ' ' || O.NOMBRE_MODELO || ' ' || TO_CHAR(A.ANIO)) VEHICULO,
+                                                       V.CODIGO_CHASIS, T.NOMBRE_TALLER, TI.NOMBRE_TIPO_INCIDENTE,
+                                                       I.ID_INCIDENTE, VE.ID_PROFORMA,
+                                                       (SELECT NVL(SUM(P.MONTO_APORTADO),0) FROM FIDE_PAGOS_TB P WHERE P.ID_FACTURA=F.ID_FACTURA AND P.ID_ESTADO=1) PAGADO,
+                                                       (SELECT LISTAGG(NOMBRE_METODO_PAGO, ', ') WITHIN GROUP (ORDER BY NOMBRE_METODO_PAGO)
+                                                        FROM (SELECT DISTINCT M.NOMBRE_METODO_PAGO FROM FIDE_PAGOS_TB P
+                                                              JOIN FIDE_METODOS_PAGO_TB M ON M.ID_METODO_PAGO=P.ID_METODO_PAGO
+                                                              WHERE P.ID_FACTURA=? AND P.ID_ESTADO=1)) MEDIOS
+                                                FROM FIDE_FACTURAS_TB F
+                                                JOIN FIDE_VENTAS_TB VE ON VE.ID_VENTA=F.ID_VENTA
+                                                JOIN FIDE_INCIDENTES_TB I ON I.ID_INCIDENTE=VE.ID_INCIDENTE
+                                                LEFT JOIN FIDE_USUARIOS_TB U ON U.ID_USUARIO=I.ID_USUARIO
+                                                JOIN FIDE_VEHICULOS_TB V ON V.ID_VEHICULO=I.ID_VEHICULO
+                                                JOIN FIDE_MARCAS_TB M ON M.ID_MARCA=V.ID_MARCA
+                                                JOIN FIDE_MODELOS_TB O ON O.ID_MODELO=V.ID_MODELO
+                                                JOIN FIDE_ANIOS_TB A ON A.ID_ANIO=V.ID_ANIO
+                                                LEFT JOIN FIDE_TALLERES_TB T ON T.ID_TALLER=I.ID_TALLER
+                                                JOIN FIDE_TIPOS_INCIDENTES_TB TI ON TI.ID_TIPO_INCIDENTE=I.ID_TIPO_INCIDENTE
+                                                WHERE F.ID_FACTURA=?
+                                                """,
+                                (rs, fila) -> new DatosFacturaPdf(
+                                                rs.getString("NOMBRE"),
+                                                anteriores == null ? null : anteriores.identificacionCliente(),
+                                                rs.getString("CORREO"), rs.getString("TELEFONO"),
+                                                rs.getString("DIRECCION"),
+                                                rs.getString("PLACA"), rs.getString("VEHICULO"),
+                                                rs.getLong("ID_INCIDENTE"),
+                                                rs.getObject("ID_PROFORMA", Long.class),
+                                                anteriores == null ? null : anteriores.condicionVenta(),
+                                                rs.getString("MEDIOS"),
+                                                anteriores == null ? null : anteriores.observaciones(),
+                                                rs.getBigDecimal("PAGADO"), rs.getString("CODIGO_CHASIS"),
+                                                rs.getString("NOMBRE_TALLER"),
+                                                rs.getString("NOMBRE_TIPO_INCIDENTE")),
+                                idFactura, idFactura);
+        }
+
         /*
          * INFORMACION COMPLEMENTARIA DE LA FACTURA
          *
@@ -556,7 +616,18 @@ public class FacturaPdfService {
                                         "La factura consultada no coincide con la solicitada.");
                 }
 
-                List<LineaFacturaPdf> lineas = prepararDetalles(detalles);
+                datos = completarDatosFactura(idFactura, datos);
+
+                List<LineaFacturaPdf> lineas = prepararDetalles(detalles).stream()
+                                .map(l -> l.codigo() != null && l.codigo().startsWith("SER-")
+                                                && "MANO DE OBRA ESTIMADA EN TALLER"
+                                                                .equalsIgnoreCase(l.descripcion().trim())
+                                                                                ? new LineaFacturaPdf(l.codigo(),
+                                                                                                "MANO DE OBRA REALIZADA EN TALLER",
+                                                                                                l.cantidad(),
+                                                                                                l.precioUnitario())
+                                                                                : l)
+                                .toList();
 
                 validarImportes(
 
@@ -764,6 +835,13 @@ public class FacturaPdfService {
                  * PREPARAR INFORMACION DE LA PROFORMA
                  */
 
+                // CALCULAR IVA CON LA MISMA FORMULA DE FACTURACION EN ORACLE
+                BigDecimal impuestos = totalDetalles.multiply(new BigDecimal("0.13"))
+                                .setScale(4, java.math.RoundingMode.HALF_UP);
+                BigDecimal totalConIva = totalDetalles.add(impuestos)
+                                .setScale(2, java.math.RoundingMode.HALF_UP);
+                impuestos = totalConIva.subtract(totalDetalles);
+
                 DocumentoPdf documento = new DocumentoPdf(
 
                                 true,
@@ -823,9 +901,9 @@ public class FacturaPdfService {
 
                                 null,
 
-                                null,
+                                impuestos,
 
-                                proforma.getTotalEstimado(),
+                                totalConIva,
 
                                 null,
 
@@ -1476,27 +1554,8 @@ public class FacturaPdfService {
                  * FECHA Y ESTADO DEL DOCUMENTO
                  */
 
-                y = dibujarDosDatos(
-
-                                contenido,
-
-                                normal,
-
-                                negrita,
-
-                                y,
-
-                                datos.proforma()
-
-                                                ? "Fecha de creación:"
-
-                                                : "Fecha de emisión:",
-
-                                datos.fecha(),
-
-                                "Estado:",
-
-                                datos.estado());
+                y = escribirLineaCompacta(contenido, normal, y,
+                                (datos.proforma() ? "Fecha de creación: " : "Fecha de emisión: ") + datos.fecha());
 
                 /*
                  * VERSION O CONDICION DE VENTA
@@ -1782,14 +1841,14 @@ public class FacturaPdfService {
 
                 if (!tieneTexto(datos.vehiculo())) {
 
-                        return "No disponible";
+                        return "";
                 }
 
                 if (tieneTexto(datos.placa())
                                 && datos.vehiculo().trim().equalsIgnoreCase(
                                                 datos.placa().trim())) {
 
-                        return "No disponible";
+                        return "";
                 }
 
                 return datos.vehiculo().trim();
@@ -2215,9 +2274,9 @@ public class FacturaPdfService {
 
                 float altura = datos.proforma()
 
-                                ? 105
+                                ? 168
 
-                                : 155;
+                                : 175;
 
                 if (tieneTexto(datos.observaciones())) {
 
@@ -2362,47 +2421,6 @@ public class FacturaPdfService {
                  * ESTADO DEL DOCUMENTO
                  */
 
-                escribirTexto(
-
-                                contenido,
-
-                                negrita,
-
-                                8,
-
-                                MARGEN + 4,
-
-                                y - 13,
-
-                                "Estado:",
-
-                                TEXT);
-
-                escribirTexto(
-
-                                contenido,
-
-                                negrita,
-
-                                8,
-
-                                MARGEN + 65,
-
-                                y - 13,
-
-                                ajustarTexto(
-
-                                                negrita,
-
-                                                8,
-
-                                                datos.estado(),
-
-                                                izquierdaTotales
-                                                                - MARGEN - 75),
-
-                                datos.colorEstado());
-
                 /*
                  * SUBTOTAL
                  */
@@ -2428,9 +2446,8 @@ public class FacturaPdfService {
                 /*
                  * DEDUCCIONES E IMPUESTOS
                  *
-                 * SOLO SE MUESTRAN EN FACTURAS.
-                 * NO SE INVENTAN IMPORTES TRIBUTARIOS
-                 * PARA LAS PROFORMAS.
+                 * DEDUCCIONES SOLO EN FACTURAS.
+                 * IVA TAMBIEN EN PROFORMAS.
                  */
 
                 if (!datos.proforma()) {
@@ -2463,7 +2480,7 @@ public class FacturaPdfService {
 
                                         y,
 
-                                        "Impuestos:",
+                                        "IVA:",
 
                                         datos.impuestos(),
 
@@ -2473,6 +2490,8 @@ public class FacturaPdfService {
 
                 } else {
 
+                        dibujarImporte(contenido, normal, izquierdaTotales, y,
+                                        "IVA (13 %):", datos.impuestos(), TEXT);
                         y -= 7;
                 }
 
@@ -2558,6 +2577,12 @@ public class FacturaPdfService {
                                                                 : SUCCESS);
 
                                 y -= 15;
+                                if (!datos.anulado()) {
+                                        dibujarImporte(contenido, normal, izquierdaTotales, y,
+                                                        "Saldo pendiente:", datos.total().subtract(datos.totalPagado()),
+                                                        TEXT);
+                                        y -= 15;
+                                }
 
                         } else {
 
@@ -2573,7 +2598,7 @@ public class FacturaPdfService {
 
                                                 y,
 
-                                                "Información de pagos no disponible.",
+                                                "Consulte los pagos en el portal.",
 
                                                 MUTED);
 
@@ -2598,6 +2623,15 @@ public class FacturaPdfService {
                                         y,
 
                                         "Documento de cotización. No constituye una factura ni un comprobante de pago.");
+
+                        y = dibujarSubtitulo(contenido, negrita, y - 3,
+                                        "Vigencia y garantía");
+
+                        y = escribirLineaCompacta(contenido, normal, y,
+                                        "Esta cotización tiene una vigencia de 15 días.");
+
+                        y = escribirLineaCompacta(contenido, normal, y,
+                                        "El servicio técnico tiene una garantía de 30 días.");
                 }
 
                 /*
@@ -2687,7 +2721,7 @@ public class FacturaPdfService {
 
                                 } else {
 
-                                        mensaje = "Información de medios de pago no disponible.";
+                                        mensaje = "Consulte los movimientos de pago en el portal.";
                                 }
 
                                 escribirLineaCompacta(
@@ -2926,6 +2960,13 @@ public class FacturaPdfService {
                         String valorDerecha
 
         ) throws IOException {
+
+                if (!tieneTexto(valorIzquierda))
+                        etiquetaIzquierda = "";
+                if (!tieneTexto(valorDerecha))
+                        etiquetaDerecha = "";
+                if (etiquetaIzquierda.isEmpty() && etiquetaDerecha.isEmpty())
+                        return y;
 
                 float mitad = ANCHO_UTIL / 2;
 
@@ -4087,7 +4128,7 @@ public class FacturaPdfService {
 
                 if (monto == null) {
 
-                        return "No disponible";
+                        return "";
                 }
 
                 DecimalFormatSymbols simbolos = new DecimalFormatSymbols(
@@ -4259,7 +4300,7 @@ public class FacturaPdfService {
 
                                 ? valor.trim()
 
-                                : "No disponible";
+                                : "";
         }
 
         /*
@@ -4271,7 +4312,7 @@ public class FacturaPdfService {
 
                 return valor == null
 
-                                ? "No disponible"
+                                ? ""
 
                                 : valor.toString();
         }
@@ -4476,7 +4517,7 @@ public class FacturaPdfService {
 
                 if (monto == null) {
 
-                        return "No disponible";
+                        return "";
                 }
 
                 BigDecimal redondeado = monto.setScale(

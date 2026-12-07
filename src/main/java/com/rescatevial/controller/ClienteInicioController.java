@@ -54,6 +54,7 @@ import com.rescatevial.domain.Usuario;
 import com.rescatevial.domain.Vehiculo;
 import com.rescatevial.domain.VehiculoIncidenteForm;
 
+import com.rescatevial.repository.IncidenteRepository;
 import com.rescatevial.service.DatoContactoService;
 import com.rescatevial.service.EvidenciaService;
 import com.rescatevial.service.FacturacionIncidenteService;
@@ -101,6 +102,13 @@ public class ClienteInicioController {
 
         private static final Logger LOGGER = LoggerFactory.getLogger(
                         ClienteInicioController.class);
+
+        private IncidenteRepository repositorioConformidad;
+
+        @Autowired(required = false)
+        void setRepositorioConformidad(IncidenteRepository repositorio) {
+                this.repositorioConformidad = repositorio;
+        }
 
         private final PortalClienteService portal;
         private final UsuarioService usuarios;
@@ -310,6 +318,18 @@ public class ClienteInicioController {
                 cargarInformacionFinanciera(
                                 idUsuario,
                                 model);
+
+                Map<Long, Integer> conformidades = Map.of();
+                if (repositorioConformidad != null) {
+                        try {
+                                conformidades = repositorioConformidad.consultarConformidades(idUsuario);
+                        } catch (DataAccessException ex) {
+                                LOGGER.error("ERROR AL CONSULTAR CONFORMIDAD DEL CLIENTE", ex);
+                                model.addAttribute("mensajeErrorConformidad",
+                                                "No fue posible consultar la revisión de tus reparaciones.");
+                        }
+                }
+                model.addAttribute("conformidades", conformidades);
 
                 registrarTiempo(
                                 "INFORMACION FINANCIERA",
@@ -569,6 +589,18 @@ public class ClienteInicioController {
                 model.addAttribute(
                                 "proformas",
                                 listaProformas);
+
+                // IMPORTES CON IVA PARA LA CONFIRMACION DE COTIZACIONES.
+                Map<Long, BigDecimal> totalesProformas = new java.util.HashMap<>();
+                for (Proforma p : listaProformas) {
+                        if (p.getTotalEstimado() != null && p.getTotalEstimado().signum() > 0) {
+                                totalesProformas.put(p.getIdProforma(),
+                                                p.getTotalEstimado().add(p.getTotalEstimado().multiply(TASA_IVA)
+                                                                .setScale(4, RoundingMode.HALF_UP))
+                                                                .setScale(2, RoundingMode.HALF_UP));
+                        }
+                }
+                model.addAttribute("totalesProformas", totalesProformas);
 
                 model.addAttribute(
                                 "proformasPendientes",
@@ -853,104 +885,12 @@ public class ClienteInicioController {
          */
 
         @GetMapping("/proformas/{id}")
-        public String detalleProforma(
-                        @PathVariable Long id,
-                        Authentication auth,
-                        Model model) {
-
+        public String detalleProforma(@PathVariable Long id, Authentication auth, Model model) {
                 Usuario cliente = portal.actual(auth);
-
                 validarServiciosFinancieros();
-
                 validarIdentificador(id, "proforma");
-
-                /*
-                 * CONSULTAR Y VALIDAR PROPIETARIO
-                 */
-
-                Proforma proforma = proformas.buscarProformaCliente(
-                                id,
-                                cliente.getId());
-
-                /*
-                 * CONSULTAR INCIDENTE ASOCIADO
-                 */
-
-                Incidente incidente = obtenerIncidenteConEtiquetas(
-                                auth,
-                                cliente.getId(),
-                                proforma.getIdIncidente());
-
-                model.addAttribute(
-                                "cliente",
-                                cliente);
-
-                model.addAttribute(
-                                "nombreVisible",
-                                nombreVisible(auth, cliente));
-
-                model.addAttribute(
-                                "seccionActiva",
-                                "proformas");
-
-                model.addAttribute(
-                                "proforma",
-                                proforma);
-
-                model.addAttribute(
-                                "incidente",
-                                incidente);
-
-                /*
-                 * MOSTRAR UNICAMENTE DETALLES ACTIVOS
-                 */
-
-                var detalles = proforma.getDetalles() == null
-                                ? List.of()
-                                : proforma.getDetalles()
-                                                .stream()
-                                                .filter(detalle -> detalle.isActivo())
-                                                .toList();
-
-                model.addAttribute(
-                                "detalles",
-                                detalles);
-
-                model.addAttribute(
-                                "puedeAutorizar",
-                                proforma.isPendiente()
-                                                && !detalles.isEmpty());
-
-                BigDecimal totalProforma = importeSeguro(
-                                proforma.getTotalEstimado());
-
-                /*
-                 * IVA ESTIMADO: MISMO CALCULO QUE
-                 * FIDE_GENERAR_FACTURA_PROFORMA_SP
-                 * (IVA A 4 DECIMALES, TOTAL FINAL A 2)
-                 */
-
-                BigDecimal ivaCalculado = totalProforma
-                                .multiply(TASA_IVA)
-                                .setScale(4, RoundingMode.HALF_UP);
-
-                BigDecimal totalConIva = totalProforma
-                                .add(ivaCalculado)
-                                .setScale(2, RoundingMode.HALF_UP);
-
-                model.addAttribute(
-                                "totalProforma",
-                                totalProforma);
-
-                model.addAttribute(
-                                "ivaProforma",
-                                totalConIva.subtract(totalProforma));
-
-                model.addAttribute(
-                                "totalConIva",
-                                totalConIva);
-
-                return "cliente/proforma";
+                proformas.buscarProformaCliente(id, cliente.getId());
+                return "redirect:/cliente/inicio#mis-proformas";
         }
 
         // ==================================================
@@ -960,11 +900,71 @@ public class ClienteInicioController {
         /*
          * REGISTRA LA DECISION DEL CLIENTE.
          *
-         * SI LA PROFORMA ES APROBADA,
-         * PROFORMA SERVICE GENERA
-         * AUTOMATICAMENTE LA FACTURA
-         * MEDIANTE EL PAQUETE DE ORACLE.
+         * LA APROBACION AUTORIZA LA REPARACION
+         * SIN GENERAR FACTURA NI COBRAR.
          */
+
+        @PostMapping("/incidentes/{id}/conformidad")
+        public String registrarConformidad(
+                        @PathVariable Long id,
+                        Authentication auth,
+                        @RequestParam int conforme,
+                        @RequestParam(defaultValue = "") String observaciones,
+                        RedirectAttributes redirect) {
+
+                Usuario cliente = portal.actual(auth);
+                validarIdentificador(id, "incidente");
+                portal.incidentePropio(auth, id);
+                String texto = observaciones.trim();
+                if ((conforme != 0 && conforme != 1) || texto.length() > 350
+                                || (conforme == 0 && texto.isBlank())) {
+                        redirect.addFlashAttribute("mensajeError",
+                                        "Indica una decisión válida y un motivo si no estás conforme (máximo 350 caracteres).");
+                        return "redirect:/cliente/inicio#revision-reparaciones";
+                }
+                if (repositorioConformidad == null) {
+                        throw new IllegalStateException("El servicio de conformidad no está disponible.");
+                }
+                try {
+                        repositorioConformidad.registrarConformidad(id, cliente.getId(), conforme, texto);
+                        redirect.addFlashAttribute("mensajeExito", conforme == 1
+                                        ? "Conformidad registrada. Ya puedes solicitar la factura."
+                                        : "Inconformidad registrada. La facturación permanece bloqueada. Contacta al taller mediante soporte.");
+                } catch (DataAccessException ex) {
+                        LOGGER.error("ERROR AL REGISTRAR CONFORMIDAD | INCIDENTE: {}", id, ex);
+                        redirect.addFlashAttribute("mensajeError",
+                                        "No fue posible registrar la respuesta. Revisa el estado actual de la reparación.");
+                }
+                return "redirect:/cliente/inicio#revision-reparaciones";
+        }
+
+        @PostMapping("/proformas/{id}/facturar-reparacion")
+        public String facturarReparacion(@PathVariable Long id, Authentication auth,
+                        RedirectAttributes redirect) {
+                Usuario cliente = portal.actual(auth);
+                validarServiciosFinancieros();
+                validarIdentificador(id, "proforma");
+                Proforma proforma = proformas.buscarProformaCliente(id, cliente.getId());
+                portal.incidentePropio(auth, proforma.getIdIncidente());
+                if (repositorioConformidad == null || !proforma.isAprobada()
+                                || !Integer.valueOf(22).equals(repositorioConformidad
+                                                .consultarConformidades(cliente.getId())
+                                                .get(proforma.getIdIncidente()))) {
+                        redirect.addFlashAttribute("mensajeError", "La reparación debe estar finalizada y aceptada.");
+                        return "redirect:/cliente/inicio#revision-reparaciones";
+                }
+                try {
+                        proformas.generarFactura(id);
+                        redirect.addFlashAttribute("mensajeExito",
+                                        "Factura generada. Puedes consultar el PDF y realizar el pago.");
+                        return "redirect:/cliente/inicio#mis-facturas";
+                } catch (DataAccessException | IllegalStateException | IllegalArgumentException ex) {
+                        LOGGER.error("ERROR AL FACTURAR REPARACION | PROFORMA: {}", id, ex);
+                        redirect.addFlashAttribute("mensajeError",
+                                        "No fue posible generar la factura. Revisa el estado de la cotización.");
+                        return "redirect:/cliente/inicio#revision-reparaciones";
+                }
+        }
 
         @PostMapping("/proformas/{id}/autorizar")
         public String autorizarProforma(
@@ -1033,32 +1033,23 @@ public class ClienteInicioController {
                                 decisionNormalizada,
                                 limpiarTexto(observaciones));
 
-                /*
-                 * VERIFICAR FACTURACION
-                 */
-
+                // CONFIRMAR APROBACION SIN FACTURACION ANTICIPADA
                 if ("APROBADA".equals(decisionNormalizada)) {
 
-                        if (!resultado.isFacturada()) {
-
+                        if (!resultado.isAprobada()) {
                                 throw new IllegalStateException(
-                                                "No fue posible confirmar "
-                                                                + "la generación de la factura.");
+                                                "No fue posible confirmar la aprobación de la cotización.");
                         }
 
-                        LOGGER.info(
-                                        "PROFORMA FACTURADA | "
-                                                        + "PROFORMA: {} | CLIENTE: {}",
-                                        id,
-                                        cliente.getId());
+                        LOGGER.info("PROFORMA APROBADA | PROFORMA: {} | CLIENTE: {}",
+                                        id, cliente.getId());
 
-                        redirect.addFlashAttribute(
-                                        "mensajeExito",
-                                        "Proforma aprobada correctamente. "
-                                                        + "Tu factura fue generada "
-                                                        + "y está disponible para pagar.");
+                        redirect.addFlashAttribute("mensajeExito",
+                                        "Su cotización ha sido aprobada correctamente. "
+                                                        + "El taller podrá comenzar la reparación. "
+                                                        + "No debe realizar ningún pago en este momento.");
 
-                        return "redirect:/cliente/facturas/pendientes";
+                        return "redirect:/cliente/inicio";
                 }
 
                 /*
@@ -1075,7 +1066,7 @@ public class ClienteInicioController {
                                 "mensajeExito",
                                 "La proforma fue rechazada correctamente.");
 
-                return "redirect:/cliente/inicio#mis-proformas";
+                return "redirect:/cliente/inicio";
         }
 
         // ==================================================
@@ -2584,6 +2575,15 @@ public class ClienteInicioController {
                          * CONSTRUIR DETALLES REALES
                          */
 
+                        if (documento.detalles() == null || documento.detalles().stream()
+                                        .noneMatch(d -> d != null && d.isActivo())) {
+                                return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
+                                                .contentType(MediaType.TEXT_PLAIN)
+                                                .cacheControl(CacheControl.noStore())
+                                                .body("La proforma no contiene conceptos activos. Solicite una cotizacion corregida."
+                                                                .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                        }
+
                         List<LineaFacturaPdf> lineas = construirLineasProformaPdf(
                                         documento.detalles());
 
@@ -2867,93 +2867,6 @@ public class ClienteInicioController {
                                 .distinct()
                                 .sorted()
                                 .toList();
-        }
-
-        /*
-         * PROCESAR PAGO COMPLETO SIMULADO.
-         * EL CLIENTE Y EL MONTO SE VALIDAN EN EL SERVIDOR.
-         * EL ENVIO SE REALIZA DESPUES DE CONFIRMAR EL PAGO.
-         */
-        @PostMapping("/facturas/{id}/pagar")
-        public String procesarPagoFactura(
-                        @PathVariable Long id,
-                        @RequestParam Long idMetodoPago,
-                        @RequestParam(defaultValue = "") String correoFactura,
-                        Authentication auth,
-                        RedirectAttributes redirect) {
-
-                Usuario cliente = portal.actual(auth);
-                validarServiciosFinancieros();
-                FacturacionIncidente factura = buscarFacturaCliente(id, cliente.getId());
-
-                if (factura.isPagada()) {
-                        redirect.addFlashAttribute("mensajeExito", "La factura ya está pagada.");
-                        return "redirect:/cliente/facturas/pagadas";
-                }
-
-                if (!factura.isPendiente() || !factura.isPuedePagar()) {
-                        throw new IllegalStateException("La factura no está disponible para pagar.");
-                }
-
-                if (transaccionesPago == null || !transaccionesPago.simulacionDisponible()) {
-                        throw new IllegalStateException("La simulación no está disponible.");
-                }
-
-                // VALIDAR DESTINATARIO ANTES DE REGISTRAR EL PAGO.
-                String correoDestino = correoFactura.trim();
-                if (!correoDestino.isEmpty()) {
-                        if (enviosFactura == null
-                                        || !obtenerCorreosActivos(cliente.getId()).contains(correoDestino)) {
-                                redirect.addFlashAttribute("mensajeError",
-                                                "Selecciona un correo activo de tu cuenta o continúa sin envío.");
-                                return "redirect:/cliente/facturas/" + id + "/pagar";
-                        }
-                }
-
-                // ORACLE CALCULA EL SALDO Y REGISTRA EL PAGO EN UNA SOLA TRANSACCION.
-                Long idTransaccion = transaccionesPago.procesarPagoSimuladoCompleto(
-                                id, idMetodoPago, cliente.getId());
-
-                String mensaje = "Pago simulado completo confirmado. Puedes consultar tu factura PDF.";
-
-                // EL PAGO YA FUE CONFIRMADO. NO REVERTIRLO SI FALLA EL CORREO.
-                if (!correoDestino.isEmpty()) {
-                        try {
-                                IncidenteService.DocumentoFactura documento = facturacion
-                                                .obtenerDocumentoFacturaCliente(id, cliente.getId());
-                                FacturacionIncidente pagada = documento.factura();
-                                if (!id.equals(pagada.getIdFactura()) || !pagada.isPagada()) {
-                                        throw new IllegalStateException("Documento de factura no confirmado.");
-                                }
-                                Incidente incidente = obtenerIncidenteConEtiquetas(
-                                                auth, cliente.getId(), pagada.getIdIncidente());
-                                DatosFacturaPdf datosPdf = new DatosFacturaPdf(
-                                                nombreCompletoFactura(auth, cliente),
-                                                null, correoDestino, null, null,
-                                                incidente.getPlacaVehiculo(),
-                                                incidente.getVehiculoEtiqueta(),
-                                                pagada.getIdIncidente(), pagada.getIdProforma(),
-                                                null, null,
-                                                "PAGO SIMULADO ACADEMICO - SIN COBRO BANCARIO REAL",
-                                                pagada.getTotalPagado());
-
-                                EnvioFacturaService.ResultadoEnvio resultado = enviosFactura.enviarFactura(
-                                                idTransaccion, id, correoDestino, datosPdf,
-                                                construirLineasFacturaPdf(documento.detalles()));
-                                if (resultado.exitoso()) {
-                                        mensaje += " La factura fue enviada al correo seleccionado.";
-                                } else {
-                                        mensaje += " No se pudo confirmar el envío del correo.";
-                                }
-                        } catch (Exception ex) {
-                                LOGGER.warn("PAGO CONFIRMADO SIN CONFIRMACION DE ENVIO | FACTURA: {} | TIPO: {}",
-                                                id, ex.getClass().getSimpleName());
-                                mensaje += " No se pudo confirmar el envío del correo.";
-                        }
-                }
-
-                redirect.addFlashAttribute("mensajeExito", mensaje);
-                return "redirect:/cliente/facturas/pagadas";
         }
 
         @GetMapping("/facturas/{id}/pagar")

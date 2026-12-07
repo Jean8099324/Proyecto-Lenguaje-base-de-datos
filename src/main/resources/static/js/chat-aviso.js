@@ -144,7 +144,8 @@
     };
     function icono(nombre) {
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        for (const [clave, valor] of Object.entries({ viewBox: '0 0 24 24', width: '18', height: '18', fill: 'none',
+        for (const [clave, valor] of Object.entries({
+            viewBox: '0 0 24 24', width: '18', height: '18', fill: 'none',
             stroke: 'currentColor', 'stroke-width': '1.75', 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
             'aria-hidden': 'true', focusable: 'false' })) svg.setAttribute(clave, valor);
         // La puerta lleva más detalle: un poco más grande y de línea más fina para que se distinga.
@@ -201,8 +202,10 @@
         cabecera.addEventListener('pointerdown', evento => {
             if (evento.button !== 0 || evento.target.closest('button, a')) return;
             const caja = ventana.getBoundingClientRect();
-            agarre = { id: evento.pointerId, x: evento.clientX, y: evento.clientY,
-                dx: evento.clientX - caja.left, dy: evento.clientY - caja.top, moviendo: false };
+            agarre = {
+                id: evento.pointerId, x: evento.clientX, y: evento.clientY,
+                dx: evento.clientX - caja.left, dy: evento.clientY - caja.top, moviendo: false
+            };
         });
         cabecera.addEventListener('pointermove', evento => {
             if (!agarre || evento.pointerId !== agarre.id) return;
@@ -324,8 +327,10 @@
             marco.src = fila.pagina ? fila.pagina + '?embebido=1' : chat + '?embebido=1' + (fila.lista ? '&lista=1' : '') + hash;
             return;
         }
-        const pedido = { tipo: 'rescatevial-chat-ver', ...(fila.lista ? { lista: true }
-            : fila.hash ? { cuenta: decodeURIComponent(fila.hash) } : { contacto: fila.contacto }) };
+        const pedido = {
+            tipo: 'rescatevial-chat-ver', ...(fila.lista ? { lista: true }
+                : fila.hash ? { cuenta: decodeURIComponent(fila.hash) } : { contacto: fila.contacto })
+        };
         if (marco.dataset.listo) {
             marco.contentWindow?.postMessage({ ...pedido, foco: pedirFoco }, location.origin);
             if (pedirFoco) marco.contentWindow?.focus();
@@ -350,7 +355,7 @@
         evento.preventDefault();
         // El borde derecho alterna: con el chat a la vista lo esconde; si no, lo muestra.
         if (acceso?.classList.contains('observacion-borde') && ventana && !estaEscondida()
-                && !ventana.classList.contains('chat-flotante-precargada') && !estaMinimizada()) {
+            && !ventana.classList.contains('chat-flotante-precargada') && !estaMinimizada()) {
             esconder(true);
             return;
         }
@@ -449,8 +454,10 @@
             || evento.data?.tipo !== 'rescatevial-soporte-abrir') return;
         pedirFoco = true;
         const cliente = Number(evento.data.cliente);
-        abrirVentana({ contacto: 'soporte:' + cliente, nombre: String(evento.data.nombre || 'Cliente'),
-            pagina: soporte + '/clientes/' + cliente });
+        abrirVentana({
+            contacto: 'soporte:' + cliente, nombre: String(evento.data.nombre || 'Cliente'),
+            pagina: soporte + '/clientes/' + cliente
+        });
     });
 
     // Mensaje nuevo con la ventana minimizada: se marca la barra en lugar de abrirla de golpe.
@@ -525,7 +532,8 @@
         ponerInsignia();
         const anterior = base;
         if (anterior === null || datos.ultimoId > anterior) guardar(datos.ultimoId);
-        if (anterior === null || datos.ultimoId <= anterior || datos.sinLeer === 0) return;
+        if (datos.sinLeer === 0 || (anterior !== null && datos.ultimoId === anterior)) return;
+        if (anterior !== null && datos.ultimoId < anterior) guardar(datos.ultimoId);
         const aLaVista = ventana && !estaEscondida() && !estaMinimizada()
             && !ventana.classList.contains('chat-flotante-precargada');
         if (aLaVista) return; // La propia ventana muestra el mensaje y suena.
@@ -619,8 +627,10 @@
         const etiqueta = elemento('label', '', 'Correo para la copia');
         etiqueta.htmlFor = 'chat-salida-correo';
         const correo = elemento('input');
-        Object.assign(correo, { id: 'chat-salida-correo', type: 'email', maxLength: 254, autocomplete: 'email',
-            placeholder: 'tucorreo@ejemplo.com', value: datos.correo || '' });
+        Object.assign(correo, {
+            id: 'chat-salida-correo', type: 'email', maxLength: 254, autocomplete: 'email',
+            placeholder: 'tucorreo@ejemplo.com', value: datos.correo || ''
+        });
         campo.append(etiqueta, correo);
         function editarCorreo(enfocar = true) {
             destino.hidden = true;
