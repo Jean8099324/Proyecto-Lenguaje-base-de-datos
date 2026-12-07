@@ -36,6 +36,10 @@
                     </div>
 
                     <div class="detail-heading-actions">
+                        <a th:if="${esAdministrador}" th:href="@{/despacho}" class="btn-secondary-custom"><i
+                                class="bi bi-send"></i> Despacho</a>
+                        <a th:if="${esAdministrador}" th:href="@{/despacho} + '#tituloBolsaGrua'"
+                            class="btn-secondary-custom"><i class="bi bi-truck"></i> Grúas</a>
 
                         <a th:href="@{/incidentes/listado}" class="btn-secondary-custom">
                             <i class="bi bi-arrow-left"></i>

@@ -28,7 +28,8 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
- * Portal del operador de grúa: marcar entrada con su grúa, tomar el primer servicio de la bolsa
+ * Portal del operador de grúa: marcar entrada con su grúa, tomar el primer
+ * servicio de la bolsa
  * y luego Salir → Llegué → Vehículo cargado → Entrega en taller.
  */
 @Controller
@@ -56,10 +57,14 @@ public class GruaServicioController {
         this.historial = historial;
     }
 
-    /** Un servicio con los datos del incidente y el taller de destino para las listas. */
-    public record Fila(Servicio servicio, Incidente incidente, String taller) {}
+    /**
+     * Un servicio con los datos del incidente y el taller de destino para las
+     * listas.
+     */
+    public record Fila(Servicio servicio, Incidente incidente, String taller) {
+    }
 
-    @GetMapping({"", "/"})
+    @GetMapping({ "", "/" })
     public String listar(Model model, Authentication authentication) {
         Long operador = operador(authentication).getId();
         var turno = servicios.turno(operador).orElse(null);
@@ -116,12 +121,14 @@ public class GruaServicioController {
         if (servicio.porTomar()) {
             String bloqueo = bloqueo(id, operador);
             model.addAttribute("bloqueo", bloqueo);
-            // Sin turnos: el operador escoge la grúa al tomar; se propone la última que usó (aceptar o cambiar).
+            // Sin turnos: el operador escoge la grúa al tomar; se propone la última que usó
+            // (aceptar o cambiar).
             if (bloqueo == null && !servicios.conTurnos()) {
                 var gruas = servicios.gruasParaTomar(operador);
                 model.addAttribute("gruas", gruas);
                 Long ultima = servicios.ultimaGrua(operador).orElse(null);
-                model.addAttribute("gruaPropuesta", gruas.stream().anyMatch(g -> g.id().equals(ultima)) ? ultima : null);
+                model.addAttribute("gruaPropuesta",
+                        gruas.stream().anyMatch(g -> g.id().equals(ultima)) ? ultima : null);
             }
         }
         return "grua/servicios/detalle";
@@ -176,7 +183,9 @@ public class GruaServicioController {
         return volver(id);
     }
 
-    /* Motivo por el que el operador no puede tomar este servicio, o null si puede. */
+    /*
+     * Motivo por el que el operador no puede tomar este servicio, o null si puede.
+     */
     private String bloqueo(Long id, Long operador) {
         if (servicios.conTurnos() && servicios.turno(operador).isEmpty()) {
             return "Marca entrada con tu grúa para poder tomar servicios.";
@@ -215,7 +224,10 @@ public class GruaServicioController {
                 .orElse(null);
     }
 
-    /* Servicio por tomar visible para el operador: de su taller, o sin taller (lo puede tomar cualquiera). */
+    /*
+     * Servicio por tomar visible para el operador: de su taller, o sin taller (lo
+     * puede tomar cualquiera).
+     */
     private boolean enMiTaller(Servicio servicio, Long operador) {
         Long taller = tallerDe(operador);
         return servicio.taller() == null ? !servicios.conTurnos() : servicio.taller().equals(taller);
@@ -226,7 +238,10 @@ public class GruaServicioController {
         return personalTaller.tallerDeUsuario(operador).orElse(null);
     }
 
-    /* Grúas disponibles en Oracle del taller del operador, menos las tomadas por turnos simulados. */
+    /*
+     * Grúas disponibles en Oracle del taller del operador, menos las tomadas por
+     * turnos simulados.
+     */
     private List<UnidadDisponibleDespacho> gruasLibres(Long taller) {
         Set<Long> enUso = servicios.gruasEnUso();
         return despacho.unidadesDisponibles().stream()
