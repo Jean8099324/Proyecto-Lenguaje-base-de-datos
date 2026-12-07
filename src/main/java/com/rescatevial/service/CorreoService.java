@@ -382,10 +382,10 @@ public class CorreoService {
 
                 // CONTENIDO DEL CORREO ELECTRONICO
 
-                helper.setText("""
+                String texto = """
                                 Estimado cliente:
 
-                                Le informamos que su pago simulado ha sido
+                                Le informamos que su pago ha sido
                                 procesado y confirmado exitosamente en
                                 nuestro sistema Rescate Vial CR.
 
@@ -396,30 +396,49 @@ public class CorreoService {
                                 de los servicios, repuestos, importes
                                 y pagos registrados en nuestro sistema.
 
-                                El saldo pendiente de la factura ha sido
-                                cancelado en su totalidad.
-
-                                AVISO IMPORTANTE:
-
-                                Rescate Vial CR es un proyecto académico.
-
-                                La transacción corresponde a una simulación
-                                de pago realizada con fines educativos.
-
-                                No se ha realizado ningún cobro bancario
-                                real ni movimiento de dinero.
-
-                                El envío de este correo electrónico es real,
-                                pero la transacción y el documento adjunto
-                                corresponden a una demostración académica.
-
                                 Gracias por utilizar Rescate Vial CR.
 
                                 Atentamente,
 
                                 Departamento de Facturación
                                 Rescate Vial CR.
-                                """, false);
+                                """;
+
+                String html = """
+                                <!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"></head>
+                                <body style="margin:0;padding:0;background:#f2f5f8;font-family:'Segoe UI',Arial,sans-serif">
+                                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f5f8;padding:24px 12px">
+                                <tr><td align="center">
+                                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:14px;overflow:hidden">
+                                  <tr><td style="background:#102a43;padding:20px 24px">
+                                    <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+                                      <td><img src="cid:logo" width="44" height="44" alt="Rescate Vial CR" style="display:block;border-radius:10px"></td>
+                                      <td style="padding-left:12px;color:#ffffff;font-size:18px;font-weight:700">Rescate Vial CR
+                                        <div style="font-size:12px;font-weight:400;color:#c3d3e2">Gestión de Asistencia Vial</div></td>
+                                    </tr></table>
+                                  </td></tr>
+                                  <tr><td style="padding:24px;font-size:15px;line-height:1.6;color:#1f3347">
+                                    <p>Estimado cliente:</p>
+                                    <p>Le informamos que su pago ha sido procesado y confirmado exitosamente en nuestro sistema Rescate Vial CR.</p>
+                                    <p>Adjuntamos la factura correspondiente a los servicios registrados.</p>
+                                    <p>En el documento encontrará el detalle de los servicios, repuestos, importes y pagos registrados en nuestro sistema.</p>
+                                    <p>Gracias por utilizar Rescate Vial CR.</p>
+                                    <p>Atentamente,</p>
+                                    <p><strong>Departamento de Facturación</strong><br>Rescate Vial CR.</p>
+                                  </td></tr>
+                                </table>
+                                </td></tr></table>
+                                </body></html>
+                                """;
+
+                helper.setText(texto, html);
+
+                // INCORPORAR LOGO INSTITUCIONAL
+
+                helper.addInline(
+                                "logo",
+                                new ClassPathResource("static/img/logo-factura.png"),
+                                "image/png");
 
                 // ADJUNTAR DOCUMENTO PDF
 

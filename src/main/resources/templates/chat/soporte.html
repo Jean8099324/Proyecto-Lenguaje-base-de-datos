@@ -1,7 +1,10 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
+
 <head th:replace="~{fragments/head :: head('Mensajes', false)}"></head>
-<body class="chat-embebido soporte-pagina" th:classappend="${modoSoporte == 'asesor'} ? 'soporte-asesor' : 'soporte-cliente'">
+
+<body class="chat-embebido soporte-pagina"
+    th:classappend="${modoSoporte == 'asesor'} ? 'soporte-asesor' : 'soporte-cliente'">
     <main class="soporte">
         <!-- Asesor: estado del caso y botón para darlo por atendido. -->
         <div class="soporte-barra" th:if="${modoSoporte == 'asesor'}">
@@ -14,7 +17,9 @@
         <p class="soporte-duracion" hidden>
             <i class="bi bi-clock-history" aria-hidden="true"></i>
             Esta conversación estará disponible por 24 horas desde el último mensaje.
-            <span th:text="${modoSoporte == 'asesor'} ? 'Después se envía una copia al correo registrado del cliente.' : 'Después recibirás una copia en tu correo registrado.'">Después recibirás una copia en tu correo registrado.</span>
+            <span
+                th:text="${modoSoporte == 'asesor'} ? 'Después se envía una copia al correo registrado del cliente.' : 'Después recibirás una copia en tu correo registrado.'">Después
+                recibirás una copia en tu correo registrado.</span>
         </p>
         <ol id="soporte-mensajes" class="soporte-mensajes" aria-live="polite"></ol>
         <p id="soporte-aviso" class="soporte-aviso" role="status"></p>
@@ -22,12 +27,15 @@
             <div class="soporte-redactor">
                 <label for="soporte-texto" class="visually-hidden">Mensaje</label>
                 <textarea id="soporte-texto" rows="1" maxlength="2000" required
-                          th:placeholder="${modoSoporte == 'asesor'} ? 'Responde al cliente…' : 'Escribe tu mensaje…'"></textarea>
-                <button type="submit" title="Enviar" aria-label="Enviar"><i class="bi bi-send-fill" aria-hidden="true"></i></button>
+                    th:placeholder="${modoSoporte == 'asesor'} ? 'Responde al cliente…' : 'Escribe tu mensaje…'"></textarea>
+                <button type="submit" title="Enviar" aria-label="Enviar"><i class="bi bi-send-fill"
+                        aria-hidden="true"></i></button>
             </div>
         </form>
     </main>
-    <script defer th:src="@{/js/soporte.js(v='20261206-sinterminar')}" th:data-modo="${modoSoporte}" th:data-api="${apiSoporte}"
-            th:data-csrf-header="${_csrf.headerName}" th:data-csrf-token="${_csrf.token}"></script>
+    <script defer th:src="@{/js/soporte.js(v='20261206-sinterminar')}" th:data-modo="${modoSoporte}"
+        th:data-api="${apiSoporte}" th:data-csrf-header="${_csrf.headerName}"
+        th:data-csrf-token="${_csrf.token}"></script>
 </body>
+
 </html>

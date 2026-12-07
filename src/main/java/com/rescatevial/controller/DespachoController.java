@@ -34,9 +34,9 @@ public class DespachoController {
     private final PersonalTaller personalTaller;
 
     public DespachoController(DespachoService despachoService, UsuarioService usuarioService,
-                              AsignacionTecnico asignacionTecnico, IncidenteService incidenteService,
-                              TecnicoAtencion atencion, TallerService talleres, ServicioGrua servicioGrua,
-                              PersonalTaller personalTaller) {
+            AsignacionTecnico asignacionTecnico, IncidenteService incidenteService,
+            TecnicoAtencion atencion, TallerService talleres, ServicioGrua servicioGrua,
+            PersonalTaller personalTaller) {
         this.personalTaller = personalTaller;
         this.servicioGrua = servicioGrua;
         this.atencion = atencion;
@@ -47,16 +47,22 @@ public class DespachoController {
         this.incidenteService = incidenteService;
     }
 
-    /** Orden de atención de un técnico, solo de consulta: primero que llega, primero que sale. */
+    /**
+     * Orden de atención de un técnico, solo de consulta: primero que llega, primero
+     * que sale.
+     */
     public record ColaTecnico(Usuario tecnico, List<Long> enAtencion, List<FilaCola> pendientes) {
         public String nombre() {
             return tecnico.getNombre() + " " + tecnico.getPrimerApellido();
         }
     }
 
-    /** Un pendiente en la cola: posición 1 = el siguiente que atenderá el técnico. */
+    /**
+     * Un pendiente en la cola: posición 1 = el siguiente que atenderá el técnico.
+     */
     public record FilaCola(int posicion, Long incidente, String placa,
-                           String observaciones, String asignado) {}
+            String observaciones, String asignado) {
+    }
 
     @GetMapping
     public String pantalla(@RequestParam(defaultValue = "1") int pagina, Model model) {
@@ -70,7 +76,8 @@ public class DespachoController {
             resultado = despachoService.pendientes(paginaActual, tamanioPagina);
         }
         var unidades = despachoService.unidadesDisponibles();
-        // ACCIÓN SIMULADA: Oracle aún los ve como REPORTADO; se ocultan los ya asignados en memoria.
+        // ACCIÓN SIMULADA: Oracle aún los ve como REPORTADO; se ocultan los ya
+        // asignados en memoria.
         var pendientes = resultado.incidentes().stream()
                 .filter(incidente -> asignacionTecnico.asignacion(incidente.getId()).isEmpty())
                 .toList();
@@ -84,7 +91,8 @@ public class DespachoController {
                 .collect(java.util.stream.Collectors.toSet()));
         model.addAttribute("unidadesDisponibles", unidades);
         model.addAttribute("tecnicos", usuarioService.tecnicosActivos());
-        // Despacho elige el taller de cada incidente y solo ve los inspectores de ese taller.
+        // Despacho elige el taller de cada incidente y solo ve los inspectores de ese
+        // taller.
         model.addAttribute("talleresDespacho", talleres.disponibles(null));
         model.addAttribute("tallerDeTecnico", personalTaller.usuarios());
         model.addAttribute("totalPendientes", totalPendientes);
@@ -100,19 +108,26 @@ public class DespachoController {
                 .map(t -> new TurnoOperador(t.operadorNombre(), t.gruaEtiqueta(), nombreTaller(t.taller()),
                         servicioGrua.enCurso(t.operador()).map(item -> item.incidente()).orElse(null)))
                 .toList());
-        // Alerta por taller: hay casos esperando y ningún operador en turno de ese taller está libre.
-        // Sin turnos (Oracle) no se sabe quién está trabajando: no se muestra la alerta.
-        model.addAttribute("talleresSinOperador", !servicioGrua.conTurnos() ? List.of() : servicioGrua.porTomar().stream()
-                .map(item -> item.taller())
-                .distinct()
-                .filter(taller -> turnos.stream().noneMatch(t -> Objects.equals(t.taller(), taller)
-                        && servicioGrua.disponible(t.operador())))
-                .map(this::nombreTaller)
-                .toList());
+        // Alerta por taller: hay casos esperando y ningún operador en turno de ese
+        // taller está libre.
+        // Sin turnos (Oracle) no se sabe quién está trabajando: no se muestra la
+        // alerta.
+        model.addAttribute("talleresSinOperador",
+                !servicioGrua.conTurnos() ? List.of()
+                        : servicioGrua.porTomar().stream()
+                                .map(item -> item.taller())
+                                .distinct()
+                                .filter(taller -> turnos.stream().noneMatch(t -> Objects.equals(t.taller(), taller)
+                                        && servicioGrua.disponible(t.operador())))
+                                .map(this::nombreTaller)
+                                .toList());
         return "despacho/listado";
     }
 
-    /* Pide la grúa sin inspección: el caso queda en la bolsa del taller del incidente. */
+    /*
+     * Pide la grúa sin inspección: el caso queda en la bolsa del taller del
+     * incidente.
+     */
     @PostMapping("/pedir-grua")
     public String pedirGrua(@RequestParam Long idIncidente, RedirectAttributes redirect) {
         try {
@@ -127,11 +142,11 @@ public class DespachoController {
 
     @PostMapping("/asignar")
     public String asignar(@RequestParam Long idIncidente,
-                          @RequestParam(required = false) Long idTaller,
-                          @RequestParam Long idResponsable,
-                          @RequestParam(required = false) String observaciones,
-                          Authentication authentication,
-                          RedirectAttributes redirect) {
+            @RequestParam(required = false) Long idTaller,
+            @RequestParam Long idResponsable,
+            @RequestParam(required = false) String observaciones,
+            Authentication authentication,
+            RedirectAttributes redirect) {
         try {
             boolean tecnicoActivo = usuarioService.tecnicosActivos().stream()
                     .anyMatch(tecnico -> Objects.equals(tecnico.getId(), idResponsable));
@@ -158,11 +173,18 @@ public class DespachoController {
         return "redirect:/despacho";
     }
 
-    /** Caso D en la bolsa de grúa, tal como lo ve Despacho (solo consulta: lo toma el operador). */
-    public record CasoBolsa(int posicion, Long incidente, String placa, String taller, String hallazgos, String desde) {}
+    /**
+     * Caso D en la bolsa de grúa, tal como lo ve Despacho (solo consulta: lo toma
+     * el operador).
+     */
+    public record CasoBolsa(int posicion, Long incidente, String placa, String taller, String hallazgos, String desde) {
+    }
 
-    /** Operador en turno: con qué grúa y qué servicio atiende (null = disponible). */
-    public record TurnoOperador(String operador, String grua, String taller, Long atendiendo) {}
+    /**
+     * Operador en turno: con qué grúa y qué servicio atiende (null = disponible).
+     */
+    public record TurnoOperador(String operador, String grua, String taller, Long atendiendo) {
+    }
 
     private String nombreTaller(Long taller) {
         return taller == null ? "Sin taller"
@@ -173,7 +195,8 @@ public class DespachoController {
         var formato = java.time.format.DateTimeFormatter.ofPattern("dd/MM HH:mm");
         var bolsa = servicioGrua.porTomar();
         List<CasoBolsa> casos = new java.util.ArrayList<>();
-        // Cada taller tiene su propia bolsa: la posición se cuenta dentro del taller de destino.
+        // Cada taller tiene su propia bolsa: la posición se cuenta dentro del taller de
+        // destino.
         var posiciones = new java.util.HashMap<Long, Integer>();
         for (var s : bolsa) {
             int posicion = posiciones.merge(s.taller() == null ? -1L : s.taller(), 1, (a, b) -> a + b);
@@ -187,7 +210,10 @@ public class DespachoController {
         return casos;
     }
 
-    /* Colas de los técnicos activos que tienen algo asignado. En modo real: FIDE_OBTENER_COLA_INSPECTOR_SP. */
+    /*
+     * Colas de los técnicos activos que tienen algo asignado. En modo real:
+     * FIDE_OBTENER_COLA_INSPECTOR_SP.
+     */
     private List<ColaTecnico> colas() {
         var formato = java.time.format.DateTimeFormatter.ofPattern("dd/MM HH:mm");
         return usuarioService.tecnicosActivos().stream()

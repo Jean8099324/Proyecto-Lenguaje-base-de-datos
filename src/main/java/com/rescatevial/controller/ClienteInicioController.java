@@ -39,6 +39,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -2845,9 +2846,8 @@ public class ClienteInicioController {
         /*
          * CONSULTAR CORREOS ACTIVOS DEL CLIENTE
          *
-         * SOLAMENTE SE PERMITE UTILIZAR
-         * CORREOS REGISTRADOS EN ORACLE
-         * QUE PERTENEZCAN AL CLIENTE.
+         * LOS CORREOS REGISTRADOS SE PRESENTAN
+         * COMO SUGERENCIAS OPCIONALES.
          */
 
         private List<String> obtenerCorreosActivos(
@@ -2867,6 +2867,145 @@ public class ClienteInicioController {
                                 .distinct()
                                 .sorted()
                                 .toList();
+        }
+
+        /*
+         * PROCESAR PAGO COMPLETO SIMULADO.
+         * EL CLIENTE Y EL MONTO SE VALIDAN EN EL SERVIDOR.
+         * EL ENVIO SE REALIZA DESPUES DE CONFIRMAR EL PAGO.
+         */
+        @PostMapping("/facturas/{id}/pagar")
+        public Object procesarPagoFactura(
+                        @PathVariable Long id,
+                        @RequestParam Long idMetodoPago,
+                        @RequestParam(defaultValue = "") String correoFactura,
+                        @RequestHeader(value = "X-Requested-With", required = false) String tipoSolicitud,
+                        Authentication auth,
+                        RedirectAttributes redirect) {
+
+                boolean ajax = "XMLHttpRequest".equals(tipoSolicitud);
+                Usuario cliente = portal.actual(auth);
+                validarServiciosFinancieros();
+                FacturacionIncidente factura = buscarFacturaCliente(id, cliente.getId());
+
+                if (factura.isPagada()) {
+                        if (ajax)
+                                return ResponseEntity.ok(Map.of("pagoConfirmado", true, "yaPagada", true, "mensaje",
+                                                "La factura ya está pagada.", "estadoCorreo", "NO_SOLICITADO",
+                                                "destino", "/cliente/facturas/pagadas"));
+                        redirect.addFlashAttribute("mensajeExito", "La factura ya está pagada.");
+                        return "redirect:/cliente/facturas/pagadas";
+                }
+
+                if (!factura.isPendiente() || !factura.isPuedePagar()) {
+                        throw new IllegalStateException("La factura no está disponible para pagar.");
+                }
+
+                if (transaccionesPago == null || !transaccionesPago.simulacionDisponible()) {
+                        throw new IllegalStateException("La simulación no está disponible.");
+                }
+
+                // VALIDAR DESTINATARIO ANTES DE REGISTRAR EL PAGO.
+                String correoDestino = correoFactura.trim();
+                if (!correoDestino.isEmpty()) {
+                        if (enviosFactura == null
+                                        || !correoValidoParaFactura(correoDestino)) {
+                                if (ajax)
+                                        return ResponseEntity.badRequest().body(Map.of("pagoConfirmado", false,
+                                                        "mensaje", "Ingresa un correo válido o continúa sin envío.",
+                                                        "destino", "/cliente/facturas/" + id + "/pagar"));
+                                redirect.addFlashAttribute("mensajeError",
+                                                "Ingresa un correo válido o continúa sin envío.");
+                                return "redirect:/cliente/facturas/" + id + "/pagar";
+                        }
+                }
+
+                // ORACLE CALCULA EL SALDO Y REGISTRA EL PAGO EN UNA SOLA TRANSACCION.
+                Long idTransaccion;
+                try {
+                        idTransaccion = transaccionesPago.procesarPagoSimuladoCompleto(
+                                        id, idMetodoPago, cliente.getId());
+                } catch (DataAccessException | IllegalStateException | IllegalArgumentException ex) {
+                        LOGGER.error("NO SE CONFIRMO EL PAGO | FACTURA: {}", id, ex);
+                        if (ajax)
+                                return ResponseEntity.status(409).body(Map.of("pagoConfirmado", false, "mensaje",
+                                                "No se pudo confirmar el pago. Revisa el estado de la factura.",
+                                                "destino", "/cliente/facturas/pagadas"));
+                        redirect.addFlashAttribute("mensajeError",
+                                        "No se pudo confirmar el pago. Revisa el estado de la factura.");
+                        return "redirect:/cliente/facturas/" + id + "/pagar";
+                }
+
+                String mensaje = "Pago simulado completo confirmado. Puedes consultar tu factura PDF.";
+
+                String estadoCorreo = "NO_SOLICITADO";
+
+                // EL PAGO YA FUE CONFIRMADO. NO REVERTIRLO SI FALLA EL CORREO.
+                if (!correoDestino.isEmpty()) {
+                        estadoCorreo = "NO_CONFIRMADO";
+                        try {
+                                IncidenteService.DocumentoFactura documento = facturacion
+                                                .obtenerDocumentoFacturaCliente(id, cliente.getId());
+                                FacturacionIncidente pagada = documento.factura();
+                                if (!id.equals(pagada.getIdFactura()) || !pagada.isPagada()) {
+                                        throw new IllegalStateException("Documento de factura no confirmado.");
+                                }
+                                Incidente incidente = obtenerIncidenteConEtiquetas(
+                                                auth, cliente.getId(), pagada.getIdIncidente());
+                                DatosFacturaPdf datosPdf = new DatosFacturaPdf(
+                                                nombreCompletoFactura(auth, cliente),
+                                                null, null, null, null,
+                                                incidente.getPlacaVehiculo(),
+                                                incidente.getVehiculoEtiqueta(),
+                                                pagada.getIdIncidente(), pagada.getIdProforma(),
+                                                null, null,
+                                                "PAGO SIMULADO ACADEMICO - SIN COBRO BANCARIO REAL",
+                                                pagada.getTotalPagado());
+
+                                EnvioFacturaService.ResultadoEnvio resultado = enviosFactura.enviarFactura(
+                                                idTransaccion, id, correoDestino, datosPdf,
+                                                construirLineasFacturaPdf(documento.detalles()));
+                                if (resultado.exitoso()) {
+                                        estadoCorreo = "ENVIADO";
+                                        mensaje += " La factura fue enviada al correo seleccionado.";
+                                } else {
+                                        mensaje += " No se pudo confirmar el envío del correo.";
+                                }
+                        } catch (Exception ex) {
+
+                                LOGGER.error(
+                                                "ERROR AL ENVIAR FACTURA PDF | FACTURA: {}",
+                                                id,
+                                                ex);
+
+                                mensaje += " No se pudo confirmar el envío del correo.";
+                        }
+                }
+
+                if (ajax)
+                        return ResponseEntity.ok(Map.of("pagoConfirmado", true, "yaPagada", false, "mensaje",
+                                        "Tu pago simulado se realizó correctamente. Puedes consultar tu factura PDF.",
+                                        "estadoCorreo", estadoCorreo, "correoDestino", correoDestino, "destino",
+                                        "/cliente/facturas/pagadas"));
+                redirect.addFlashAttribute("mensajeExito", mensaje);
+                return "redirect:/cliente/facturas/pagadas";
+        }
+
+        // VALIDAR UNA SOLA DIRECCION DE CORREO, SIN EXIGIR REGISTRO PREVIO.
+        private boolean correoValidoParaFactura(String correo) {
+                if (correo.length() > 254 || correo.chars().anyMatch(ch -> Character.isWhitespace(ch)
+                                || Character.isISOControl(ch)) || correo.contains(",") || correo.contains(";")) {
+                        return false;
+                }
+                try {
+                        jakarta.mail.internet.InternetAddress direccion = new jakarta.mail.internet.InternetAddress(
+                                        correo, true);
+                        direccion.validate();
+                        return direccion.getPersonal() == null && correo.equals(direccion.getAddress())
+                                        && correo.matches("[^@]+@[^@]+[.][^@.]+");
+                } catch (jakarta.mail.internet.AddressException ex) {
+                        return false;
+                }
         }
 
         @GetMapping("/facturas/{id}/pagar")
@@ -3066,14 +3205,12 @@ public class ClienteInicioController {
                                         cliente.getId(), ex);
                 }
 
-                String correoFactura = correosActivos.size() == 1
-                                ? correosActivos.get(0)
-                                : "";
+                String correoFactura = "";
 
                 model.addAttribute("correosActivos", correosActivos);
                 model.addAttribute("correoFactura", correoFactura);
                 model.addAttribute("envioFacturaDisponible",
-                                enviosFactura != null && !correosActivos.isEmpty());
+                                enviosFactura != null);
                 model.addAttribute("modoSimulacion", true);
                 model.addAttribute("procesamientoDisponible",
                                 transaccionesPago != null

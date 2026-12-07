@@ -239,29 +239,61 @@
     poner('vence', vence.value || 'MM/AA');
 })();
 
-/* EVITAR ENVIOS DUPLICADOS DEL FORMULARIO DE PAGO. */
+/* PROCESAMIENTO Y CONFIRMACION DEL PAGO */
 (() => {
     const formulario = document.querySelector('.rv-pago-formulario');
-    if (!formulario || !formulario.addEventListener || !formulario.querySelector) return;
+    if (!formulario) return;
     const boton = formulario.querySelector('button[type="submit"]');
-    if (!boton) return;
-    let enviando = false;
-    formulario.addEventListener('submit', evento => {
-        if (enviando || boton.disabled) {
-            evento.preventDefault();
-            return;
+    const obtener = id => document.getElementById(id);
+    const modal = obtener('rvModalPago');
+    if (!boton || !modal) return;
+    const spinner = obtener('rvSpinnerPago'), exito = obtener('rvPagoExitoso'), error = obtener('rvPagoError');
+    const titulo = obtener('rvTituloPago'), mensaje = obtener('rvMensajePago'), correo = obtener('rvResultadoCorreo'), continuar = obtener('rvContinuarPago');
+    let enviando = false, destino = null;
+    const lista = [];
+    const rutaFacturas = new URL('../pagadas', formulario.action).href;
+    function mostrarResultado(ok, resultado) {
+        spinner.hidden = true; exito.hidden = !ok; error.hidden = ok;
+        titulo.className = ok ? 'rv-titulo-exitoso' : 'rv-titulo-error';
+        titulo.textContent = ok ? (resultado.yaPagada ? 'FACTURA YA PAGADA' : '¡PAGO CONFIRMADO CON ÉXITO!') : 'PAGO NO CONFIRMADO';
+        mensaje.textContent = resultado.mensaje;
+        correo.hidden = true;
+        if (ok && resultado.estadoCorreo === 'ENVIADO') {
+            correo.hidden = false; correo.className = 'rv-resultado-correo';
+            correo.textContent = 'Factura PDF enviada al correo: ' + resultado.correoDestino;
+        } else if (ok && resultado.estadoCorreo === 'NO_CONFIRMADO') {
+            correo.hidden = false; correo.className = 'rv-resultado-correo rv-correo-advertencia';
+            correo.textContent = 'Pago confirmado. No se pudo confirmar el envío del correo. Puedes consultar el PDF.';
         }
-        enviando = true;
-        boton.disabled = true;
-        boton.setAttribute('aria-busy', 'true');
-    });
-    if (typeof window !== 'undefined' && window.addEventListener) {
-        window.addEventListener('pageshow', evento => {
-            if (evento.persisted && enviando) {
-                enviando = false;
-                boton.disabled = false;
-                boton.removeAttribute('aria-busy');
-            }
-        });
+        destino = resultado.destino || rutaFacturas;
+        continuar.textContent = ok ? 'Continuar' : 'Consultar facturas';
+        continuar.hidden = false; continuar.focus();
     }
+    formulario.addEventListener('submit', async evento => {
+        evento.preventDefault();
+        if (enviando || boton.disabled || !formulario.reportValidity()) return;
+        enviando = true;
+        const datos = new FormData(formulario);
+        boton.disabled = true; boton.setAttribute('aria-busy', 'true');
+        modal.hidden = false; spinner.hidden = false; exito.hidden = true; error.hidden = true; continuar.hidden = true; correo.hidden = true;
+        titulo.textContent = 'PROCESANDO PAGO'; mensaje.textContent = 'Validando la transacción bancaria. Por favor, espera.';
+        for (const elemento of document.body.children) {
+            if (elemento !== modal && !elemento.matches('script,style,link')) { lista.push([elemento, elemento.inert]); elemento.inert = true; }
+        }
+        document.body.classList.add('rv-pago-bloqueado'); modal.focus();
+        const minimo = new Promise(resolve => setTimeout(resolve, 3000));
+        try {
+            const respuesta = await fetch(formulario.action, { method: 'POST', body: new URLSearchParams(datos), credentials: 'same-origin', redirect: 'error', headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+            if (!(respuesta.headers.get('content-type') || '').includes('application/json')) throw new Error('Respuesta no reconocida');
+            const resultado = await respuesta.json(); await minimo;
+            mostrarResultado(respuesta.ok && resultado.pagoConfirmado === true, resultado);
+        } catch (e) {
+            await minimo; mostrarResultado(false, { mensaje: 'No se pudo verificar el resultado. Consulta tus facturas antes de volver a pagar.', destino: rutaFacturas });
+        } finally { boton.removeAttribute('aria-busy'); }
+    });
+    continuar.addEventListener('click', () => {
+        const url = new URL(destino || rutaFacturas, window.location.origin);
+        if (url.origin === window.location.origin) window.location.assign(url.href);
+    });
+    window.addEventListener('pageshow', evento => { if (evento.persisted && enviando) window.location.reload(); });
 })();

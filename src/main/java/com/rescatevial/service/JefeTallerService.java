@@ -39,10 +39,19 @@ public class JefeTallerService {
         jefeTallerRepository.iniciarDiagnostico(idIncidente, idUsuario);
     }
 
-    // INICIAR REPARACION EN UNA TRANSACCION
     @Transactional(rollbackFor = Exception.class)
     public void iniciarReparacion(Long idIncidente, Long idUsuario) {
         jefeTallerRepository.iniciarReparacion(idIncidente, idUsuario);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void finalizarReparacion(Long idIncidente, Long idUsuario) {
+        jefeTallerRepository.finalizarReparacion(idIncidente, idUsuario);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void entregarVehiculo(Long idIncidente, Long idUsuario) {
+        jefeTallerRepository.entregarVehiculo(idIncidente, idUsuario);
     }
 
     @Transactional(readOnly = true)
@@ -55,18 +64,21 @@ public class JefeTallerService {
         jefeTallerRepository.consumirRepuesto(idIncidente, idUsuario, idReserva);
     }
 
-    @Transactional(rollbackFor = Exception.class)
-    public void finalizarReparacion(Long idIncidente, Long idUsuario) {
-        jefeTallerRepository.finalizarReparacion(idIncidente, idUsuario);
-    }
-
-    // CONSULTAR INVENTARIO SIN MODIFICAR EXISTENCIAS
     @Transactional(readOnly = true)
     public List<RepuestoDiagnostico> consultarRepuestos(Long idIncidente, Long idUsuario) {
         return jefeTallerRepository.consultarRepuestos(idIncidente, idUsuario);
     }
 
-    // EJECUTAR LOS TRES PROCEDIMIENTOS EN UNA SOLA TRANSACCION
+    @Transactional(readOnly = true)
+    public List<Long> consultarEntregables(Long idUsuario) {
+        return jefeTallerRepository.consultarEntregables(idUsuario);
+    }
+
+    @Transactional(readOnly = true)
+    public List<java.util.Map<String, Object>> consultarHistorialReparaciones(Long idUsuario) {
+        return jefeTallerRepository.consultarHistorialReparaciones(idUsuario);
+    }
+
     @Transactional(rollbackFor = Exception.class)
     public Long generarProforma(Long idIncidente, Long idUsuario, String descripcion,
             java.math.BigDecimal horas, java.time.LocalDate fechaEntrega,
@@ -76,33 +88,27 @@ public class JefeTallerService {
                 || fechaEntrega.isBefore(java.time.LocalDate.now(java.time.ZoneId.of("America/Costa_Rica")))) {
             throw new IllegalArgumentException("Complete el diagnostico, las horas y la fecha de entrega valida.");
         }
-        if (idsRepuestos.size() != cantidades.size()) {
+        if (idsRepuestos.size() != cantidades.size())
             throw new IllegalArgumentException("La seleccion de repuestos no es valida.");
-        }
         List<RepuestoDiagnostico> disponibles = consultarRepuestos(idIncidente, idUsuario);
         java.util.Map<Long, Long> seleccion = new java.util.TreeMap<>();
         for (int i = 0; i < idsRepuestos.size(); i++) {
             Long id = idsRepuestos.get(i);
             Long cantidad = cantidades.get(i);
-            if (id == null || cantidad == null || cantidad < 0 || seleccion.containsKey(id)) {
+            if (id == null || cantidad == null || cantidad < 0 || seleccion.containsKey(id))
                 throw new IllegalArgumentException("Cantidad o repuesto no valido.");
-            }
-            RepuestoDiagnostico repuesto = disponibles.stream()
-                    .filter(r -> id.equals(r.idRepuesto())).findFirst()
+            RepuestoDiagnostico repuesto = disponibles.stream().filter(r -> id.equals(r.idRepuesto())).findFirst()
                     .orElseThrow(() -> new IllegalArgumentException("Repuesto no compatible."));
-            if (cantidad > Math.max(0, repuesto.cantidadDisponible())) {
+            if (cantidad > Math.max(0, repuesto.cantidadDisponible()))
                 throw new IllegalArgumentException("Existencias insuficientes para " + repuesto.nombre());
-            }
             seleccion.put(id, cantidad);
         }
-        Long idProforma = jefeTallerRepository.registrarDiagnostico(idIncidente, idUsuario,
-                descripcion.trim(), horas, fechaEntrega);
-        for (var entrada : seleccion.entrySet()) {
-            if (entrada.getValue() > 0) {
-                jefeTallerRepository.registrarRepuesto(idIncidente, idUsuario, idProforma,
-                        entrada.getKey(), entrada.getValue());
-            }
-        }
+        Long idProforma = jefeTallerRepository.registrarDiagnostico(idIncidente, idUsuario, descripcion.trim(), horas,
+                fechaEntrega);
+        for (var entrada : seleccion.entrySet())
+            if (entrada.getValue() > 0)
+                jefeTallerRepository.registrarRepuesto(idIncidente, idUsuario, idProforma, entrada.getKey(),
+                        entrada.getValue());
         jefeTallerRepository.finalizarDiagnostico(idIncidente, idUsuario, idProforma);
         return idProforma;
     }

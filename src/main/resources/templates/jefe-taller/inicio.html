@@ -107,7 +107,7 @@
                         <a class="cliente-acceso-card" href="#historial">
                             <div class="cliente-acceso-icon"><i class="bi bi-clock-history"></i></div>
                             <div>
-                                <h4>Historial</h4>
+                                <h4>Historial de reparaciones</h4>
                                 <p><strong th:text="${totalHistorial}">0</strong> incidentes</p>
                             </div>
                             <i class="bi bi-chevron-right"></i>
@@ -374,6 +374,7 @@
                                     <th>HORA</th>
                                     <th>ESTADO</th>
                                     <th>DETALLE</th>
+                                    <th>ENTREGA</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -386,6 +387,17 @@
                                     <td
                                         th:text="${i.detallesIncidente() == null ? 'Sin detalle' : i.detallesIncidente()}">
                                     </td>
+                                    <td>
+                                        <form th:if="${entregables.contains(i.idIncidente())}"
+                                            th:action="@{/jefe-taller/incidentes/{idIncidente}/entregar(idIncidente=${i.idIncidente()})}"
+                                            method="post"
+                                            onsubmit="return confirm('¿Confirma que el vehículo fue entregado físicamente al cliente?');">
+                                            <button class="btn-primary-custom" type="submit"><i
+                                                    class="bi bi-check-circle"></i> Entregar vehículo</button>
+                                        </form>
+                                        <span th:unless="${entregables.contains(i.idIncidente())}"
+                                            class="text-secondary">Pendiente de autorización de retiro</span>
+                                    </td>
                                 </tr>
                             </tbody>
                         </table>
@@ -394,34 +406,38 @@
                 <section class="dashboard-card portal-section" id="historial">
                     <div class="card-header-custom">
                         <div>
-                            <h3><i class="bi bi-clock-history"></i> Historial</h3>
-                            <p>Incidentes finalizados.</p>
-                        </div>
-                        <strong th:text="${totalHistorial}">0</strong>
+                            <h3><i class="bi bi-clock-history"></i> Historial de reparaciones</h3>
+                            <p>Vehículos entregados. Solo consulta técnica.</p>
+                        </div><strong th:text="${totalHistorial}">0</strong>
                     </div>
-                    <p class="text-secondary" th:if="${#lists.isEmpty(historial)}">No hay incidentes en esta etapa.</p>
-                    <div class="table-responsive" th:unless="${#lists.isEmpty(historial)}">
+                    <p class="text-secondary" th:if="${#lists.isEmpty(historialReparaciones)}">No hay reparaciones
+                        entregadas.</p>
+                    <div class="table-responsive" th:unless="${#lists.isEmpty(historialReparaciones)}">
                         <table>
                             <thead>
                                 <tr>
                                     <th>INCIDENTE</th>
                                     <th>PLACA</th>
-                                    <th>FECHA</th>
-                                    <th>HORA</th>
+                                    <th>CLIENTE</th>
+                                    <th>DIAGNÓSTICO</th>
+                                    <th>INICIO</th>
+                                    <th>FIN</th>
+                                    <th>PROFORMA</th>
                                     <th>ESTADO</th>
-                                    <th>DETALLE</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr th:each="i : ${historial}">
-                                    <td th:text="${i.idIncidente()}"></td>
-                                    <td><strong th:text="${i.placa()}"></strong></td>
-                                    <td th:text="${i.fechaReporte()}"></td>
-                                    <td th:text="${i.horaReporte()}"></td>
-                                    <td th:text="${i.nombreEstado()}"></td>
-                                    <td
-                                        th:text="${i.detallesIncidente() == null ? 'Sin detalle' : i.detallesIncidente()}">
-                                    </td>
+                                <tr th:each="r : ${historialReparaciones}">
+                                    <td th:text="${r['ID_INCIDENTE']}"></td>
+                                    <td th:text="${r['PLACA']}"></td>
+                                    <td th:text="${r['CLIENTE']}"></td>
+                                    <td th:text="${r['DIAGNOSTICO']}"></td>
+                                    <td th:text="${r['INICIO']}"></td>
+                                    <td th:text="${r['FIN']}"></td>
+                                    <td><a th:if="${r['ID_PROFORMA'] != null}"
+                                            th:href="@{/jefe-taller/proformas/{id}/pdf(id=${r['ID_PROFORMA']})}"
+                                            target="_blank" rel="noopener">Ver proforma y detalle técnico</a></td>
+                                    <td>Vehículo entregado</td>
                                 </tr>
                             </tbody>
                         </table>

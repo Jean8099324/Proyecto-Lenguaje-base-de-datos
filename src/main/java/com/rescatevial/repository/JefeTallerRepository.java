@@ -17,6 +17,7 @@ import org.springframework.stereotype.Repository;
 public class JefeTallerRepository {
 
         private final JdbcTemplate jdbc;
+        private final SimpleJdbcCall entregarVehiculo;
         private final SimpleJdbcCall consumirReserva;
         private final SimpleJdbcCall finalizarReparacion;
         private final SimpleJdbcCall obtenerJefeTaller;
@@ -32,6 +33,12 @@ public class JefeTallerRepository {
 
         public JefeTallerRepository(JdbcTemplate jdbc) {
                 this.jdbc = jdbc;
+                this.entregarVehiculo = new SimpleJdbcCall(jdbc)
+                                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
+                                .withProcedureName("FIDE_ENTREGAR_VEHICULO_SP")
+                                .withoutProcedureColumnMetaDataAccess()
+                                .declareParameters(new SqlParameter("P_ID_INCIDENTE", Types.NUMERIC),
+                                                new SqlParameter("P_ID_USUARIO", Types.NUMERIC));
                 this.consumirReserva = new SimpleJdbcCall(jdbc)
                                 .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                                 .withProcedureName("FIDE_CONSUMIR_RESERVA_SP")
@@ -324,5 +331,48 @@ public class JefeTallerRepository {
                                 .addValue("P_ID_INCIDENTE", idIncidente)
                                 .addValue("P_ID_USUARIO", idUsuario)
                                 .addValue("P_ID_PROFORMA", idProforma));
+        }
+
+        public void entregarVehiculo(Long idIncidente, Long idUsuario) {
+                validarIdentificadores(idIncidente, idUsuario);
+                entregarVehiculo.execute(new MapSqlParameterSource("P_ID_INCIDENTE", idIncidente)
+                                .addValue("P_ID_USUARIO", idUsuario));
+        }
+
+        public List<Long> consultarEntregables(Long idUsuario) {
+                return jdbc.queryForList(
+                                """
+                                                SELECT I.ID_INCIDENTE FROM FIDE_INCIDENTES_TB I
+                                                JOIN FIDE_TALLERES_TB T ON T.ID_TALLER=I.ID_TALLER
+                                                WHERE I.ID_MECANICO_RESPONSABLE=? AND T.ID_MECANICO_RESPONSABLE=?
+                                                AND T.ID_ESTADO=1 AND I.ID_ESTADO=26
+                                                AND EXISTS (SELECT 1 FROM FIDE_REPARACIONES_TB R WHERE R.ID_INCIDENTE=I.ID_INCIDENTE
+                                                  AND R.ID_ESTADO=1 AND R.FECHA_INICIO_REPARACION IS NOT NULL AND R.FECHA_FIN_REPARACION IS NOT NULL)
+                                                AND EXISTS (SELECT 1 FROM FIDE_HISTORIALES_INCIDENTES_TB H WHERE H.ID_INCIDENTE=I.ID_INCIDENTE AND H.ID_TIPO_EVENTO=22 AND H.ID_ESTADO=1)
+                                                AND EXISTS (SELECT 1 FROM FIDE_FACTURAS_TB F JOIN FIDE_VENTAS_TB V ON V.ID_VENTA=F.ID_VENTA WHERE V.ID_INCIDENTE=I.ID_INCIDENTE AND F.ID_ESTADO=83)
+                                                AND NOT EXISTS (SELECT 1 FROM FIDE_FACTURAS_TB F JOIN FIDE_VENTAS_TB V ON V.ID_VENTA=F.ID_VENTA WHERE V.ID_INCIDENTE=I.ID_INCIDENTE AND F.ID_ESTADO NOT IN (83,84,2))
+                                                """,
+                                Long.class, idUsuario, idUsuario);
+        }
+
+        public List<java.util.Map<String, Object>> consultarHistorialReparaciones(Long idUsuario) {
+                return jdbc.queryForList(
+                                """
+                                                SELECT I.ID_INCIDENTE, V.PLACA, U.NOMBRE || ' ' || U.PRIMER_APELLIDO || ' ' || U.SEGUNDO_APELLIDO AS CLIENTE,
+                                                R.DESCRIPCION_REPARACION AS DIAGNOSTICO,
+                                                TO_CHAR(R.FECHA_INICIO_REPARACION,'DD/MM/YYYY HH24:MI') AS INICIO,
+                                                TO_CHAR(R.FECHA_FIN_REPARACION,'DD/MM/YYYY HH24:MI') AS FIN,
+                                                (SELECT MAX(P.ID_PROFORMA) FROM FIDE_PROFORMAS_TB P WHERE P.ID_INCIDENTE=I.ID_INCIDENTE AND P.ID_ESTADO IN (24,81)) AS ID_PROFORMA,
+                                                (SELECT MAX(H.FECHA_CREACION) FROM FIDE_HISTORIALES_INCIDENTES_TB H WHERE H.ID_INCIDENTE=I.ID_INCIDENTE AND H.ID_TIPO_EVENTO=21 AND H.ID_ESTADO=1) AS FECHA_ENTREGA
+                                                FROM FIDE_INCIDENTES_TB I JOIN FIDE_TALLERES_TB T ON T.ID_TALLER=I.ID_TALLER
+                                                JOIN FIDE_VEHICULOS_TB V ON V.ID_VEHICULO=I.ID_VEHICULO
+                                                JOIN FIDE_USUARIOS_TB U ON U.ID_USUARIO=I.ID_USUARIO
+                                                JOIN FIDE_REPARACIONES_TB R ON R.ID_INCIDENTE=I.ID_INCIDENTE
+                                                WHERE I.ID_MECANICO_RESPONSABLE=? AND T.ID_MECANICO_RESPONSABLE=? AND T.ID_ESTADO=1
+                                                AND I.ID_ESTADO=8 AND R.ID_ESTADO=1 AND R.FECHA_FIN_REPARACION IS NOT NULL
+                                                AND EXISTS (SELECT 1 FROM FIDE_HISTORIALES_INCIDENTES_TB H WHERE H.ID_INCIDENTE=I.ID_INCIDENTE AND H.ID_TIPO_EVENTO=21 AND H.ID_ESTADO=1)
+                                                ORDER BY R.FECHA_FIN_REPARACION DESC, I.ID_INCIDENTE DESC
+                                                """,
+                                idUsuario, idUsuario);
         }
 }

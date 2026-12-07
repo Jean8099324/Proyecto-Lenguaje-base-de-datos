@@ -136,7 +136,8 @@ public class SecurityConfig {
                 .hasAnyRole("ADMIN", "SERVICIO_CLIENTE", "CLIENT")
                 .requestMatchers("/api/observacion-temporal/panel", "/api/observacion-temporal/eventos")
                 .hasRole("ADMIN")
-                // Chat interno del equipo. Los clientes usan el chat de soporte (bot y asesores).
+                // Chat interno del equipo. Los clientes usan el chat de soporte (bot y
+                // asesores).
                 .requestMatchers("/chat", "/api/chat/**").hasAnyRole("ADMIN", "SERVICIO_CLIENTE")
                 .requestMatchers("/soporte/clientes/**", "/api/soporte/clientes", "/api/soporte/clientes/**")
                 .hasAnyRole("ADMIN", "SERVICIO_CLIENTE")

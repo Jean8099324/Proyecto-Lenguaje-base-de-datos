@@ -21,7 +21,8 @@
                             class="bi bi-list"></i></button>
                 </div>
                 <div class="topbar-right">
-                    <a th:href="@{/soporte}" class="topbar-action topbar-mensajes" data-acceso-chat title="Mensajes" aria-label="Mensajes"><i class="bi bi-chat-text" aria-hidden="true"></i></a>
+                    <a th:href="@{/soporte}" class="topbar-action topbar-mensajes" data-acceso-chat title="Mensajes"
+                        aria-label="Mensajes"><i class="bi bi-chat-text" aria-hidden="true"></i></a>
                     <a class="topbar-action" th:href="@{/cliente/inicio#mis-proformas}" title="Mis notificaciones"
                         aria-label="Mis notificaciones"><i class="bi bi-bell"></i></a>
                     <div class="user-profile">
@@ -213,7 +214,8 @@
                                                             TITULAR</span></div>
                                                     <div class="rv-tarjeta-vence">
                                                         <small>Válida<br>hasta</small><i>▶</i><span
-                                                            data-ver="vence">MM/AA</span></div>
+                                                            data-ver="vence">MM/AA</span>
+                                                    </div>
                                                     <span class="rv-tarjeta-marca">
                                                         <b class="rv-marca-visa">VISA</b>
                                                         <b
@@ -293,15 +295,17 @@
                             </label>
                         </fieldset>
 
-                        <!-- CORREO OPCIONAL REGISTRADO DEL CLIENTE -->
+                        <!-- CORREO OPCIONAL: REGISTRADO O INGRESADO MANUALMENTE -->
                         <label class="rv-pago-campo rv-pago-campo-completo" th:if="${envioFacturaDisponible}">
-                            <span>Enviar factura PDF al correo</span>
-                            <select name="correoFactura">
-                                <option value="" th:selected="${#strings.isEmpty(correoFactura)}">Continuar sin envío
-                                    por correo</option>
-                                <option th:each="correo : ${correosActivos}" th:value="${correo}" th:text="${correo}"
-                                    th:selected="${correo == correoFactura}"></option>
-                            </select>
+                            <span>Enviar factura PDF al correo (opcional)</span>
+                            <input type="email" name="correoFactura" list="correosFacturaSugeridos"
+                                th:value="${correoFactura}" maxlength="254" autocomplete="email"
+                                placeholder="Escribe o selecciona un correo electrónico">
+                            <datalist id="correosFacturaSugeridos">
+                                <option th:each="correo : ${correosActivos}" th:value="${correo}"></option>
+                            </datalist>
+                            <small>Deja el campo vacío para continuar sin envío. Verifica el destinatario antes de
+                                pagar.</small>
                         </label>
                         <p class="rv-pago-nota" th:unless="${envioFacturaDisponible}">Puedes descargar la factura PDF
                             después del pago.</p>
@@ -321,9 +325,23 @@
             </main>
         </div>
     </div>
+
+    <!-- MODAL DE PROCESAMIENTO DEL PAGO -->
+    <div id="rvModalPago" class="rv-modal-pago" role="dialog" aria-modal="true" aria-labelledby="rvTituloPago"
+        tabindex="-1" hidden>
+        <div class="rv-modal-pago-contenido">
+            <div id="rvSpinnerPago" class="rv-spinner-pago" aria-hidden="true"></div>
+            <div id="rvPagoExitoso" class="rv-pago-exitoso" hidden aria-hidden="true">✓</div>
+            <div id="rvPagoError" class="rv-pago-error" hidden aria-hidden="true">!</div>
+            <h2 id="rvTituloPago">PROCESANDO PAGO</h2>
+            <p id="rvMensajePago" role="status" aria-live="polite">Validando la transacción bancaria.</p>
+            <div id="rvResultadoCorreo" class="rv-resultado-correo" role="status" hidden></div>
+            <button type="button" id="rvContinuarPago" class="rv-continuar-pago" hidden>Continuar</button>
+        </div>
+    </div>
     <script th:src="@{/js/sidebar.js}"></script>
     <script th:src="@{/js/visor-factura.js}"></script>
-    <script th:src="@{/js/pago-tarjeta.js(v='20261205-01')}"></script>
+    <script th:src="@{/js/pago-tarjeta.js(v='20261207-02')}"></script>
 </body>
 
 </html>

@@ -2,28 +2,18 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 
 <body>
-    <!-- MENU LATERAL DEL JEFE DE TALLER -->
     <aside th:fragment="sidebar" class="sidebar" id="sidebar">
-        <div class="sidebar-header">
-            <a class="sidebar-brand-link" th:href="@{/jefe-taller/inicio}" aria-label="Ir al inicio">
-                <div class="brand-icon">
-                    <img class="brand-logo" th:src="@{/img/grua.svg}" alt="">
-                </div>
+        <div class="sidebar-header"><a class="sidebar-brand-link" th:href="@{/jefe-taller/inicio}"
+                aria-label="Ir al inicio">
+                <div class="brand-icon"><img class="brand-logo" th:src="@{/img/grua.svg}" alt=""></div>
                 <div class="brand-text">
-                    <h1>Rescate Vial CR</h1>
-                    <span>Gestión de talleres</span>
+                    <h1>Rescate Vial CR</h1><span>Gestión de talleres</span>
                 </div>
-            </a>
-            <button class="close-sidebar" id="closeSidebar" type="button" aria-label="Cerrar menú">
-                <i class="bi bi-x-lg"></i>
-            </button>
-        </div>
+            </a><button class="close-sidebar" id="closeSidebar" type="button" aria-label="Cerrar menú"><i
+                    class="bi bi-x-lg"></i></button></div>
         <nav class="sidebar-nav" aria-label="Menú del jefe de taller">
-            <div class="nav-section">
-                <a class="nav-link active" th:href="@{/jefe-taller/inicio}" aria-current="page">
-                    <i class="bi bi-grid-1x2-fill"></i><span>Inicio</span>
-                </a>
-            </div>
+            <div class="nav-section"><a class="nav-link active" th:href="@{/jefe-taller/inicio}" aria-current="page"><i
+                        class="bi bi-grid-1x2-fill"></i><span>Inicio</span></a></div>
             <div class="nav-section">
                 <a class="nav-link" th:href="@{/jefe-taller/inicio#en-camino}"><i
                         class="bi bi-truck"></i><span>Vehículos en camino</span></a>
@@ -38,19 +28,16 @@
                 <a class="nav-link" th:href="@{/jefe-taller/inicio#entregas}"><i
                         class="bi bi-check-circle"></i><span>Vehículos listos</span></a>
                 <a class="nav-link" th:href="@{/jefe-taller/inicio#historial}"><i
-                        class="bi bi-clock-history"></i><span>Historial</span></a>
+                        class="bi bi-clock-history"></i><span>Historial de reparaciones</span></a>
             </div>
             <div class="nav-section">
-                <form th:action="@{/logout}" method="post" class="m-0">
-                    <button type="submit" class="nav-link w-100 border-0 bg-transparent text-start">
-                        <i class="bi bi-box-arrow-right"></i><span>Cerrar sesión</span>
-                    </button>
-                </form>
+                <form th:action="@{/logout}" method="post" class="m-0"><button type="submit"
+                        class="nav-link w-100 border-0 bg-transparent text-start"><i
+                            class="bi bi-box-arrow-right"></i><span>Cerrar sesión</span></button></form>
             </div>
         </nav>
         <div class="sidebar-footer">
-            <div class="system-status">
-                <i class="bi bi-shield-check"></i>
+            <div class="system-status"><i class="bi bi-shield-check"></i>
                 <div><strong>Portal del jefe de taller</strong><span th:text="${nombreTaller}">Taller asignado</span>
                 </div>
             </div>

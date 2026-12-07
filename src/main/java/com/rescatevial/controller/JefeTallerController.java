@@ -155,6 +155,11 @@ public class JefeTallerController {
 
                 return switch (codigo) {
 
+                        case 20980 -> "La reparación debe estar finalizada.";
+                        case 20981 -> "No existe una reparación finalizada.";
+                        case 20982 -> "Pendiente de conformidad del cliente.";
+                        case 20983, 20984 -> "Pendiente de pago completo.";
+                        case 20985, 20986 -> "No se pudo finalizar el incidente. Verifique la asignación.";
                         case 20840 ->
                                 "El vehículo no se encuentra en traslado al taller.";
 
@@ -290,6 +295,9 @@ public class JefeTallerController {
                 // ENVIAR LISTAS DE INCIDENTES A LA INTERFAZ HTML
 
                 model.addAttribute("incidentes", incidentes);
+                model.addAttribute("entregables", jefeTallerService.consultarEntregables(jefe.idUsuario()));
+                var historialReparaciones = jefeTallerService.consultarHistorialReparaciones(jefe.idUsuario());
+                model.addAttribute("historialReparaciones", historialReparaciones);
                 model.addAttribute("documentosTaller", consultarDocumentos(jefe));
                 Map<Long, List<Map<String, Object>>> gestion = new java.util.HashMap<>();
                 for (IncidenteTaller incidente : reparaciones) {
@@ -343,7 +351,7 @@ public class JefeTallerController {
                                 "totalListos", vehiculosListos.size());
 
                 model.addAttribute(
-                                "totalHistorial", historial.size());
+                                "totalHistorial", historialReparaciones.size());
 
                 // CALCULAR TOTAL DE INCIDENTES NO FINALIZADOS
 
@@ -655,5 +663,23 @@ public class JefeTallerController {
                                                                 + ".pdf")
                                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
                                 .header("X-Content-Type-Options", "nosniff").body(pdf);
+        }
+
+        @PostMapping("/incidentes/{idIncidente}/entregar")
+        public String entregarVehiculo(@PathVariable("idIncidente") Long idIncidente,
+                        Authentication authentication, RedirectAttributes redirectAttributes) {
+                JefeTaller jefe = obtenerJefeAutenticado(authentication);
+                try {
+                        jefeTallerService.entregarVehiculo(idIncidente, jefe.idUsuario());
+                        redirectAttributes.addFlashAttribute("mensajeExito",
+                                        "Vehículo entregado correctamente. Incidente #" + idIncidente);
+                        return "redirect:/jefe-taller/inicio#historial";
+                } catch (IllegalArgumentException error) {
+                        redirectAttributes.addFlashAttribute("mensajeError", error.getMessage());
+                } catch (DataAccessException error) {
+                        LOGGER.warn("Error al entregar incidente {}", idIncidente, error);
+                        redirectAttributes.addFlashAttribute("mensajeError", obtenerMensajeError(error));
+                }
+                return "redirect:/jefe-taller/inicio#entregas";
         }
 }
