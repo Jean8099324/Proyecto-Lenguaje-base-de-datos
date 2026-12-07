@@ -1,0 +1,20 @@
+[Unit]
+Description=Compila cambios de Rescate Vial para DevTools (instancia 2)
+After=rescatevial.service
+
+[Service]
+User=rescatevial
+Group=rescatevial
+WorkingDirectory=/opt/rescatevial/repo
+Environment="HOME=/var/lib/rescatevial"
+Environment="MAVEN_OPTS=-Duser.home=/var/lib/rescatevial -Xms32m -Xmx256m -XX:+UseSerialGC"
+Environment="JAVA_TOOL_OPTIONS="
+Environment="RV_ESTADO=/var/lib/rescatevial-preview/estado.json"
+StateDirectory=rescatevial-preview
+StateDirectoryMode=0755
+ExecStart=/usr/bin/python3 -u /opt/rescatevial-preview/supervisor.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

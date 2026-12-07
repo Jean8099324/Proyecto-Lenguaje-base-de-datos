@@ -41,8 +41,8 @@ public class SecurityConfig {
     }
 
     @Bean(name = "applicationSecurityKey")
-    public String applicationSecurityKey(@Value("${APP_SECURITY_REMEMBER_ME_KEY:}") String configuredKey) {
-        return configuredKey.isBlank() ? claveLocalRecordarme() : configuredKey;
+    public String applicationSecurityKey() {
+        return claveLocalRecordarme();
     }
 
     @Bean

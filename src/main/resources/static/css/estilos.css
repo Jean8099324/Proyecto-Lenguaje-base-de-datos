@@ -14212,3 +14212,28 @@ a.tecnico-module-card:focus-visible {
 .about-ia-ranking li small { display: block; color: #6b7f92; font-size: 12px; }
 .about-info-card__body .about-ia-nota { max-width: none; margin-top: 16px; color: #6b7f92; font-size: 13px; }
 .about-ia-card .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Crear cuenta (cliente): secciones, campos obligatorios y ayudas. */
+.registro-seccion {
+    margin: 18px 0 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+    color: var(--primary);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    text-transform: uppercase;
+}
+
+.registro-ayuda {
+    display: block;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+.registro-revisado .input-group-custom input:invalid {
+    border-color: #c62828;
+    box-shadow: 0 0 0 2px #c628281f;
+}

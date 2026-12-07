@@ -1,0 +1,11 @@
+[Unit]
+Description=Deploy Rescate Vial when GitHub main changes
+
+[Service]
+Type=oneshot
+User=rescatevial
+Group=rescatevial
+Environment=HOME=/var/lib/rescatevial
+WorkingDirectory=/opt/rescatevial/repo
+ExecStart=/usr/local/bin/rescatevial-deploy
+UMask=0077
