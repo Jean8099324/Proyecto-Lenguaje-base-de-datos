@@ -7,6 +7,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Supplier;
+import org.springframework.context.event.ContextClosedEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -18,6 +20,15 @@ class EventosConexiones {
     private static final long DURACION = Duration.ofMinutes(30).toMillis();
 
     private final List<SseEmitter> suscritos = new CopyOnWriteArrayList<>();
+
+    /** Libera las peticiones de eventos antes de que Tomcat espere su cierre. */
+    @EventListener(ContextClosedEvent.class)
+    void cerrarConexiones() {
+        for (SseEmitter emisor : suscritos) {
+            emisor.complete();
+        }
+        suscritos.clear();
+    }
 
     SseEmitter suscribir() {
         SseEmitter emisor = new SseEmitter(DURACION);
