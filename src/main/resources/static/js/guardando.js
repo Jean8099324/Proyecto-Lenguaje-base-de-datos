@@ -2,7 +2,7 @@
     const activos = new Map();
     const formularios = new Set();
 
-    function iniciar(boton, deshabilitar = true) {
+    function iniciar(boton, deshabilitar = true, leyenda = 'Guardando…') {
         if (!boton || activos.has(boton)) return () => {};
         const contenido = [...boton.childNodes];
         const disabled = boton.disabled;
@@ -12,9 +12,11 @@
         rueda.className = 'guardar-spinner';
         rueda.setAttribute('aria-hidden', 'true');
         const texto = document.createElement('span');
-        texto.textContent = 'Guardando…';
+        texto.textContent = leyenda;
         texto.setAttribute('role', 'status');
-        boton.replaceChildren(rueda, texto);
+        // Botones solo con ícono (cerrar sesión, etc.): solo la rueda, sin texto.
+        if (leyenda) boton.replaceChildren(rueda, texto);
+        else boton.replaceChildren(rueda);
         boton.classList.add('guardando');
         boton.setAttribute('aria-busy', 'true');
         boton.setAttribute('aria-disabled', 'true');
@@ -49,15 +51,21 @@
     }, true);
 
     // Se ejecuta después de las validaciones de cada formulario. Los fetch usan iniciar/finalizar.
+    // Para excluir un botón de la rueda: atributo data-sin-carga.
     window.addEventListener('submit', evento => {
         if (evento.defaultPrevented) return;
         const formulario = evento.target;
         const boton = evento.submitter || [...formulario.elements]
             .find(control => control.tagName === 'BUTTON' && control.type === 'submit');
-        if (!boton || !/\bguardar\b/i.test(boton.textContent)
-                && !(/\bregistrar\b/i.test(boton.textContent) && /\/(guardar|actualizar)(?:\/|$)/.test(new URL(formulario.action).pathname))) return;
+        if (!boton || boton.hasAttribute('data-sin-carga')) return;
+        const esGuardar = /\bguardar\b/i.test(boton.textContent)
+                || (/\bregistrar\b/i.test(boton.textContent) && /\/(guardar|actualizar)(?:\/|$)/.test(new URL(formulario.action).pathname));
+        // Todo botón que envía un formulario POST (aceptar, confirmar, iniciar, llegué…) muestra la rueda.
+        const esPost = (boton.getAttribute('formmethod') || formulario.getAttribute('method') || 'get').toLowerCase() === 'post';
+        if (!esGuardar && !esPost) return;
         formularios.add(formulario);
-        iniciar(boton, false);
+        const leyenda = !boton.textContent.trim() ? '' : esGuardar ? 'Guardando…' : 'Procesando…';
+        iniciar(boton, false, leyenda);
     });
     window.addEventListener('pageshow', () => {
         for (const terminar of [...activos.values()]) terminar();

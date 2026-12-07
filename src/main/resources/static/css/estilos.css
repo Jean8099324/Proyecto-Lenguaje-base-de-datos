@@ -16841,6 +16841,22 @@ body.rv-pago-bloqueado {
     margin-top: 12px;
 }
 
+/* Variante de 6 pasos (grúa) */
+.tecnico-proceso-6 .repair-flow-steps {
+    grid-template-columns: repeat(6, 1fr);
+}
+
+/* En grúa, los estilos propios de la página no deben tapar el resaltado del paso actual */
+.rv-grua .tecnico-paso-actual > .tecnico-owned-card {
+    border: 2px solid var(--link);
+    border-top-width: 2px;
+}
+
+.rv-grua .tecnico-paso-actual:empty,
+.rv-grua .tecnico-registro {
+    margin: 0;
+}
+
 @media (max-width: 520px) {
     .tecnico-proceso .repair-flow-step-name {
         font-size: 11.5px;
@@ -16852,3 +16868,165 @@ body.rv-pago-bloqueado {
     }
 }
 
+@media (max-width: 520px) {
+    .tecnico-proceso-6 .repair-flow-steps li:not(:last-child)::after {
+        left: calc(50% + 14px);
+        width: calc(100% - 28px);
+    }
+
+    .tecnico-proceso-6 .repair-flow-step-name {
+        font-size: 10.5px;
+    }
+}
+
+/* Finalizar inspección: una pantalla a la vez, pensada para el celular */
+.tecnico-cierre .cierre-pantalla {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.tecnico-cierre .cierre-pantalla[hidden],
+.tecnico-cierre [data-para][hidden] {
+    display: none !important;
+}
+
+.tecnico-cierre .cierre-contador {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+.tecnico-cierre h3 {
+    margin: 0;
+}
+
+.tecnico-cierre .cierre-opciones {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 12px;
+}
+
+.tecnico-cierre .cierre-opcion {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    min-height: 88px;
+    padding: 16px;
+    border: 2px solid #e1e8ee;
+    border-radius: 14px;
+    background: #fff;
+    cursor: pointer;
+    transition: border-color .15s ease, background .15s ease;
+}
+
+.tecnico-cierre .cierre-opcion:hover,
+.tecnico-cierre .cierre-opcion:has(input:focus-visible) {
+    border-color: var(--link);
+}
+
+.tecnico-cierre .cierre-opcion:has(input:checked) {
+    border-color: var(--link);
+    background: var(--info-soft);
+}
+
+.tecnico-cierre .cierre-opcion input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.tecnico-cierre .cierre-opcion > i {
+    flex: 0 0 auto;
+    color: var(--primary);
+    font-size: 26px;
+    line-height: 1;
+}
+
+.tecnico-cierre .cierre-opcion strong {
+    display: block;
+    color: var(--primary);
+    font-size: 15px;
+}
+
+.tecnico-cierre .cierre-opcion small {
+    display: block;
+    margin-top: 4px;
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.tecnico-cierre .cierre-resumen {
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: #f4f7f9;
+}
+
+.tecnico-cierre .cierre-resumen small {
+    color: var(--muted);
+    font-weight: 700;
+}
+
+.tecnico-cierre .cierre-resumen p {
+    margin: 4px 0 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.tecnico-cierre .cierre-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+.tecnico-cierre .cierre-acciones .btn-primary-custom:only-child {
+    margin-left: auto;
+}
+
+@media (max-width: 640px) {
+    .tecnico-cierre .cierre-acciones {
+        flex-direction: column-reverse;
+    }
+
+    .tecnico-cierre .cierre-acciones > * {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+/* Cierre D: asignar grúa disponible del taller */
+.tecnico-cierre .cierre-gruas {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    border: 1px dashed #c9d5df;
+    border-radius: 12px;
+}
+
+.tecnico-cierre .cierre-gruas-estado {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    color: var(--text-secondary);
+}
+
+.tecnico-cierre .cierre-gruas-campos,
+.tecnico-cierre .cierre-gruas-grua {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.tecnico-cierre .cierre-gruas-campos[hidden],
+.tecnico-cierre .cierre-gruas-grua[hidden] {
+    display: none !important;
+}

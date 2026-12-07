@@ -29,6 +29,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.server.ResponseStatusException;
 
 @Controller
@@ -50,6 +51,7 @@ public class TecnicoIncidenteController {
     private final TallerService talleres;
     private final ServicioGrua servicioGrua;
     private final com.rescatevial.service.PersonalTaller personalTaller;
+    private final com.rescatevial.service.FacturacionIncidenteService facturacion;
 
     /*
      * Estados que cuentan como "en atención": UNIDAD EN CAMINO, EN ATENCIÓN y
@@ -69,8 +71,10 @@ public class TecnicoIncidenteController {
             TallerService talleres,
             ServicioGrua servicioGrua,
             com.rescatevial.service.PersonalTaller personalTaller,
-            InspeccionRealRepository inventarios) {
+            InspeccionRealRepository inventarios,
+            com.rescatevial.service.FacturacionIncidenteService facturacion) {
         this.inventarios = inventarios;
+        this.facturacion = facturacion;
         this.personalTaller = personalTaller;
         this.talleres = talleres;
         this.servicioGrua = servicioGrua;
@@ -125,6 +129,8 @@ public class TecnicoIncidenteController {
         var finalizacion = atencion.finalizacion(id).orElse(null);
         model.addAttribute("finalizacion", finalizacion);
         model.addAttribute("servicioGrua", servicioGrua.servicio(id).orElse(null));
+        model.addAttribute("proforma", proformaDe(id));
+        model.addAttribute("puedeProforma", puedeGenerarProforma(incidente, finalizacion));
         if (finalizacion != null && finalizacion.taller() != null) {
             model.addAttribute("tallerFinalizacion", talleres.buscar(finalizacion.taller())
                     .map(t -> t.getNombreTaller()).orElse("Taller #" + finalizacion.taller()));
@@ -138,7 +144,9 @@ public class TecnicoIncidenteController {
             Long tecnicoId = tecnico(authentication).getId();
             List<UnidadDisponibleDespacho> libres = unidadesLibres(tecnicoId);
             model.addAttribute("sinTaller", personalTaller.tallerDeUsuario(tecnicoId).isEmpty());
-            model.addAttribute("bloqueo", bloqueo(id, cola(tecnicoId)));
+            Cola colaTecnico = cola(tecnicoId);
+            model.addAttribute("bloqueo", bloqueo(id, colaTecnico));
+            model.addAttribute("bloqueoIncidente", incidenteQueBloquea(id, colaTecnico));
             model.addAttribute("unidades", libres);
             model.addAttribute("unidadSugerida", atencion.ultimaUnidad(tecnicoId)
                     .filter(u -> libres.stream().anyMatch(l -> u.equals(l.getId())))
@@ -320,17 +328,80 @@ public class TecnicoIncidenteController {
      */
     private static String bloqueo(Long id, Cola cola) {
         if (cola.ocupado(id)) {
-            return "Termina primero el incidente #" + String.format("%06d", cola.enAtencion().get(0).getId())
+            return "Termina primero el incidente #" + cola.enAtencion().get(0).getId()
                     + ", que está en atención.";
         }
         if (cola.enAtencion().stream().anyMatch(i -> i.getId().equals(id))) {
             return "Este incidente ya está en atención.";
         }
         if (!cola.orden().isEmpty() && !cola.orden().get(0).getId().equals(id)) {
-            return "Atiende primero el incidente #" + String.format("%06d", cola.orden().get(0).getId())
+            return "Atiende primero el incidente #" + cola.orden().get(0).getId()
                     + ", que va de primero en tu orden de atención.";
         }
         return cola.orden().isEmpty() ? "Este incidente no está pendiente de iniciar." : null;
+    }
+
+    /*
+     * Incidente al que el técnico debe ir primero, o null si no hay otro.
+     */
+    private static Long incidenteQueBloquea(Long id, Cola cola) {
+        if (cola.ocupado(id)) {
+            return cola.enAtencion().get(0).getId();
+        }
+        if (!cola.orden().isEmpty() && !cola.orden().get(0).getId().equals(id)) {
+            return cola.orden().get(0).getId();
+        }
+        return null;
+    }
+
+    /*
+     * GENERAR PROFORMA: el técnico la genera al cerrar (reparado en sitio o paga solo el servicio).
+     * El técnico NO genera facturas; la factura la emite facturación a partir de la proforma.
+     */
+    @PostMapping("/{id}/proforma")
+    public String generarProforma(@PathVariable Long id, Authentication authentication, RedirectAttributes redirect) {
+        Usuario responsable = tecnico(authentication);
+        validarAsignacion(id, responsable);
+        Incidente incidente = incidenteService.buscar(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (!puedeGenerarProforma(conEstadoSimulado(incidente), atencion.finalizacion(id).orElse(null))) {
+            redirect.addFlashAttribute("mensajeError",
+                    "La proforma se genera cuando la inspección terminó resuelta en el sitio o con pago solo del servicio.");
+            return "redirect:/tecnico/incidentes/" + id;
+        }
+        try {
+            var proforma = facturacion.generarProformaServicios(id);
+            redirect.addFlashAttribute("mensajeExito", "Proforma #" + proforma.getIdProforma()
+                    + " generada. El cliente ya puede revisarla y pagar.");
+        } catch (IllegalArgumentException | IllegalStateException error) {
+            redirect.addFlashAttribute("mensajeError", "No se pudo generar la proforma: " + error.getMessage());
+        } catch (DataAccessException error) {
+            redirect.addFlashAttribute("mensajeError", "No se pudo generar la proforma: " + mensajeOracle(error));
+        }
+        return "redirect:/tecnico/incidentes/" + id;
+    }
+
+    /* Proforma más reciente del incidente, o null. */
+    private com.rescatevial.domain.Proforma proformaDe(Long id) {
+        try {
+            return facturacion.listarProformas(id).stream()
+                    .max(Comparator.comparing(p -> p.getIdProforma()))
+                    .orElse(null);
+        } catch (RuntimeException error) {
+            return null;
+        }
+    }
+
+    /*
+     * Solo con la inspección finalizada sin traslado: resultado A o B, o estado 13 sin grúa ni taller
+     * (si la aplicación se reinició y el resultado ya no está en memoria).
+     */
+    private boolean puedeGenerarProforma(Incidente incidente, TecnicoAtencion.InspeccionFinalizada finalizacion) {
+        if (finalizacion != null) {
+            return Set.of("A", "B").contains(finalizacion.resultado());
+        }
+        return Long.valueOf(13L).equals(incidente.getIdEstado())
+                && servicioGrua.servicio(incidente.getId()).isEmpty();
     }
 
     /*
@@ -344,22 +415,100 @@ public class TecnicoIncidenteController {
             @RequestParam(required = false) String resultado,
             @RequestParam(required = false) Long idTaller,
             @RequestParam(required = false) Long kilometrajeFinal,
+            @RequestParam(required = false) Long idOperadorGrua,
+            @RequestParam(required = false) Long idGrua,
             Authentication authentication,
             RedirectAttributes redirect) {
         Usuario responsable = tecnico(authentication);
         validarAsignacion(id, responsable);
+        boolean requiereGrua = "D".equals(resultado);
+        OpcionesGrua opciones = requiereGrua ? opcionesGrua(idTaller) : null;
+        boolean sinGruas = requiereGrua && idTaller != null && opciones.vacia();
+        OpcionOperador elegido = null;
+        if (requiereGrua && idTaller != null && !sinGruas) {
+            elegido = opciones.operadores().stream().filter(o -> o.id().equals(idOperadorGrua)).findFirst().orElse(null);
+            Long gruaElegida = opciones.conTurnos() ? (elegido == null ? null : elegido.grua()) : idGrua;
+            if (elegido == null || gruaElegida == null
+                    || (!opciones.conTurnos() && opciones.gruas().stream().noneMatch(g -> g.id().equals(gruaElegida)))) {
+                redirect.addFlashAttribute("mensajeError", "Selecciona la grúa y el operador disponibles.");
+                return "redirect:/tecnico/incidentes/" + id;
+            }
+            elegido = new OpcionOperador(elegido.id(), elegido.nombre(), gruaElegida, elegido.gruaEtiqueta());
+        }
         try {
             atencion.finalizar(id, responsable.getId(),
-                    new TecnicoAtencion.Finalizacion(hallazgos, resultado, idTaller, kilometrajeFinal));
-            redirect.addFlashAttribute("mensajeExito", "D".equals(resultado)
-                    ? "Inspección finalizada. El caso quedó en la bolsa de grúa para el primer operador disponible."
-                    : "Inspección finalizada. Ya puedes iniciar el siguiente incidente de tu orden.");
+                    new TecnicoAtencion.Finalizacion(hallazgos, resultado, idTaller, kilometrajeFinal, !sinGruas));
+            String mensaje = "Inspección finalizada. Ya puedes iniciar el siguiente incidente de tu orden.";
+            if (sinGruas) {
+                // Sin grúas: el caso vuelve a REPORTADO para que servicio al cliente lo atienda.
+                inventarios.cambiarEstado(id, 3L);
+                historial.registrar(id, "SIN_GRUA", "Requiere grúa y no hay grúas disponibles: pasa a servicio al cliente.");
+                mensaje = "Inspección finalizada. No había grúas disponibles: la solicitud pasó a servicio al cliente.";
+            } else if (elegido != null) {
+                try {
+                    servicioGrua.tomar(id, elegido.id(), elegido.grua());
+                    mensaje = "Inspección finalizada. Grúa asignada a " + elegido.nombre() + ".";
+                } catch (IllegalArgumentException | DataAccessException error) {
+                    mensaje = "Inspección finalizada. No se pudo asignar la grúa escogida ("
+                            + (error instanceof DataAccessException d ? mensajeOracle(d) : error.getMessage())
+                            + "): el caso quedó en la bolsa para el primer operador disponible.";
+                }
+            }
+            redirect.addFlashAttribute("mensajeExito", mensaje);
         } catch (IllegalArgumentException error) {
             redirect.addFlashAttribute("mensajeError", "No se pudo finalizar: " + error.getMessage());
         } catch (DataAccessException error) {
             redirect.addFlashAttribute("mensajeError", "No se pudo finalizar: " + mensajeOracle(error));
         }
         return "redirect:/tecnico/incidentes/" + id;
+    }
+
+    /* Grúas y operadores disponibles del taller de destino, para que el técnico asigne la grúa (caso D). */
+    public record OpcionOperador(Long id, String nombre, Long grua, String gruaEtiqueta) {}
+
+    public record OpcionesGrua(boolean conTurnos, List<ServicioGrua.Grua> gruas, List<OpcionOperador> operadores) {
+        public boolean vacia() {
+            return operadores.isEmpty() || (!conTurnos && gruas.isEmpty());
+        }
+    }
+
+    @GetMapping("/{id}/gruas")
+    @ResponseBody
+    public OpcionesGrua gruasDisponibles(@PathVariable Long id, @RequestParam(required = false) Long taller,
+            Authentication authentication) {
+        validarAsignacion(id, tecnico(authentication));
+        return opcionesGrua(taller);
+    }
+
+    private OpcionesGrua opcionesGrua(Long taller) {
+        boolean turnos = servicioGrua.conTurnos();
+        if (taller == null) {
+            return new OpcionesGrua(turnos, List.of(), List.of());
+        }
+        if (turnos) {
+            var operadores = servicioGrua.turnos().stream()
+                    .filter(t -> taller.equals(t.taller()) && servicioGrua.enCurso(t.operador()).isEmpty())
+                    .map(t -> new OpcionOperador(t.operador(), t.operadorNombre(), t.grua(), t.gruaEtiqueta()))
+                    .toList();
+            return new OpcionesGrua(true, List.of(), operadores);
+        }
+        var operadores = usuarioService.operadoresGruaActivos().stream()
+                .filter(u -> personalTaller.usuarioEnTaller(u.getId(), taller))
+                .filter(u -> servicioGrua.disponible(u.getId()))
+                .map(u -> new OpcionOperador(u.getId(),
+                        (u.getNombre() + " " + (u.getPrimerApellido() == null ? "" : u.getPrimerApellido())).strip(),
+                        null, null))
+                .toList();
+        if (operadores.isEmpty()) {
+            return new OpcionesGrua(false, List.of(), List.of());
+        }
+        List<ServicioGrua.Grua> gruas;
+        try {
+            gruas = servicioGrua.gruasParaTomar(operadores.get(0).id());
+        } catch (DataAccessException error) {
+            gruas = List.of();
+        }
+        return new OpcionesGrua(false, gruas, gruas.isEmpty() ? List.of() : operadores);
     }
 
     /*

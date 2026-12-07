@@ -259,7 +259,7 @@ public class TecnicoAtencionRepository implements TecnicoAtencion {
                 + (taller == null ? ""
                         : ". Taller: " + talleres.buscar(taller).map(t -> t.getNombreTaller()).orElse("#" + taller))
                 + ". Hallazgos: " + hallazgos);
-        if ("D".equals(resultado)) {
+        if ("D".equals(resultado) && datos.solicitarGrua()) {
             servicioGrua.solicitar(incidente, taller);
         }
     }
