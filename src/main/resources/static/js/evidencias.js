@@ -37,7 +37,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 status.textContent = "Esperá a que la cámara esté lista.";
                 return;
             }
-            captureButton.disabled = true;
+            const terminarGuardado = window.rescatevialGuardando.iniciar(captureButton);
             startButton.disabled = true;
             status.textContent = "Procesando y guardando la foto…";
             const canvas = document.createElement("canvas");
@@ -48,6 +48,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
             canvas.toBlob(async (foto) => {
                 if (!foto) {
+                    terminarGuardado();
+                    captureButton.disabled = true;
                     status.textContent = "No se pudo procesar la foto. Volvé a activar la cámara.";
                     startButton.disabled = false;
                     return;
@@ -64,6 +66,8 @@ document.addEventListener("DOMContentLoaded", () => {
                     if (!response.ok) throw new Error("La aplicación no pudo guardar la foto.");
                     window.location.assign(response.url);
                 } catch (error) {
+                    terminarGuardado();
+                    captureButton.disabled = true;
                     status.textContent = error.message || "No se pudo guardar la foto. Intentá de nuevo.";
                     startButton.disabled = false;
                 }

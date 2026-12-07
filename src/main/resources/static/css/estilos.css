@@ -1089,6 +1089,65 @@ textarea {
     font-size: 12px;
 }
 
+/* Dashboard en vivo: hora de la última actualización y aviso de servicios nuevos. */
+.welcome-section .dashboard-actualizado {
+    margin-top: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+}
+
+.welcome-section .dashboard-actualizado-error {
+    color: #b42318;
+}
+
+.dashboard-aviso {
+    margin: -12px 0 22px;
+    padding: 10px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    border: 1px solid #f3c969;
+    border-left: 4px solid #e2a526;
+    border-radius: 10px;
+    background: #fff8e6;
+    color: #7a4d00;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.dashboard-aviso[hidden] {
+    display: none;
+}
+
+.dashboard-aviso-enlaces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    flex: 1;
+}
+
+.dashboard-aviso-enlaces a {
+    color: var(--primary);
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+.dashboard-aviso-cerrar {
+    margin-left: auto;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    padding: 2px 4px;
+}
+
+.dashboard-fila-nueva td {
+    background: #fff8e6;
+}
+
 /* =========================
    ESTADÍSTICAS
    ========================= */

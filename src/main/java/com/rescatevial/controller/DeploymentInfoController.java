@@ -22,10 +22,10 @@ public class DeploymentInfoController {
         try {
             Path repository = findRepository();
             String commit = readDeployedCommit();
-            String updatedAt = readCommitDate(repository, commit);
+            String[] version = readCommitDate(repository, commit).split("\\|", 2);
             return ResponseEntity.ok()
                     .cacheControl(CacheControl.noStore())
-                    .body(Map.of("updatedAt", updatedAt));
+                    .body(Map.of("updatedAt", version[1], "version", version[0].substring(0, 7)));
         } catch (Exception exception) {
             return ResponseEntity.status(503)
                     .cacheControl(CacheControl.noStore())
@@ -57,7 +57,7 @@ public class DeploymentInfoController {
 
     private String readCommitDate(Path repository, String commit) throws Exception {
         Process process = new ProcessBuilder("git", "-C", repository.toString(),
-                "show", "-s", "--format=%cI", commit)
+                "show", "-s", "--format=%H|%cI", commit)
                 .redirectErrorStream(true)
                 .start();
         if (!process.waitFor(2, TimeUnit.SECONDS)) {
@@ -71,7 +71,11 @@ public class DeploymentInfoController {
         if (process.exitValue() != 0) {
             throw new IOException("Git date lookup failed");
         }
-        Instant.parse(updatedAt);
+        String[] version = updatedAt.split("\\|", 2);
+        if (version.length != 2 || !version[0].matches("[0-9a-fA-F]{40,64}")) {
+            throw new IOException("Invalid Git version");
+        }
+        Instant.parse(version[1]);
         return updatedAt;
     }
 }

@@ -43,6 +43,11 @@ class ObservacionTemporalController {
         if (!pestana.matches("[A-Za-z0-9-]{1,40}")) {
             return ResponseEntity.badRequest().build();
         }
+        // Los clientes no participan en los avisos ni en los logos de presencia del equipo.
+        if (autenticacion.getAuthorities().stream()
+                .anyMatch(permiso -> "ROLE_CLIENT".equals(permiso.getAuthority()))) {
+            return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+        }
         String cuenta = autenticacion.getName();
         if (salida) {
             presencia.salirPestana(cuenta, pestana, java.time.Instant.now());

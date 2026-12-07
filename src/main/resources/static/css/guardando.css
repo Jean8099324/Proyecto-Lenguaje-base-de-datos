@@ -1,0 +1,17 @@
+.guardando { cursor: wait; }
+.guardar-spinner {
+    display: inline-block;
+    width: 15px;
+    height: 15px;
+    flex: 0 0 15px;
+    margin-right: .4rem;
+    vertical-align: middle;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: guardar-giro .8s linear infinite;
+}
+@keyframes guardar-giro { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+    .guardar-spinner { animation-duration: 1.8s; }
+}

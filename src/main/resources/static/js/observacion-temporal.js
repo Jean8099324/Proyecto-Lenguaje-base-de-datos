@@ -68,7 +68,7 @@
         const grupo = elemento('div', 'observacion-acceso-chat');
         const logos = elemento('div', 'observacion-administradores');
         logos.setAttribute('role', 'group');
-        logos.setAttribute('aria-label', 'Administradores conectados');
+        logos.setAttribute('aria-label', 'Personal conectado');
         logos.hidden = true;
         let enlace = document.querySelector('[data-acceso-chat]');
         // Los círculos van al extremo izquierdo de la barra, separados del ícono de chat.
@@ -133,7 +133,7 @@
     borde.dataset.accesoChat = '';
     borde.title = 'Mensajes';
     borde.setAttribute('aria-label', 'Mostrar u ocultar mensajes');
-    document.body.append(borde);
+    if (chat) document.body.append(borde);
 
     if (!panel) return;
 
@@ -155,6 +155,10 @@
         const visibles = new Map(); // id de pestaña → momento en que se mostró
 
         const aplicar = (tipo, datos, sonidoEn) => {
+            if (tipo === 'servicios') {
+                window.dispatchEvent(new Event('rescatevial-servicios'));
+                return;
+            }
             // Usuarios de la app: la puerta se abre al iniciar sesión y se cierra al salir o cortarse la conexión.
             let cambio = {};
             try {
@@ -217,6 +221,11 @@
                     aplicar(tipo, evento.data, sonidoEn);
                 };
                 eventos.addEventListener('usuarios', repartir('usuarios'));
+                eventos.addEventListener('servicios', repartir('servicios'));
+                eventos.addEventListener('open', () => {
+                    canal.postMessage({ tipo: 'evento', evento: 'servicios', datos: '{}' });
+                    aplicar('servicios', '{}', null);
+                });
             }));
         } else {
             // Navegadores sin BroadcastChannel o Web Locks: solo la pestaña visible se conecta.
@@ -225,6 +234,8 @@
                 if (eventos) return;
                 eventos = new EventSource(url);
                 eventos.addEventListener('usuarios', evento => aplicar('usuarios', evento.data, miId));
+                eventos.addEventListener('servicios', evento => aplicar('servicios', evento.data, null));
+                eventos.addEventListener('open', () => aplicar('servicios', '{}', null));
             };
             const cerrarEventos = () => {
                 eventos?.close();

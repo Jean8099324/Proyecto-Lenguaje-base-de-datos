@@ -29,6 +29,13 @@ import com.rescatevial.repository.IncidenteRepository;
 @Service
 public class IncidenteService {
 
+        private org.springframework.context.ApplicationEventPublisher eventos = evento -> {};
+
+        @org.springframework.beans.factory.annotation.Autowired
+        void configurarEventos(org.springframework.context.ApplicationEventPublisher eventos) {
+                this.eventos = eventos;
+        }
+
         private final IncidenteRepository repository;
         private final EstadoService estadoService;
         private final VehiculoService vehiculoService;
@@ -532,6 +539,7 @@ public class IncidenteService {
 
                         repository.update(incidente);
                 }
+                eventos.publishEvent(new com.rescatevial.observacion.ServicioActualizado());
         }
 
         /*

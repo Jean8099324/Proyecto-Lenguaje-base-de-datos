@@ -13,10 +13,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="'Rescate Vial CR | ' + ${titulo}">Rescate Vial CR</title>
     <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}">
+    <link rel="stylesheet" th:href="@{/css/guardando.css(v='20261207')}">
+    <script defer th:src="@{/js/guardando.js(v='20261207')}"></script>
     <link th:if="${bootstrap}" rel="stylesheet"
         href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" th:href="@{/css/estilos.css(v='20261207-registro')}">
+    <link rel="stylesheet" th:href="@{/css/estilos.css(v='20261207-dashboard-vivo')}">
     <link th:if="${titulo == 'Mensajes'}" rel="stylesheet" th:href="@{/css/chat.css(v='20261206-llamar1')}">
     <th:block th:if="${(esAdministrador == true or esDespacho == true or esCliente == true) and _csrf != null}">
         <script defer th:src="@{/js/chat-efectos.js}"></script>
@@ -36,12 +38,12 @@
             th:data-csrf-header="${_csrf.headerName}" th:data-csrf-token="${_csrf.token}"></script>
     </th:block>
     <th:block
-        th:if="${(esAdministrador == true or esDespacho == true or esCliente == true) and _csrf != null and param.embebido == null}">
+        th:if="${sesionAutenticada == true and _csrf != null and param.embebido == null}">
         <link rel="stylesheet" th:href="@{/css/observacion-temporal.css(v='20261206-mover')}">
-        <script defer th:src="@{/js/observacion-temporal.js(v='20261206-asa2')}"
+        <script defer th:src="@{/js/observacion-temporal.js(v='20261207-personal')}"
             th:data-presencia="@{/api/observacion-temporal/presencia}"
             th:data-panel="${esAdministrador == true} ? @{/api/observacion-temporal/panel} : null"
-            th:data-chat="@{/chat}" th:data-administradores="@{/api/observacion-temporal/administradores}"
+            th:data-chat="${esAdministrador == true or esDespacho == true or esCliente == true} ? @{/chat} : null" th:data-administradores="@{/api/observacion-temporal/administradores}"
             th:data-cuenta-actual="${esAdministrador == true ? session.usernameUsuario : null}"
             th:data-csrf-header="${_csrf.headerName}" th:data-csrf-param="${_csrf.parameterName}"
             th:data-csrf-token="${_csrf.token}"></script>

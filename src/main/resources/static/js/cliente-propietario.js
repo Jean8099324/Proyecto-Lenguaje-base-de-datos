@@ -57,13 +57,13 @@ document.addEventListener("DOMContentLoaded", () => {
    }
    const body=new URLSearchParams();root.querySelectorAll("[data-campo]").forEach(input=>body.set(input.dataset.campo,input.value));
    const csrf=root.closest("form").querySelector('input[name="_csrf"]');if(csrf)body.set(csrf.name,csrf.value);
-   event.target.disabled=true;
+   const terminarGuardado=window.rescatevialGuardando.iniciar(event.currentTarget);
    try {
     const response=await fetch("/incidentes/clientes",{method:"POST",body,headers:{Accept:"application/json"}});
     const result=await response.json();if(!response.ok)throw new Error(result.error||"No se pudo guardar el cliente.");
     catalogo.clientes.push(result);search.value="";root.dataset.actual=String(result.id);select.value="";renderClientes();panel.hidden=true;mostrarResumen(select.value);
     root.querySelectorAll("[data-campo]").forEach(input=>input.value="");
-   }catch(e){error.textContent=e.message;}finally{event.target.disabled=false;}
+   }catch(e){error.textContent=e.message;}finally{terminarGuardado();}
   });
  });
 });
