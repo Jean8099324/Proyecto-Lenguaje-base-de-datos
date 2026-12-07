@@ -22,7 +22,7 @@
         <script defer th:src="@{/js/chat-efectos.js}"></script>
         <th:block th:if="${param.embebido == null and titulo != 'Mensajes'}">
             <link rel="stylesheet" th:href="@{/css/chat-aviso.css(v='20261206-limpio')}">
-            <script defer th:src="@{/js/chat-aviso.js(v='20261206-salirdirecto')}" th:data-api="@{/api/chat}"
+            <script defer th:src="@{/js/chat-aviso.js(v='20261206-sinabrir')}" th:data-api="@{/api/chat}"
                 th:data-chat="@{/chat}"
                 th:data-rol="${esAdministrador == true or esDespacho == true} ? 'equipo' : 'cliente'"
                 th:data-soporte="@{/soporte}" th:data-soporte-api="@{/api/soporte}"
@@ -32,7 +32,7 @@
     <!-- Llamadas de voz del chat del equipo: en todas sus páginas, para poder recibirlas (no dentro de la ventana flotante). -->
     <th:block th:if="${(esAdministrador == true or esDespacho == true) and _csrf != null and param.embebido == null}">
         <link rel="stylesheet" th:href="@{/css/chat-llamadas.css(v='20261206-llamadas1')}">
-        <script defer th:src="@{/js/chat-llamadas.js(v='20261206-llamadas1')}" th:data-api="@{/api/chat}"
+        <script defer th:src="@{/js/chat-llamadas.js(v='20261206-llamadas3')}" th:data-api="@{/api/chat}"
             th:data-csrf-header="${_csrf.headerName}" th:data-csrf-token="${_csrf.token}"></script>
     </th:block>
     <th:block

@@ -19,7 +19,7 @@ import org.springframework.stereotype.Service;
 /**
  * ACCIÓN SIMULADA: turnos y servicios de grúa en la memoria de la aplicación, sin escribir en Oracle.
  * Se pierde al reiniciar la aplicación. El SQL real está en SCRIPTS SQL/IA
- * (FIDE_TURNOS_GRUA_TB, FIDE_SERVICIOS_GRUA_TB y sus procedimientos).
+ * (FIDE_TURNOS_GRUA_TB, FIDE_SERVICIOS_GRUAS_TB y sus procedimientos).
  */
 @Service
 @ConditionalOnProperty(name = "rescatevial.tecnico.simulacion", havingValue = "true", matchIfMissing = true)

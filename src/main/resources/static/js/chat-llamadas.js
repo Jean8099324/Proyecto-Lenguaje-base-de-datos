@@ -24,19 +24,35 @@
         });
     }
 
-    async function revisar() {
-        try {
-            const respuesta = await fetch(api + '/llamadas?desde=' + ultimo, { cache: 'no-store' });
-            if (respuesta.ok && !respuesta.redirected) {
-                const { ultimo: numero, senales } = await respuesta.json();
-                ultimo = numero;
-                procesar(senales);
+    // Una sola pestaña (la que tiene el candado) espera las señales con una consulta larga y las reparte a las
+    // demás; si esa pestaña se cierra, otra toma el candado. Sin temporizadores: funciona en segundo plano.
+    const canal = window.BroadcastChannel ? new BroadcastChannel('rescatevial-llamadas') : null;
+    canal?.addEventListener('message', evento => procesar(evento.data));
+
+    async function escuchar() {
+        for (;;) {
+            try {
+                const respuesta = await fetch(api + '/llamadas?esperar=true&desde=' + ultimo, { cache: 'no-store' });
+                if (respuesta.redirected || respuesta.status === 401 || respuesta.status === 403) return;
+                if (respuesta.ok) {
+                    const { ultimo: numero, senales } = await respuesta.json();
+                    ultimo = numero;
+                    if (senales.length) {
+                        procesar(senales);
+                        canal?.postMessage(senales);
+                    }
+                    continue;
+                }
+            } catch {
+                // Sin conexión o la aplicación se reinicia: se reintenta en un momento.
             }
-        } catch {
-            // Sin conexión por un momento: se reintenta en la próxima vuelta.
-        } finally {
-            setTimeout(revisar, llamada ? 1000 : 3000);
+            await new Promise(listo => setTimeout(listo, 3000));
         }
+    }
+
+    function iniciar() {
+        if (navigator.locks && canal) navigator.locks.request('rescatevial-llamadas', () => escuchar());
+        else escuchar();
     }
 
     function procesar(senales) {
@@ -70,6 +86,9 @@
         llamada = { id: item.llamada, contacto: item.contacto, nombre: item.nombre, saliente: false, estado: 'sonando', oferta: item.datos };
         mostrar();
         sonar('entrante');
+        avisarFuera(item.nombre);
+        // La ventana flotante del chat se abre en la conversación de quien llama (chat-aviso.js).
+        dispatchEvent(new CustomEvent('rescatevial-llamada-entrante', { detail: { contacto: item.contacto, nombre: item.nombre } }));
         // Si nadie contesta, el que llama cuelga a los 30 s; por si esa señal no llega, se cierra igual.
         const id = llamada.id;
         setTimeout(() => { if (llamada?.id === id && llamada.estado === 'sonando') cerrar('Llamada perdida'); }, ESPERA_RESPUESTA + 5000);
@@ -118,6 +137,7 @@
             avisar('Este navegador no permite llamadas.');
             return;
         }
+        pedirNotificaciones();
         const id = crypto.randomUUID ? crypto.randomUUID() : nuevoId();
         llamada = { id, contacto: destino.id, nombre: destino.nombre, saliente: true, estado: 'preparando' };
         mostrar();
@@ -145,6 +165,7 @@
     async function contestar() {
         if (!llamada || llamada.estado !== 'sonando') return;
         const { id, contacto } = llamada;
+        pedirNotificaciones();
         llamada.estado = 'conectando';
         callar();
         mostrar();
@@ -231,6 +252,10 @@
         panel.setAttribute('role', 'dialog');
         panel.setAttribute('aria-live', 'polite');
         panel.hidden = true;
+        panel.addEventListener('pointerdown', () => {
+            contexto();
+            if (llamada?.estado === 'sonando') setTimeout(() => { if (llamada?.estado === 'sonando') panel.querySelector('.llamada-estado').textContent = textoEstado(); }, 300);
+        });
         document.body.append(panel);
         return panel;
     }
@@ -270,7 +295,7 @@
         switch (llamada.estado) {
             case 'preparando': return 'Preparando micrófono…';
             case 'llamando': return 'Llamando…';
-            case 'sonando': return 'Llamada entrante';
+            case 'sonando': return sonidoBloqueado() ? 'Llamada entrante · toca aquí para oír el timbre' : 'Llamada entrante';
             case 'conectando': return 'Conectando…';
             default: return tiempo(Date.now() - llamada.inicio);
         }
@@ -351,8 +376,40 @@
 
     function callar() {
         clearInterval(relojTono);
+        clearInterval(relojTitulo);
+        if (tituloOriginal !== null) document.title = tituloOriginal;
+        tituloOriginal = null;
+        notificacion?.close();
+        notificacion = null;
+    }
+
+    // Fuera de la vista (otra pestaña u otra ventana) o sin sonido: el título de la pestaña parpadea y,
+    // si la persona dio permiso, sale una notificación del sistema.
+    let relojTitulo;
+    let tituloOriginal = null;
+    let notificacion = null;
+    function avisarFuera(nombre) {
+        tituloOriginal = document.title;
+        const aviso = '📞 Llamada de ' + nombreVisible(nombre);
+        let alterno = false;
+        document.title = aviso;
+        relojTitulo = setInterval(() => { alterno = !alterno; document.title = alterno ? tituloOriginal : aviso; }, 1000);
+        if (window.Notification?.permission === 'granted' && (document.hidden || !document.hasFocus())) {
+            notificacion = new Notification('Llamada entrante', { body: nombreVisible(nombre) + ' te está llamando', tag: 'rescatevial-llamada', requireInteraction: true });
+            notificacion.addEventListener('click', () => { window.focus(); notificacion?.close(); });
+        }
+    }
+
+    // El permiso de notificaciones se pide al usar las llamadas (al llamar o contestar), nunca de sorpresa.
+    function pedirNotificaciones() {
+        if (window.Notification?.permission === 'default') Notification.requestPermission().catch(() => {});
+    }
+
+    // Sin un toque previo en la página el navegador no deja sonar el timbre.
+    function sonidoBloqueado() {
+        return !audioContexto || audioContexto.state !== 'running';
     }
 
     window.rescatevialLlamadas = { llamar };
-    revisar();
+    iniciar();
 })();

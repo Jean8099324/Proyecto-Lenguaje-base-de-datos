@@ -491,12 +491,11 @@
             const nueva = filas.find(fila => fila.recibido && fila.ultimoId > anterior);
             // Con la conversación ya abierta, la propia ventana muestra el mensaje y avisa.
             if (!nueva) return;
-            if (contactoAbierto === nueva.contacto) {
-                marcarNuevo();
-                return;
-            }
-            abrirVentana(nueva);
-            esconder(false);
+            // Un mensaje no abre la ventana: se marca en rojo el borde del chat y la insignia cuenta los pendientes.
+            // Con la ventana escondida, queda lista en esa conversación para cuando la abra; si está a la vista
+            // (la persona la está usando) no se le cambia la conversación.
+            if (!ventana) abrirVentana(nueva, true);
+            else if (estaEscondida() && contactoAbierto !== nueva.contacto) abrirVentana(nueva);
             marcarNuevo();
             const efectos = window.rescatevialChatEfectos;
             if (nueva.zumbido) window.setTimeout(() => efectos?.zumbido(ventana), 250);
@@ -546,16 +545,23 @@
                 try { localStorage.setItem(CLAVE_CLIENTES, String(maximo)); } catch { /* sin almacenamiento */ }
             }
             if (anterior === null || maximo <= anterior) return;
-            if (!ventana || estaEscondida() || ventana.classList.contains('chat-flotante-precargada')) {
-                abrirVentana(LISTA);
-                esconder(false);
-            }
+            // Igual que los mensajes del equipo: no se abre la ventana, solo se marca el borde y la insignia.
+            if (!ventana) abrirVentana(LISTA, true);
+            else if (estaEscondida() || ventana.classList.contains('chat-flotante-precargada')) abrirVentana(LISTA);
             marcarNuevo();
             window.rescatevialChatEfectos?.aviso();
         } catch {
             // Se reintenta en la próxima consulta.
         }
     }
+
+    // Llamada entrante (chat-llamadas.js): esta sí abre la ventana, en la conversación de quien llama.
+    window.addEventListener('rescatevial-llamada-entrante', evento => {
+        const { contacto, nombre } = evento.detail;
+        abrirVentana({ contacto, nombre });
+        cancelarEsconder();
+        esconder(false);
+    });
 
     window.addEventListener('message', evento => {
         if (evento.origin !== location.origin || evento.data?.tipo !== 'rescatevial-zumbido' || !ventana) return;

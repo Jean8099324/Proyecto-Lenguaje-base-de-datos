@@ -23,6 +23,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
@@ -38,6 +39,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.context.request.async.DeferredResult;
 import org.springframework.web.server.ResponseStatusException;
 
 @Controller
@@ -271,6 +273,7 @@ class ChatController {
     private final LimiteSolicitudes senales = new LimiteSolicitudes(30, Duration.ofMinutes(1));
     private final Map<Long, List<Senal>> buzones = new ConcurrentHashMap<>();
     private final AtomicLong numeroSenal = new AtomicLong();
+    private final Map<Long, List<Espera>> esperas = new ConcurrentHashMap<>();
 
     @PostMapping("/api/chat/llamadas/{contacto}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -290,11 +293,37 @@ class ChatController {
                 senal.tipo(), null, ahora));
     }
 
+    // Espera larga: si no hay señales nuevas, la respuesta queda abierta hasta 25 s y sale en cuanto llega una.
+    // Así la llamada entra al instante aunque la pestaña esté en segundo plano (el navegador frena los temporizadores).
     @GetMapping("/api/chat/llamadas")
     @ResponseBody
-    Senales senales(@RequestParam(defaultValue = "0") long desde, Authentication auth, HttpSession sesion) {
+    DeferredResult<Senales> senales(@RequestParam(defaultValue = "0") long desde,
+            @RequestParam(defaultValue = "false") boolean esperar, Authentication auth, HttpSession sesion) {
+        long usuario = actual(auth, sesion).id();
+        DeferredResult<Senales> resultado = new DeferredResult<>(25_000L);
+        Senales actuales = senalesDesde(usuario, desde);
+        if (!esperar || !actuales.senales().isEmpty()) {
+            resultado.setResult(actuales);
+            return resultado;
+        }
+        Espera espera = new Espera(desde, resultado);
+        esperas.computeIfAbsent(usuario, id -> new CopyOnWriteArrayList<>()).add(espera);
+        Runnable quitar = () -> esperas.computeIfPresent(usuario, (id, lista) -> {
+            lista.remove(espera);
+            return lista.isEmpty() ? null : lista;
+        });
+        resultado.onTimeout(() -> resultado.setResult(senalesDesde(usuario, desde)));
+        resultado.onCompletion(quitar);
+        resultado.onError(error -> quitar.run());
+        // Por si llegó una señal entre la consulta y el registro de la espera.
+        Senales otraVez = senalesDesde(usuario, desde);
+        if (!otraVez.senales().isEmpty()) resultado.setResult(otraVez);
+        return resultado;
+    }
+
+    private Senales senalesDesde(long usuario, long desde) {
         long limite = System.currentTimeMillis() - VIDA_SENAL;
-        List<Senal> lista = buzones.getOrDefault(actual(auth, sesion).id(), List.of());
+        List<Senal> lista = buzones.getOrDefault(usuario, List.of());
         List<Senal> nuevas = lista.stream().filter(item -> item.numero() > desde && item.enviada() > limite).toList();
         return new Senales(numeroSenal.get(), nuevas);
     }
@@ -312,6 +341,9 @@ class ChatController {
             nueva.add(senal);
             return List.copyOf(nueva);
         });
+        for (Espera espera : esperas.getOrDefault(usuario, List.of())) {
+            espera.resultado().setResult(senalesDesde(usuario, espera.desde()));
+        }
     }
 
     @Scheduled(initialDelay = 300_000, fixedDelay = 300_000)
@@ -461,6 +493,7 @@ class ChatController {
     record Senal(long numero, String llamada, long contacto, String nombre, boolean propia, String tipo, String datos,
                  long enviada) {}
     record Senales(long ultimo, List<Senal> senales) {}
+    private record Espera(long desde, DeferredResult<Senales> resultado) {}
     record Respaldo(String contacto, String correo, String texto) {}
     record DestinoRespaldo(String correo) {}
     record Salida(int conversaciones, String correo, String texto) {}

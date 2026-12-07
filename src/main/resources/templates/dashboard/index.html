@@ -44,7 +44,7 @@
                     <div>
 
                         <!-- El saludo reutiliza el nombre completo guardado al autenticar al usuario. -->
-                        <h2>Buenos días, <span
+                        <h2><th:block th:text="${saludo}">Buenos días</th:block>, <span
                                 th:text="${session.nombreUsuario != null ? session.nombreUsuario : #authentication.name}">Usuario</span>
                         </h2>
 

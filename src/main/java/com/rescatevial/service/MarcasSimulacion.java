@@ -85,7 +85,7 @@ public class MarcasSimulacion {
                         + "la grúa no queda ocupada en la base de datos, no se cobran los km adicionales y al reiniciar "
                         + "se pierden los turnos y los servicios en curso.",
                 List.of(tabla("FIDE_TURNOS_GRUA_TB"),
-                        tabla("FIDE_SERVICIOS_GRUA_TB"),
+                        tabla("FIDE_SERVICIOS_GRUAS_TB"),
                         proc("FIDE_MARCAR_ENTRADA_OPERADOR_SP"),
                         proc("FIDE_MARCAR_SALIDA_OPERADOR_SP"),
                         proc("FIDE_OBTENER_TURNOS_GRUA_SP"),
