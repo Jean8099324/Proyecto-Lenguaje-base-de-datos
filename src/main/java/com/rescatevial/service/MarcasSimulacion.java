@@ -228,7 +228,7 @@ public class MarcasSimulacion {
     public record Marca(String clave, String titulo, String resumen, String problema, List<Paso> pasos,
                         List<Marca> partes, String ultimoPaso, long faltan) {
         public long faltanTotal() {
-            return faltan + partes.stream().mapToLong(Marca::faltanTotal).sum();
+            return faltan + partes.stream().mapToLong(item -> item.faltanTotal()).sum();
         }
 
         public String tooltip() {

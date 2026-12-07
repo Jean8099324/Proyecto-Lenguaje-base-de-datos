@@ -127,8 +127,8 @@ class ChatController {
                     }, hilos))
                     .toList();
             return tareas.stream()
-                    .map(CompletableFuture::join)
-                    .sorted(Comparator.comparing(Candidato::nombre, String.CASE_INSENSITIVE_ORDER))
+                    .map(item -> item.join())
+                    .sorted(Comparator.comparing(item -> item.nombre(), String.CASE_INSENSITIVE_ORDER))
                     .toList();
         }
     }
@@ -160,7 +160,7 @@ class ChatController {
                 .filter(dato -> dato.getIdEstado() != null && dato.getIdEstado() == 1L)
                 .map(dato -> dato.getValor())
                 .filter(valor -> valor != null && CORREO_VALIDO.matcher(valor.strip()).matches())
-                .map(String::strip)
+                .map(item -> item.strip())
                 .findFirst()
                 .orElse(null);
     }
@@ -237,7 +237,7 @@ class ChatController {
             Authentication auth, HttpSession sesion) {
         String correo = destino.correo() == null ? "" : destino.correo().strip();
         if (correo.length() > 254 || !CORREO_VALIDO.matcher(correo).matches()) {
-            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY);
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT);
         }
         Contacto yo = actual(auth, sesion);
         limitar(respaldos, yo);
@@ -285,7 +285,7 @@ class ChatController {
         if (destino.respaldar() && !lista.isEmpty()) {
             String correo = destino.correo() == null ? "" : destino.correo().strip();
             if (correo.length() > 254 || !CORREO_VALIDO.matcher(correo).matches()) {
-                throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY);
+                throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT);
             }
             limitar(respaldos, yo);
             try {

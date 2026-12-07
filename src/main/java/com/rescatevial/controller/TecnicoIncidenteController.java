@@ -126,7 +126,7 @@ public class TecnicoIncidenteController {
             model.addAttribute("talleres", talleres.disponibles(null));
             // Destino sugerido: el taller que Despacho eligió al asignar.
             model.addAttribute("tallerSugerido", asignaciones.asignacion(id)
-                    .map(AsignacionTecnico.Asignacion::taller).orElse(null));
+                    .map(item -> item.taller()).orElse(null));
         }
         model.addAttribute("unidadSalida", salida == null ? null
                 : unidades.buscar(salida.unidad()).map(u -> u.getNombre()).orElse("Unidad #" + salida.unidad()));
@@ -259,9 +259,9 @@ public class TecnicoIncidenteController {
         Long estado = incidente.getIdEstado();
         var finalizada = atencion.finalizacion(incidente.getId()).filter(f -> f.simulada());
         if (finalizada.isPresent()) {
-            var servicio = servicioGrua.servicio(incidente.getId()).filter(ServicioGrua.Servicio::simulado);
-            incidente.setIdEstado(servicio.map(ServicioGrua.Servicio::estado).orElse(finalizada.get().estado()));
-            incidente.setEstadoEtiqueta(servicio.map(ServicioGrua.Servicio::etiquetaEstado)
+            var servicio = servicioGrua.servicio(incidente.getId()).filter(item -> item.simulado());
+            incidente.setIdEstado(servicio.map(item -> item.estado()).orElse(finalizada.get().estado()));
+            incidente.setEstadoEtiqueta(servicio.map(item -> item.etiquetaEstado())
                     .orElse(finalizada.get().etiquetaEstado()) + " (simulado)");
             return incidente;
         }
@@ -305,8 +305,8 @@ public class TecnicoIncidenteController {
         }
         orden.sort(Comparator
                 .comparingLong((Incidente i) -> asignaciones.asignacion(i.getId())
-                        .map(AsignacionTecnico.Asignacion::numero).orElse(0L))
-                .thenComparing(Incidente::getId));
+                        .map(item -> item.numero()).orElse(0L))
+                .thenComparing(item -> item.getId()));
         return new Cola(enAtencion, orden, anteriores);
     }
 

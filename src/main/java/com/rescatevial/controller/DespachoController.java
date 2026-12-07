@@ -93,11 +93,11 @@ public class DespachoController {
         var turnos = servicioGrua.turnos();
         model.addAttribute("turnosGrua", turnos.stream()
                 .map(t -> new TurnoOperador(t.operadorNombre(), t.gruaEtiqueta(), nombreTaller(t.taller()),
-                        servicioGrua.enCurso(t.operador()).map(ServicioGrua.Servicio::incidente).orElse(null)))
+                        servicioGrua.enCurso(t.operador()).map(item -> item.incidente()).orElse(null)))
                 .toList());
         // Alerta por taller: hay casos esperando y ningún operador en turno de ese taller está libre.
         model.addAttribute("talleresSinOperador", servicioGrua.porTomar().stream()
-                .map(ServicioGrua.Servicio::taller)
+                .map(item -> item.taller())
                 .distinct()
                 .filter(taller -> turnos.stream().noneMatch(t -> Objects.equals(t.taller(), taller)
                         && servicioGrua.disponible(t.operador())))
@@ -157,10 +157,10 @@ public class DespachoController {
         // Cada taller tiene su propia bolsa: la posición se cuenta dentro del taller de destino.
         var posiciones = new java.util.HashMap<Long, Integer>();
         for (var s : bolsa) {
-            int posicion = posiciones.merge(s.taller() == null ? -1L : s.taller(), 1, Integer::sum);
+            int posicion = posiciones.merge(s.taller() == null ? -1L : s.taller(), 1, (a, b) -> a + b);
             var inspeccion = atencion.finalizacion(s.incidente()).orElse(null);
             casos.add(new CasoBolsa(posicion, s.incidente(),
-                    incidenteService.buscar(s.incidente()).map(Incidente::getPlacaVehiculo).orElse(null),
+                    incidenteService.buscar(s.incidente()).map(item -> item.getPlacaVehiculo()).orElse(null),
                     nombreTaller(s.taller()),
                     inspeccion == null ? null : inspeccion.hallazgos(),
                     s.solicitud().format(formato)));
@@ -175,8 +175,8 @@ public class DespachoController {
                 .map(tecnico -> {
                     var todas = asignacionTecnico.asignacionesDe(tecnico.getId());
                     List<Long> enAtencion = todas.stream()
-                            .filter(AsignacionTecnico.Asignacion::enAtencion)
-                            .map(AsignacionTecnico.Asignacion::incidente)
+                            .filter(item -> item.enAtencion())
+                            .map(item -> item.incidente())
                             .toList();
                     var pendientes = asignacionTecnico.pendientesDe(tecnico.getId());
                     List<FilaCola> filas = new java.util.ArrayList<>();

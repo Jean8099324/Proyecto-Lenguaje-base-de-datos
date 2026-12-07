@@ -85,7 +85,7 @@ class AsistenteIA {
                 + "\n\n<conversacion_reciente>\n" + String.join("\n", historial) + "\n</conversacion_reciente>"
                 + "\n\nNueva pregunta del cliente: " + pregunta;
         Optional<String> texto = gemini(usuario);
-        return texto.map(String::strip).filter(t -> !t.isEmpty()).map(t -> {
+        return texto.map(item -> item.strip()).filter(t -> !t.isEmpty()).map(t -> {
             boolean asesor = t.contains("<asesor/>");
             return new Respuesta(t.replace("<asesor/>", "").replaceAll("[*#`]", "").strip(), asesor);
         }).filter(r -> !r.texto().isEmpty());

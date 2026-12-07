@@ -45,7 +45,7 @@ class TecnicoAtencionSimuladaTest {
         assertThrows(IllegalArgumentException.class, () -> simulada.registrarLlegada(5L, 17L, 1030L));
 
         var eventos = historial.eventos(5L);
-        assertEquals(List.of("LLEGADA", "INICIADO"), eventos.stream().map(HistorialIncidente.Evento::tipo).toList());
+        assertEquals(List.of("LLEGADA", "INICIADO"), eventos.stream().map(item -> item.tipo()).toList());
         assertEquals("Llegó al sitio, odómetro 1025 km (25 km recorridos, 15 adicionales).", eventos.get(0).detalle());
     }
 
@@ -119,7 +119,7 @@ class TecnicoAtencionSimuladaTest {
         simulada.finalizar(5L, 17L, new TecnicoAtencion.Finalizacion(" Motor dañado ", "D", 7L));
         assertEquals(13L, simulada.finalizacion(5L).orElseThrow().estado());
         assertEquals("Motor dañado", simulada.finalizacion(5L).orElseThrow().hallazgos());
-        assertEquals(List.of(5L), grua.porTomar().stream().map(ServicioGrua.Servicio::incidente).toList());
+        assertEquals(List.of(5L), grua.porTomar().stream().map(item -> item.incidente()).toList());
         assertEquals(13L, grua.servicio(5L).orElseThrow().estado());
         assertEquals(java.util.Set.of(), simulada.unidadesEnUso());
 
@@ -156,9 +156,9 @@ class TecnicoAtencionSimuladaTest {
         assertEquals(15, servicio.kmAdicionales());
         assertEquals(12000, servicio.montoPendiente());
         assertEquals(true, grua.disponible(40L));
-        assertEquals(List.of(5L), grua.entregadosDe(40L).stream().map(ServicioGrua.Servicio::incidente).toList());
+        assertEquals(List.of(5L), grua.entregadosDe(40L).stream().map(item -> item.incidente()).toList());
         assertEquals(List.of("ENTREGA_TALLER", "VEHICULO_CARGADO", "GRUA_LLEGADA", "GRUA_SALIDA", "OPERADOR_ASIGNADO", "SOLICITUD_GRUA"),
-                historial.eventos(5L).stream().limit(6).map(HistorialIncidente.Evento::tipo).toList());
+                historial.eventos(5L).stream().limit(6).map(item -> item.tipo()).toList());
 
         // Al marcar salida la grúa queda libre.
         grua.marcarSalida(40L);
@@ -174,7 +174,7 @@ class TecnicoAtencionSimuladaTest {
         assertThrows(IllegalArgumentException.class, () -> grua.tomar(6L, 40L));
         grua.tomar(5L, 40L);
         assertThrows(IllegalArgumentException.class, () -> grua.tomar(6L, 40L));
-        assertEquals(List.of(6L), grua.porTomar().stream().map(ServicioGrua.Servicio::incidente).toList());
+        assertEquals(List.of(6L), grua.porTomar().stream().map(item -> item.incidente()).toList());
     }
 
     @Test
@@ -190,8 +190,8 @@ class TecnicoAtencionSimuladaTest {
         grua.marcarEntrada(40L, 22L);
         assertEquals(8L, grua.turno(42L).orElseThrow().taller());
 
-        assertEquals(List.of(5L), grua.porTomar(7L).stream().map(ServicioGrua.Servicio::incidente).toList());
-        assertEquals(List.of(6L), grua.porTomar(8L).stream().map(ServicioGrua.Servicio::incidente).toList());
+        assertEquals(List.of(5L), grua.porTomar(7L).stream().map(item -> item.incidente()).toList());
+        assertEquals(List.of(6L), grua.porTomar(8L).stream().map(item -> item.incidente()).toList());
         assertThrows(IllegalArgumentException.class, () -> grua.tomar(5L, 42L));
         assertThrows(IllegalArgumentException.class, () -> grua.tomar(6L, 40L));
         grua.tomar(6L, 42L);

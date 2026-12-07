@@ -3986,13 +3986,13 @@ public class FacturaPdfService {
 
                 return detalles.stream()
 
-                                .map(LineaFacturaPdf::subtotal)
+                                .map(item -> item.subtotal())
 
                                 .reduce(
 
                                                 BigDecimal.ZERO,
 
-                                                BigDecimal::add);
+                                                (a, b) -> a.add(b));
         }
 
         /*

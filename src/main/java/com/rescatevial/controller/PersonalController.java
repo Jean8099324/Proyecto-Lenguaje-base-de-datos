@@ -89,7 +89,7 @@ public class PersonalController {
         }
         try {
             personalService.guardar(persona);
-            Long id = nuevo ? usuarios.getUsuarioPorUsername(persona.getUsername()).map(Usuario::getId).orElse(null)
+            Long id = nuevo ? usuarios.getUsuarioPorUsername(persona.getUsername()).map(item -> item.getId()).orElse(null)
                     : persona.getId();
             personalTaller.asignarUsuario(id, persona.getIdTaller());
             mensajes.addFlashAttribute("mensajeExito", nuevo

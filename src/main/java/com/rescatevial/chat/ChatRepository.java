@@ -56,7 +56,7 @@ class ChatRepository {
                     esZumbido(mensaje), sinLeer(usuario, grupo)));
             entrada = participantes.ceilingKey(grupo + ':');
         }
-        bandeja.sort(Comparator.comparingLong(Conversacion::ultimoId).reversed());
+        bandeja.sort(Comparator.comparingLong((Conversacion item) -> item.ultimoId()).reversed());
         return bandeja;
     }
 

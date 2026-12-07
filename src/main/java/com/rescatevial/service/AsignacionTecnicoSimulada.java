@@ -66,7 +66,7 @@ public class AsignacionTecnicoSimulada implements AsignacionTecnico {
     public List<Asignacion> asignacionesDe(Long tecnico) {
         return asignaciones.values().stream()
                 .filter(a -> a.tecnico().equals(tecnico))
-                .sorted(Comparator.comparing(Asignacion::fechaAsignacion).thenComparingLong(Asignacion::numero))
+                .sorted(Comparator.comparing((Asignacion item) -> item.fechaAsignacion()).thenComparingLong(item -> item.numero()))
                 .toList();
     }
 

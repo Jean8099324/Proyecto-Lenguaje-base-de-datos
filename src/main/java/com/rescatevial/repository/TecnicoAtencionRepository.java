@@ -209,7 +209,7 @@ public class TecnicoAtencionRepository implements TecnicoAtencion {
         if (llevaTaller && (taller == null || talleres.disponibles(null).stream().noneMatch(t -> taller.equals(t.getId())))) {
             throw new IllegalArgumentException("Selecciona un taller activo.");
         }
-        Long kilometrajeFinal = llegada(incidente).map(LlegadaUnidad::kilometrajeFinal).orElse(datos.kilometrajeFinal());
+        Long kilometrajeFinal = llegada(incidente).map(item -> item.kilometrajeFinal()).orElse(datos.kilometrajeFinal());
         if (kilometrajeFinal == null) {
             throw new IllegalArgumentException("Indica el kilometraje del odómetro al llegar.");
         }

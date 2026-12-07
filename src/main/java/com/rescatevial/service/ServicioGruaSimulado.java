@@ -64,8 +64,8 @@ public class ServicioGruaSimulado implements ServicioGrua {
     @Override
     public List<Servicio> porTomar() {
         return servicios.values().stream()
-                .filter(Servicio::porTomar)
-                .sorted(Comparator.comparing(Servicio::solicitud).thenComparingLong(Servicio::numero))
+                .filter(item -> item.porTomar())
+                .sorted(Comparator.comparing((Servicio item) -> item.solicitud()).thenComparingLong(item -> item.numero()))
                 .toList();
     }
 
@@ -85,7 +85,7 @@ public class ServicioGruaSimulado implements ServicioGrua {
     public List<Servicio> entregadosDe(Long operador) {
         return servicios.values().stream()
                 .filter(s -> operador.equals(s.operador()) && s.entrega() != null)
-                .sorted(Comparator.comparing(Servicio::entrega).reversed())
+                .sorted(Comparator.comparing((Servicio item) -> item.entrega()).reversed())
                 .toList();
     }
 
@@ -134,7 +134,7 @@ public class ServicioGruaSimulado implements ServicioGrua {
     public List<Turno> turnos() {
         return turnos.values().stream()
                 .filter(ServicioGruaSimulado::deHoy)
-                .sorted(Comparator.comparing(Turno::entrada))
+                .sorted(Comparator.comparing(item -> item.entrada()))
                 .toList();
     }
 
@@ -206,7 +206,7 @@ public class ServicioGruaSimulado implements ServicioGrua {
     /* Grúas de los turnos de hoy: en Oracle ya no salen como DISPONIBLES (10 u 11). */
     @Override
     public Set<Long> gruasEnUso() {
-        return turnos().stream().map(Turno::grua).collect(Collectors.toSet());
+        return turnos().stream().map(item -> item.grua()).collect(Collectors.toSet());
     }
 
     private Servicio propio(Long incidente, Long operador, long estado, String error) {

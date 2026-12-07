@@ -39,18 +39,7 @@
             th:data-cuenta-actual="${esAdministrador == true ? session.usernameUsuario : null}"
             th:data-csrf-header="${_csrf.headerName}" th:data-csrf-param="${_csrf.parameterName}"
             th:data-csrf-token="${_csrf.token}"></script>
-        <th:block
-            th:if="${(esAdministrador == true or esDespacho == true or esCliente == true) and _csrf != null and param.embebido == null}">
-            <link rel="stylesheet" th:href="@{/css/observacion-temporal.css(v='20261206-mover')}">
-            <script defer th:src="@{/js/observacion-temporal.js(v='20261206-asa2')}"
-                th:data-presencia="@{/api/observacion-temporal/presencia}"
-                th:data-panel="${esAdministrador == true} ? @{/api/observacion-temporal/panel} : null"
-                th:data-chat="@{/chat}" th:data-administradores="@{/api/observacion-temporal/administradores}"
-                th:data-cuenta-actual="${esAdministrador == true ? session.usernameUsuario : null}"
-                th:data-csrf-header="${_csrf.headerName}" th:data-csrf-param="${_csrf.parameterName}"
-                th:data-csrf-token="${_csrf.token}"></script>
-            >>>>>>> origin/main
-        </th:block>
+    </th:block>
 </head>
 
 </html>

@@ -192,7 +192,7 @@ public class GruaServicioController {
 
     private String taller(Long incidente) {
         return atencion.finalizacion(incidente)
-                .map(TecnicoAtencion.InspeccionFinalizada::taller)
+                .map(item -> item.taller())
                 .flatMap(t -> talleres.buscar(t).map(x -> x.getNombreTaller()))
                 .orElse(null);
     }

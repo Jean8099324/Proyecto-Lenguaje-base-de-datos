@@ -3,22 +3,18 @@ package com.rescatevial.chat;
 import com.rescatevial.chat.SoporteRepository.Autor;
 import com.rescatevial.chat.SoporteRepository.Enlace;
 import com.rescatevial.chat.SoporteRepository.Estado;
-import com.rescatevial.domain.Incidente;
 import com.rescatevial.domain.Usuario;
 import com.rescatevial.repository.UsuarioRepository;
 import com.rescatevial.service.CorreoService;
 import com.rescatevial.service.DatoContactoService;
-import com.rescatevial.service.IncidenteService;
 import com.rescatevial.service.LimiteSolicitudes;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import java.io.Serializable;
-import java.text.Normalizer;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -46,7 +42,6 @@ class SoporteController {
     private static final String SESION = SoporteController.class.getName() + ".persona";
     private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
             .withZone(ZoneId.of("America/Costa_Rica"));
-    private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final java.util.regex.Pattern CORREO_VALIDO =
             java.util.regex.Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
     static final String BOT = "Asistente RescateVial";
@@ -56,7 +51,6 @@ class SoporteController {
 
     private final SoporteRepository soporte;
     private final UsuarioRepository usuarios;
-    private final IncidenteService incidentes;
     private final BotSoporte cerebro;
     // Clientes con una respuesta de la IA en camino: la vista muestra "escribiendo…".
     private final java.util.Set<Long> escribiendo = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -65,12 +59,11 @@ class SoporteController {
     private final DatoContactoService datos;
     private final LimiteSolicitudes envios = new LimiteSolicitudes(40, Duration.ofMinutes(1));
 
-    SoporteController(SoporteRepository soporte, UsuarioRepository usuarios, IncidenteService incidentes,
+    SoporteController(SoporteRepository soporte, UsuarioRepository usuarios,
             CorreoService correos, DatoContactoService datos, BotSoporte cerebro) {
         this.cerebro = cerebro;
         this.soporte = soporte;
         this.usuarios = usuarios;
-        this.incidentes = incidentes;
         this.correos = correos;
         this.datos = datos;
     }
@@ -150,7 +143,7 @@ class SoporteController {
         // Las opciones son las del último mensaje del bot (menú principal, comerciales, etc.).
         long yo = persona(auth, sesion).id();
         List<String> opciones = soporte.mensajes(yo).stream().filter(m -> m.autor() == Autor.BOT)
-                .reduce((primero, segundo) -> segundo).map(SoporteRepository.Mensaje::opciones)
+                .reduce((primero, segundo) -> segundo).map(item -> item.opciones())
                 .filter(lista -> !lista.isEmpty()).orElse(MENU);
         if (opcion.numero() < 1 || opcion.numero() > opciones.size()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
@@ -292,7 +285,7 @@ class SoporteController {
         if (destino.respaldar() && conversado(lista)) {
             String correo = destino.correo() == null ? "" : destino.correo().strip();
             if (correo.length() > 254 || !CORREO_VALIDO.matcher(correo).matches()) {
-                throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY);
+                throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT);
             }
             limitar(yo);
             try {
@@ -325,7 +318,7 @@ class SoporteController {
                 .filter(dato -> dato.getIdEstado() != null && dato.getIdEstado() == 1L)
                 .map(dato -> dato.getValor())
                 .filter(valor -> valor != null && CORREO_VALIDO.matcher(valor.strip()).matches())
-                .map(String::strip)
+                .map(item -> item.strip())
                 .findFirst()
                 .orElse(null);
     }

@@ -2860,10 +2860,10 @@ public class ClienteInicioController {
                                 .filter(correo -> correo != null)
                                 .filter(correo -> Long.valueOf(1L)
                                                 .equals(correo.getIdEstado()))
-                                .map(DatoContacto::getValor)
+                                .map(item -> item.getValor())
                                 .filter(correo -> correo != null
                                                 && !correo.isBlank())
-                                .map(String::trim)
+                                .map(item -> item.trim())
                                 .distinct()
                                 .sorted()
                                 .toList();
