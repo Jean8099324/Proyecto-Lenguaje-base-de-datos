@@ -22,6 +22,7 @@ public class MarcasSimulacion {
     private final boolean personalReal;
     private final boolean unidadesReal;
     private final boolean gruaReal;
+    private final boolean historialReal;
     private final Map<String, Definicion> catalogo = new LinkedHashMap<>();
 
     public MarcasSimulacion(EstadoScriptsSql scripts,
@@ -29,13 +30,15 @@ public class MarcasSimulacion {
                             @Value("${rescatevial.inspecciones.real:false}") boolean inspeccionesReal,
                             @Value("${rescatevial.taller.personal.real:false}") boolean personalReal,
                             @Value("${rescatevial.taller.unidades.real:false}") boolean unidadesReal,
-                            @Value("${rescatevial.grua.real:false}") boolean gruaReal) {
+                            @Value("${rescatevial.grua.real:false}") boolean gruaReal,
+                            @Value("${rescatevial.historial.real:false}") boolean historialReal) {
         this.scripts = scripts;
         this.tecnicoSimulado = tecnicoSimulado;
         this.inspeccionesReal = inspeccionesReal;
         this.personalReal = personalReal;
         this.unidadesReal = unidadesReal;
         this.gruaReal = gruaReal;
+        this.historialReal = historialReal;
 
         definir("historial", "Historial de eventos",
                 "Los eventos se guardan solo en la memoria de la aplicación.",
@@ -45,7 +48,8 @@ public class MarcasSimulacion {
                 List.of(tabla("FIDE_TIPOS_EVENTOS_INCIDENTES_TB"),
                         tabla("FIDE_HISTORIALES_INCIDENTES_TB"),
                         proc("FIDE_INSERTAR_HISTORIAL_INCIDENTE_SP"),
-                        proc("FIDE_HIST_EVENTOS_SP"),
+                        proc("FIDE_OBTENER_EVENTOS_INCIDENTE_SP"),
+                        propiedad("rescatevial.historial.real=true"),
                         nota("Cada procedimiento del módulo (asignar, escoger unidad, salida, llegada, finalizar, grúa) "
                                 + "debe llamar a FIDE_INSERTAR_HISTORIAL_INCIDENTE_SP; si no, el historial real queda vacío.")),
                 List.of());
@@ -151,6 +155,8 @@ public class MarcasSimulacion {
             case "personal", "unidades" -> null;
             case "despacho", "atencion", "tecnico" -> "rescatevial.inspecciones.real=true";
             case "grua" -> "rescatevial.grua.real=true";
+            case "historial" -> "rescatevial.historial.real=true";
+            case "incidentes" -> "rescatevial.inspecciones.real=true y rescatevial.grua.real=true";
             default -> "rescatevial.tecnico.simulacion=false";
         };
         return new Marca(clave, d.titulo(), d.resumen(), d.problema(), pasos, partes, ultimoPaso,
@@ -162,8 +168,10 @@ public class MarcasSimulacion {
             case "personal" -> tecnicoSimulado && !personalReal;
             case "unidades" -> tecnicoSimulado && !unidadesReal;
             case "despacho", "atencion", "tecnico" -> !inspeccionesReal;
-            case "incidentes" -> !inspeccionesReal || tecnicoSimulado;
+            // Los estados los cambian los procedimientos de Oracle de Despacho, atención técnica y grúa.
+            case "incidentes" -> !inspeccionesReal || !gruaReal;
             case "grua" -> !gruaReal;
+            case "historial" -> !historialReal;
             default -> tecnicoSimulado;
         };
     }

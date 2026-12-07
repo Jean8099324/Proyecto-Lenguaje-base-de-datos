@@ -138,13 +138,22 @@
     const TRAZOS = {
         atras: '<path d="M19 12H5"/><path d="m11 18-6-6 6-6"/>',
         esconder: '<path d="m9 18 6-6-6-6"/>',
-        salir: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>'
+        // Puerta abierta con flecha hacia afuera: salir del chat (dibujada sobre una cuadrícula de 512).
+        salir: '<path d="M24 62 206 22v456L24 438Z"/><path d="M206 72h148v70"/><path d="M206 438h148v-70"/>'
+            + '<path d="M158 256h.01"/><path d="M290 256h196"/><path d="m424 190 66 66-66 66"/>'
     };
     function icono(nombre) {
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         for (const [clave, valor] of Object.entries({ viewBox: '0 0 24 24', width: '18', height: '18', fill: 'none',
             stroke: 'currentColor', 'stroke-width': '1.75', 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
             'aria-hidden': 'true', focusable: 'false' })) svg.setAttribute(clave, valor);
+        // La puerta lleva más detalle: un poco más grande y de línea más fina para que se distinga.
+        if (nombre === 'salir') {
+            svg.setAttribute('viewBox', '0 0 512 512');
+            svg.setAttribute('width', '23');
+            svg.setAttribute('height', '23');
+            svg.setAttribute('stroke-width', '31');
+        }
         svg.innerHTML = TRAZOS[nombre];
         return svg;
     }

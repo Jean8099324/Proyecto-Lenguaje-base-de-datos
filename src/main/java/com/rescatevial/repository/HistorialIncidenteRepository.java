@@ -17,7 +17,7 @@ import org.springframework.stereotype.Repository;
  * DBMS_SESSION.SET_IDENTIFIER con el username antes de cada operación.
  */
 @Repository
-@ConditionalOnProperty(name = "rescatevial.tecnico.simulacion", havingValue = "false")
+@ConditionalOnProperty(name = "rescatevial.historial.real", havingValue = "true")
 public class HistorialIncidenteRepository implements HistorialIncidente {
     private final JdbcTemplate jdbc;
 
@@ -37,7 +37,7 @@ public class HistorialIncidenteRepository implements HistorialIncidente {
                 .stream()
                 .map(fila -> new Evento(
                         fila.get("FECHA_EVENTO") instanceof Timestamp fecha ? fecha.toLocalDateTime() : null,
-                        String.valueOf(fila.get("TIPO_EVENTO")),
+                        String.valueOf(fila.get("TIPO_EVENTO")).trim(),
                         (String) fila.get("DETALLE_EVENTO"),
                         (String) fila.get("USUARIO_APLICACION"),
                         false))

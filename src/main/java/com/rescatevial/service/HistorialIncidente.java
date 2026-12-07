@@ -32,7 +32,9 @@ public interface HistorialIncidente {
                 case "GRUA_LLEGADA" -> "Grúa en el sitio";
                 case "VEHICULO_CARGADO" -> "Vehículo cargado";
                 case "ENTREGA_TALLER" -> "Entregado en el taller";
-                default -> tipo.replace('_', ' ');
+                // Oracle: NOMBRE_TIPO_EVENTO de FIDE_TIPOS_EVENTOS_INCIDENTES_TB ("UNIDAD ASIGNADA" -> "Unidad asignada").
+                default -> tipo.isBlank() ? "Evento"
+                        : tipo.substring(0, 1).toUpperCase() + tipo.substring(1).toLowerCase().replace('_', ' ');
             };
         }
 
@@ -50,6 +52,19 @@ public interface HistorialIncidente {
                 case "GRUA_LLEGADA" -> "bi-geo-alt-fill";
                 case "VEHICULO_CARGADO" -> "bi-box-arrow-in-up";
                 case "ENTREGA_TALLER" -> "bi-tools";
+                case "INCIDENTE REPORTADO" -> "bi-flag";
+                case "UNIDAD ASIGNADA" -> "bi-person-check";
+                case "DESPLAZAMIENTO INICIADO" -> "bi-truck";
+                case "LLEGADA AL INCIDENTE" -> "bi-geo-alt-fill";
+                case "INSPECCION FINALIZADA" -> "bi-clipboard2-check";
+                case "SERVICIO REALIZADO", "VEHICULO RECIBIDO EN TALLER" -> "bi-tools";
+                case "INCIDENTE FINALIZADO", "VEHICULO ENTREGADO" -> "bi-check-circle";
+                case "INCIDENTE CANCELADO", "PROFORMA RECHAZADA" -> "bi-x-circle";
+                case "DIAGNOSTICO INICIADO", "DIAGNOSTICO FINALIZADO" -> "bi-search";
+                case "PROFORMA GENERADA", "PROFORMA ENVIADA AL CLIENTE", "PROFORMA APROBADA" -> "bi-file-earmark-text";
+                case "PAGO COMPLETO CONFIRMADO" -> "bi-cash-coin";
+                case "REPARACION PROGRAMADA", "REPARACION INICIADA", "REPARACION FINALIZADA" -> "bi-wrench";
+                case "CLIENTE NOTIFICADO PARA RETIRO" -> "bi-bell";
                 default -> "bi-dot";
             };
         }

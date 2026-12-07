@@ -22,7 +22,7 @@
         <script defer th:src="@{/js/chat-efectos.js}"></script>
         <th:block th:if="${param.embebido == null and titulo != 'Mensajes'}">
             <link rel="stylesheet" th:href="@{/css/chat-aviso.css(v='20261206-limpio')}">
-            <script defer th:src="@{/js/chat-aviso.js(v='20261206-sinabrir')}" th:data-api="@{/api/chat}"
+            <script defer th:src="@{/js/chat-aviso.js(v='20261207-puerta6')}" th:data-api="@{/api/chat}"
                 th:data-chat="@{/chat}"
                 th:data-rol="${esAdministrador == true or esDespacho == true} ? 'equipo' : 'cliente'"
                 th:data-soporte="@{/soporte}" th:data-soporte-api="@{/api/soporte}"
