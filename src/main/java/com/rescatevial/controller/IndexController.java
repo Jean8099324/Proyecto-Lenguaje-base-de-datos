@@ -58,6 +58,7 @@ public class IndexController {
         model.addAttribute("saludo", hora < 12 ? "Buenos días" : hora < 19 ? "Buenas tardes" : "Buenas noches");
 
         var datos = dashboardService.cargarDashboard();
+        model.addAttribute("dashboardActualizado", java.time.Instant.now().toString());
         long totalUnidades = datos.totalUnidades();
         long disponibles = datos.unidadesDisponibles();
         long asignadas = datos.unidadesAsignadas();
@@ -92,4 +93,15 @@ public class IndexController {
 
         return "dashboard/index";
     }
+
+    @GetMapping("/api/dashboard")
+    @org.springframework.web.bind.annotation.ResponseBody
+    public org.springframework.http.ResponseEntity<EstadoDashboard> estadoDashboard() {
+        var datos = dashboardService.cargarDashboard();
+        return org.springframework.http.ResponseEntity.ok()
+                .cacheControl(org.springframework.http.CacheControl.noStore())
+                .body(new EstadoDashboard(datos, java.time.Instant.now().toString()));
+    }
+
+    public record EstadoDashboard(com.rescatevial.domain.DashboardData datos, String actualizado) {}
 }

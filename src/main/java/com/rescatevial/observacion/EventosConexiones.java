@@ -46,6 +46,13 @@ class EventosConexiones {
         difundir("usuarios", entradas, salidas);
     }
 
+    @org.springframework.transaction.event.TransactionalEventListener(fallbackExecution = true)
+    void servicioActualizado(ServicioActualizado evento) {
+        for (SseEmitter emisor : suscritos) {
+            enviar(emisor, () -> SseEmitter.event().name("servicios").data(Map.of("actualizar", true)));
+        }
+    }
+
     private void difundir(String nombre, Set<String> entradas, Set<String> salidas) {
         Map<String, List<String>> datos = Map.of("entradas", List.copyOf(entradas), "salidas", List.copyOf(salidas));
         for (SseEmitter emisor : suscritos) {

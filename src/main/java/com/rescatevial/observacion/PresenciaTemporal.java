@@ -206,7 +206,7 @@ class PresenciaTemporal implements HttpSessionListener {
 
     synchronized List<Administrador> administradoresConectados(Instant ahora) {
         return registros.values().stream()
-                .filter(registro -> registro.administrador && estado(registro, ahora) != Estado.DESCONECTADO)
+                .filter(registro -> estado(registro, ahora) != Estado.DESCONECTADO)
                 .sorted(Comparator.comparing((Registro registro) -> registro.nombre, String.CASE_INSENSITIVE_ORDER))
                 .map(registro -> new Administrador(registro.iniciales, estado(registro, ahora)))
                 .toList();

@@ -518,7 +518,7 @@ document.addEventListener("DOMContentLoaded", () => {
     vehicleForm?.addEventListener("submit", async event => {
         event.preventDefault();
         const submit = document.getElementById("guardarVehiculo");
-        submit.disabled = true;
+        const terminarGuardado = window.rescatevialGuardando.iniciar(submit);
         vehicleError.hidden = true;
         try {
             const response = await fetch(vehicleForm.action, {
@@ -544,7 +544,7 @@ document.addEventListener("DOMContentLoaded", () => {
             vehicleError.textContent = error.message;
             vehicleError.hidden = false;
         } finally {
-            submit.disabled = false;
+            terminarGuardado();
         }
     });
 });

@@ -4,7 +4,7 @@
 
     const label = document.createElement("small");
     label.className = "deployment-version";
-    label.textContent = "Última actualización: consultando…";
+    label.textContent = "Último commit: consultando…";
     footer.appendChild(label);
 
     fetch("/api/deployment-info", { cache: "no-store" })
@@ -20,9 +20,9 @@
                 timeStyle: "short",
                 timeZone: "America/Costa_Rica"
             }).format(updatedAt);
-            label.textContent = `Última actualización: ${formattedDate}`;
+            label.textContent = `Último commit: ${formattedDate} · Versión: ${info.version}`;
         })
         .catch(() => {
-            label.textContent = "Última actualización: no disponible";
+            label.textContent = "Último commit y versión: no disponibles";
         });
 })();

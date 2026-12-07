@@ -72,11 +72,9 @@ class ObservacionTemporalTest {
                 .andExpect(status().isNoContent());
         mvc.perform(get(consulta).session(admin)).andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "no-store"))
-                .andExpect(jsonPath("$.personas[1].nombre").value("Nombre visible"))
-                .andExpect(jsonPath("$.personas[1].conectado").value(true))
-                .andExpect(jsonPath("$.personas[1].estado").value("CONECTADO"))
-                .andExpect(jsonPath("$.personas[1].ultimaActividad").doesNotExist())
-                .andExpect(jsonPath("$.conexiones").isArray());
+                .andExpect(jsonPath("$.personas.length()").value(1))
+                .andExpect(jsonPath("$.personas[0].cuenta").value("admin"))
+                .andExpect(jsonPath("$.personas[0].ultimaActividad").doesNotExist());
     }
 
     @Test

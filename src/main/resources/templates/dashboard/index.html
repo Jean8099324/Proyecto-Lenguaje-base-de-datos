@@ -53,6 +53,13 @@
                             de las operaciones de Rescate Vial CR.
                         </p>
 
+                        <!-- Se renueva solo: al registrarse un servicio y cada 30 segundos. -->
+                        <p class="dashboard-actualizado" data-dashboard-actualizado
+                            th:attr="data-momento=${dashboardActualizado}">
+                            <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                            <span>Actualizado</span>
+                        </p>
+
                     </div>
 
                     <a class="btn-primary-custom" href="/incidentes/listado?nuevo=true">
@@ -61,6 +68,9 @@
                     </a>
 
                 </section>
+
+                <!-- Aviso de servicios que ingresaron mientras la página estaba abierta. -->
+                <div class="dashboard-aviso" data-dashboard-aviso role="status" aria-live="polite" hidden></div>
 
                 <!-- =========================
                  TARJETAS
@@ -78,7 +88,7 @@
 
                             <span>Incidentes registrados</span><span th:replace="~{fragments/simulado :: marcaCorta('incidentes')}"></span>
 
-                            <strong th:text="${incidentesRegistrados}">0</strong>
+                            <strong data-dato="totalIncidentes" th:text="${incidentesRegistrados}">0</strong>
 
 
                         </div>
@@ -96,7 +106,7 @@
 
                             <span>Unidades registradas</span><span th:replace="~{fragments/simulado :: marcaCorta('unidades')}"></span>
 
-                            <strong th:text="${unidadesRegistradas}">0</strong>
+                            <strong data-dato="totalUnidades" th:text="${unidadesRegistradas}">0</strong>
 
 
                         </div>
@@ -114,7 +124,7 @@
 
                             <span>En atención</span><span th:replace="~{fragments/simulado :: marcaCorta('atencion')}"></span>
 
-                            <strong th:text="${incidentesEnAtencion}">0</strong>
+                            <strong data-dato="incidentesEnAtencion" th:text="${incidentesEnAtencion}">0</strong>
 
                             <small class="neutral">
                                 Incidentes en atención
@@ -135,7 +145,7 @@
 
                             <span>Clientes registrados</span>
 
-                            <strong th:text="${clientesRegistrados}">0</strong>
+                            <strong data-dato="totalClientes" th:text="${clientesRegistrados}">0</strong>
 
 
                         </div>
@@ -184,7 +194,7 @@
 
                                 </thead>
 
-                                <tbody>
+                                <tbody data-incidentes-recientes>
 
                                     <!-- Registros reales consultados desde Oracle -->
                                     <tr th:each="incidente : ${incidentesRecientes}">
@@ -234,10 +244,10 @@
 
                         <div class="unit-summary">
 
-                            <div class="unit-chart" th:style="${estiloGraficoUnidades}">
+                            <div class="unit-chart" data-grafico-unidades th:style="${estiloGraficoUnidades}">
 
                                 <div>
-                                    <strong th:text="${unidadesRegistradas}">0</strong>
+                                    <strong data-dato="totalUnidades" th:text="${unidadesRegistradas}">0</strong>
                                     <span>Total</span>
                                 </div>
 
@@ -253,7 +263,7 @@
                                         Disponibles
                                     </span>
 
-                                    <strong th:text="${unidadesDisponibles}">0</strong>
+                                    <strong data-dato="unidadesDisponibles" th:text="${unidadesDisponibles}">0</strong>
 
                                 </div>
 
@@ -265,7 +275,7 @@
                                         Asignadas
                                     </span>
 
-                                    <strong th:text="${unidadesAsignadas}">0</strong>
+                                    <strong data-dato="unidadesAsignadas" th:text="${unidadesAsignadas}">0</strong>
 
                                 </div>
 
@@ -277,7 +287,7 @@
                                         En servicio
                                     </span>
 
-                                    <strong th:text="${unidadesEnServicio}">0</strong>
+                                    <strong data-dato="unidadesEnServicio" th:text="${unidadesEnServicio}">0</strong>
 
                                 </div>
 
@@ -289,7 +299,7 @@
                                         Fuera de operación
                                     </span>
 
-                                    <strong th:text="${unidadesFueraOperacion}">0</strong>
+                                    <strong data-dato="unidadesFueraOperacion" th:text="${unidadesFueraOperacion}">0</strong>
 
                                 </div>
 
@@ -432,6 +442,7 @@
     </div>
 
     <script src="/js/dashboard.js"></script>
+    <script src="/js/dashboard-vivo.js?v=20261207a"></script>
 
 <script src="/js/sidebar.js"></script></body>
 
