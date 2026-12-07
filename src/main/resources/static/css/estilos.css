@@ -2461,6 +2461,13 @@ body.incident-modal-open {
     margin-top: 11px;
 }
 
+.assignment-actions button.dispatch-pedir-grua {
+    margin-left: auto;
+    color: var(--primary);
+    background: var(--white);
+    border: 1px solid var(--border);
+}
+
 .assignment-actions a {
     color: var(--primary-light);
     font-size: 12px;

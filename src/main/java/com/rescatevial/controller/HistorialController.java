@@ -52,7 +52,7 @@ public class HistorialController {
             model.addAttribute("paginaActual", resultado.actual());
             model.addAttribute("totalPaginas", resultado.paginas());
         } catch (DataAccessException ex) {
-            model.addAttribute("mensajeError", "No se pudo consultar Historial en Oracle. Verifique la instalación del paquete FIDE_HISTORIAL_PCK.");
+            model.addAttribute("mensajeError", "No se pudo consultar Historial en Oracle. Verifique la instalación del paquete FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK.");
             model.addAttribute("incidentes", List.of());
             model.addAttribute("total", 0);
             model.addAttribute("paginaActual", 1);
@@ -87,7 +87,7 @@ public class HistorialController {
             model.addAttribute("transacciones", repositorio.transacciones(id));
             return "historial/detalle";
         } catch (DataAccessException ex) {
-            redirect.addFlashAttribute("mensajeError", "No se pudo cargar el historial desde Oracle. Verifique que FIDE_HISTORIAL_PCK esté instalado y compilado.");
+            redirect.addFlashAttribute("mensajeError", "No se pudo cargar el historial desde Oracle. Verifique que FIDE_PROYECTO_FINAL_RESCATE_VIAL_CR_PCK esté instalado y compilado.");
             return "redirect:/historial";
         }
     }
