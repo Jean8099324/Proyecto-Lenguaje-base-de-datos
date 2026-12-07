@@ -41,7 +41,8 @@ class TecnicoIncidenteControllerTest {
                                 mock(com.rescatevial.service.TallerService.class),
                                 mock(com.rescatevial.service.ServicioGrua.class),
                                 new com.rescatevial.service.PersonalTallerSimulado(),
-                                mock(InspeccionRealRepository.class));
+                                mock(InspeccionRealRepository.class),
+                                mock(com.rescatevial.service.FacturacionIncidenteService.class));
                 Authentication authentication = mock(Authentication.class);
                 when(authentication.getName()).thenReturn("tecnico_prueba");
                 Usuario tecnico = new Usuario();
@@ -67,7 +68,8 @@ class TecnicoIncidenteControllerTest {
                                 mock(com.rescatevial.service.TallerService.class),
                                 mock(com.rescatevial.service.ServicioGrua.class),
                                 new com.rescatevial.service.PersonalTallerSimulado(),
-                                mock(InspeccionRealRepository.class));
+                                mock(InspeccionRealRepository.class),
+                                mock(com.rescatevial.service.FacturacionIncidenteService.class));
                 Authentication authentication = mock(Authentication.class);
                 when(authentication.getName()).thenReturn("tecnico_prueba");
                 Usuario tecnico = new Usuario();
@@ -111,7 +113,8 @@ class TecnicoIncidenteControllerTest {
                                 mock(com.rescatevial.service.HistorialIncidente.class),
                                 mock(com.rescatevial.service.TallerService.class),
                                 mock(com.rescatevial.service.ServicioGrua.class),
-                                personal, mock(InspeccionRealRepository.class));
+                                personal, mock(InspeccionRealRepository.class),
+                                mock(com.rescatevial.service.FacturacionIncidenteService.class));
                 Authentication authentication = mock(Authentication.class);
                 when(authentication.getName()).thenReturn("tecnico_prueba");
                 Usuario tecnico = new Usuario();
@@ -152,7 +155,8 @@ class TecnicoIncidenteControllerTest {
                                 mock(com.rescatevial.service.TallerService.class),
                                 mock(com.rescatevial.service.ServicioGrua.class),
                                 new com.rescatevial.service.PersonalTallerSimulado(),
-                                mock(InspeccionRealRepository.class));
+                                mock(InspeccionRealRepository.class),
+                                mock(com.rescatevial.service.FacturacionIncidenteService.class));
                 Authentication authentication = mock(Authentication.class);
                 when(authentication.getName()).thenReturn("tecnico_prueba");
                 Usuario tecnico = new Usuario();
@@ -163,7 +167,7 @@ class TecnicoIncidenteControllerTest {
                 var redirect = new RedirectAttributesModelMap();
                 controller.salir(5L, 3L, 100L, authentication, redirect);
                 verify(atencion, never()).registrarSalida(any(), any(), any(), any());
-                assertEquals("Termina primero el incidente #000007, que está en atención.",
+                assertEquals("Termina primero el incidente #7, que está en atención.",
                                 redirect.getFlashAttributes().get("mensajeError"));
         }
 
@@ -186,7 +190,8 @@ class TecnicoIncidenteControllerTest {
                                 mock(com.rescatevial.service.TallerService.class),
                                 mock(com.rescatevial.service.ServicioGrua.class),
                                 new com.rescatevial.service.PersonalTallerSimulado(),
-                                mock(InspeccionRealRepository.class));
+                                mock(InspeccionRealRepository.class),
+                                mock(com.rescatevial.service.FacturacionIncidenteService.class));
                 Authentication authentication = mock(Authentication.class);
                 when(authentication.getName()).thenReturn("tecnico_prueba");
                 Usuario tecnico = new Usuario();

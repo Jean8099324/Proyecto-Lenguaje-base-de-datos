@@ -42,9 +42,14 @@ public interface TecnicoAtencion {
 
     /* Datos que envía el inspector al finalizar. */
     /* kilometrajeFinal: odómetro de llegada; solo se pide aquí si la llegada ya no está en memoria (Oracle lo guarda al finalizar). */
-    record Finalizacion(String hallazgos, String resultado, Long taller, Long kilometrajeFinal) {
+    /* solicitarGrua: en D, false cuando no hay grúas disponibles (el caso pasa a servicio al cliente, no a la bolsa). */
+    record Finalizacion(String hallazgos, String resultado, Long taller, Long kilometrajeFinal, boolean solicitarGrua) {
+        public Finalizacion(String hallazgos, String resultado, Long taller, Long kilometrajeFinal) {
+            this(hallazgos, resultado, taller, kilometrajeFinal, true);
+        }
+
         public Finalizacion(String hallazgos, String resultado, Long taller) {
-            this(hallazgos, resultado, taller, null);
+            this(hallazgos, resultado, taller, null, true);
         }
     }
 

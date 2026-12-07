@@ -118,70 +118,137 @@
                         </form>
                     </th:block>
                 </section>
-                <section th:if="${salida != null and llegada == null and incidente.idEstado != 6}"
+                <section th:if="${(salida != null or incidente.idEstado == 5) and llegada == null and incidente.idEstado != 6 and finalizacion == null}"
                     class="tecnico-owned-card" aria-labelledby="tituloLlegar">
                     <h3 id="tituloLlegar"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> Llegué al sitio</h3>
-                    <p>Saliste con <strong th:text="${unidadSalida}">Unidad</strong> a las
+                    <p th:if="${salida != null}">Saliste con <strong th:text="${unidadSalida}">Unidad</strong> a las
                         <span th:text="${salida.hora}">10:30</span> · odómetro
                         <strong th:text="${#numbers.formatInteger(salida.kilometrajeInicial, 1, 'POINT')} + ' km'">12.345 km</strong></p>
                     <p>Se guardan la fecha y la hora de llegada y el incidente pasa a <strong>En sitio</strong>.</p>
                     <form th:action="@{/tecnico/incidentes/{id}/llegar(id=${incidente.id})}" method="post">
                         <label for="kilometrajeFinal">Kilometraje del odómetro al llegar</label>
                         <input id="kilometrajeFinal" name="kilometrajeFinal" type="number" step="1" inputmode="numeric"
-                            th:min="${salida.kilometrajeInicial}" required>
+                            th:min="${salida != null ? salida.kilometrajeInicial : 0}" required>
                         <button type="submit" class="btn-primary-custom"><i class="bi bi-check2-circle"
                                 aria-hidden="true"></i> Llegué <span
                                 th:replace="~{fragments/simulado :: marcaCorta('atencion')}"></span></button>
                     </form>
                 </section>
-                <!-- En sitio sin la llegada en memoria (la aplicación se reinició): Oracle guarda el odómetro al finalizar, se vuelve a pedir. -->
-                <section
-                    th:if="${(llegada != null or (incidente.idEstado == 6 and @environment.getProperty('rescatevial.inspecciones.real') == 'true')) and finalizacion == null}"
-                    class="tecnico-owned-card" aria-labelledby="tituloFinalizar">
-                    <h3 id="tituloFinalizar"><i class="bi bi-clipboard2-check" aria-hidden="true"></i> Finalizar
-                        inspección</h3>
-                    <p>Al finalizar, la unidad técnica queda libre y puedes iniciar el siguiente incidente de tu orden.
-                    </p>
+                <!-- FINALIZAR: tres pantallas (revisión → resultado → confirmar). Nada se guarda hasta confirmar. -->
+                <section th:if="${(llegada != null or incidente.idEstado == 6) and finalizacion == null}"
+                    class="tecnico-owned-card tecnico-cierre" aria-labelledby="tituloFinalizar">
                     <form th:action="@{/tecnico/incidentes/{id}/finalizar(id=${incidente.id})}" method="post"
-                        class="inspeccion-finalizar">
-                        <th:block th:if="${llegada == null}">
-                            <label for="kilometrajeFinalizar">Kilometraje del odómetro al llegar</label>
-                            <input id="kilometrajeFinalizar" name="kilometrajeFinal" type="number" step="1"
-                                inputmode="numeric" th:min="${salida != null ? salida.kilometrajeInicial : 0}" required>
-                        </th:block>
-                        <label for="hallazgos">Hallazgos: escena, daños, diagnóstico y trabajos hechos</label>
-                        <textarea id="hallazgos" name="hallazgos" rows="5" maxlength="2000" required></textarea>
+                        class="inspeccion-finalizar" novalidate>
 
-                        <fieldset>
-                            <legend>Resultado</legend>
-                            <label><input type="radio" name="resultado" value="A" required> <strong>A · Resuelto en el
-                                    sitio</strong> — reparó y el cliente quedó satisfecho; pasa a facturación.</label>
-                            <label><input type="radio" name="resultado" value="B"> <strong>B · No resuelto, paga solo la
-                                    inspección</strong> — el cliente decide terminar el servicio.</label>
-                            <label><input type="radio" name="resultado" value="C"> <strong>C · El cliente va al taller
-                                    por sus medios</strong> — el carro se mueve bien y sin peligro.</label>
-                            <label><input type="radio" name="resultado" value="D"> <strong>D · Requiere grúa</strong> —
-                                el carro no se puede mover.</label>
-                        </fieldset>
-
-                        <div data-para="C D">
-                            <label for="idTaller">Taller de destino</label>
-                            <select id="idTaller" name="idTaller">
-                                <option value="">Selecciona un taller</option>
-                                <option th:each="taller : ${talleres}" th:value="${taller.id}"
-                                    th:text="${taller.nombreTaller}">
-                                    Taller</option>
-                            </select>
+                        <!-- PANTALLA 1: REVISIÓN -->
+                        <div class="cierre-pantalla" data-pantalla="revision">
+                            <p class="cierre-contador">Finalizar · 1 de 3</p>
+                            <h3 id="tituloFinalizar"><i class="bi bi-clipboard2-check" aria-hidden="true"></i>
+                                Terminé la revisión</h3>
+                            <p>Anota lo que encontraste y lo que hiciste en el vehículo.</p>
+                            <th:block th:if="${llegada == null}">
+                                <label for="kilometrajeFinalizar">Kilometraje del odómetro al llegar</label>
+                                <input id="kilometrajeFinalizar" name="kilometrajeFinal" type="number" step="1"
+                                    inputmode="numeric" th:min="${salida != null ? salida.kilometrajeInicial : 0}"
+                                    required>
+                            </th:block>
+                            <label for="hallazgos">Hallazgos: escena, daños, diagnóstico y trabajos hechos</label>
+                            <textarea id="hallazgos" name="hallazgos" rows="5" maxlength="2000" required></textarea>
+                            <div class="cierre-acciones">
+                                <button type="button" class="btn-primary-custom" data-ir="resultado">Siguiente
+                                    <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+                            </div>
                         </div>
 
-                        <div data-para="D">
-                            <p class="alert alert-info">Al finalizar, el caso entra a la bolsa de grúa y lo toma el
-                                primer operador disponible.</p>
+                        <!-- PANTALLA 2: RESULTADO (un toque escoge y avanza) -->
+                        <div class="cierre-pantalla" data-pantalla="resultado" hidden>
+                            <p class="cierre-contador">Finalizar · 2 de 3</p>
+                            <h3><i class="bi bi-signpost-split" aria-hidden="true"></i> ¿Cómo terminó la atención?</h3>
+                            <div class="cierre-opciones" role="radiogroup" aria-label="Resultado">
+                                <label class="cierre-opcion"><input type="radio" name="resultado" value="A" required>
+                                    <i class="bi bi-wrench-adjustable-circle" aria-hidden="true"></i>
+                                    <span><strong>Lo reparé en el sitio</strong>
+                                        <small>El cliente quedó satisfecho. Se cobra la visita y los repuestos.</small></span></label>
+                                <label class="cierre-opcion"><input type="radio" name="resultado" value="B">
+                                    <i class="bi bi-cash-coin" aria-hidden="true"></i>
+                                    <span><strong>No se reparó, paga solo el servicio</strong>
+                                        <small>El cliente no acepta ir al taller y termina el servicio.</small></span></label>
+                                <label class="cierre-opcion"><input type="radio" name="resultado" value="C">
+                                    <i class="bi bi-car-front" aria-hidden="true"></i>
+                                    <span><strong>El cliente va solo al taller</strong>
+                                        <small>El carro se mueve bien y sin peligro.</small></span></label>
+                                <label class="cierre-opcion"><input type="radio" name="resultado" value="D">
+                                    <i class="bi bi-truck-flatbed" aria-hidden="true"></i>
+                                    <span><strong>Necesita grúa</strong>
+                                        <small>El carro no se puede mover.</small></span></label>
+                            </div>
+                            <div class="cierre-acciones">
+                                <button type="button" class="btn-secondary-custom" data-ir="revision">
+                                    <i class="bi bi-arrow-left" aria-hidden="true"></i> Atrás</button>
+                            </div>
                         </div>
 
-                        <button type="submit" class="btn-primary-custom"><i class="bi bi-check2-all"
-                                aria-hidden="true"></i> Finalizar inspección <span
-                                th:replace="~{fragments/simulado :: marcaCorta('atencion')}"></span></button>
+                        <!-- PANTALLA 3: CONFIRMAR, SEGÚN EL RESULTADO -->
+                        <div class="cierre-pantalla" data-pantalla="confirmar" hidden>
+                            <p class="cierre-contador">Finalizar · 3 de 3</p>
+
+                            <div data-para="A">
+                                <h3><i class="bi bi-wrench-adjustable-circle" aria-hidden="true"></i> Reparado en el sitio</h3>
+                                <p>Se cierra la inspección y el caso pasa a <strong>facturación</strong>: la visita técnica,
+                                    el kilometraje aprobado y los repuestos que registraste en el inventario.</p>
+                            </div>
+                            <div data-para="B">
+                                <h3><i class="bi bi-cash-coin" aria-hidden="true"></i> Paga solo el servicio</h3>
+                                <p>Se cierra la inspección y se cobra únicamente la visita técnica. El vehículo queda con el
+                                    cliente.</p>
+                            </div>
+                            <div data-para="C">
+                                <h3><i class="bi bi-car-front" aria-hidden="true"></i> El cliente va solo al taller</h3>
+                                <p>El incidente pasa a <strong>Cliente trasladando vehículo</strong> y el taller lo recibe
+                                    cuando llegue.</p>
+                            </div>
+                            <div data-para="D">
+                                <h3><i class="bi bi-truck-flatbed" aria-hidden="true"></i> Necesita grúa</h3>
+                                <p>Escoge el taller y asigna una grúa disponible. Si no hay ninguna, la solicitud pasa a
+                                    <strong>servicio al cliente</strong>. Tú quedas libre al confirmar.</p>
+                            </div>
+
+                            <div data-para="C D">
+                                <label for="idTaller">Taller de destino</label>
+                                <select id="idTaller" name="idTaller">
+                                    <option value="">Selecciona un taller</option>
+                                    <option th:each="taller : ${talleres}" th:value="${taller.id}"
+                                        th:text="${taller.nombreTaller}">Taller</option>
+                                </select>
+                            </div>
+
+                            <div data-para="D" class="cierre-gruas"
+                                th:data-url="@{/tecnico/incidentes/{id}/gruas(id=${incidente.id})}">
+                                <p class="cierre-gruas-estado" role="status">Escoge el taller para ver las grúas
+                                    disponibles.</p>
+                                <div class="cierre-gruas-campos" hidden>
+                                    <div class="cierre-gruas-grua">
+                                        <label for="idGrua">Grúa</label>
+                                        <select id="idGrua" name="idGrua" data-dinamico></select>
+                                    </div>
+                                    <label for="idOperadorGrua">Operador de grúa</label>
+                                    <select id="idOperadorGrua" name="idOperadorGrua" data-dinamico></select>
+                                </div>
+                            </div>
+
+                            <div class="cierre-resumen">
+                                <small>Hallazgos</small>
+                                <p data-eco="hallazgos"></p>
+                            </div>
+
+                            <div class="cierre-acciones">
+                                <button type="button" class="btn-secondary-custom" data-ir="resultado">
+                                    <i class="bi bi-arrow-left" aria-hidden="true"></i> Cambiar resultado</button>
+                                <button type="submit" class="btn-primary-custom"><i class="bi bi-check2-all"
+                                        aria-hidden="true"></i> Confirmar y finalizar <span
+                                        th:replace="~{fragments/simulado :: marcaCorta('atencion')}"></span></button>
+                            </div>
+                        </div>
                     </form>
                 </section>
                 <!-- INVENTARIO REAL DEL TALLER DEL TECNICO -->
@@ -281,6 +348,26 @@
                             th:href="@{/tecnico/incidentes/{id}(id=${incidente.id})}"><i
                                 class="bi bi-arrow-clockwise"></i> Actualizar seguimiento</a>
                     </div>
+                </section>
+
+                <!-- PROFORMA: la genera el técnico (no la factura) -->
+                <section th:if="${proforma != null or puedeProforma}" class="tecnico-owned-card"
+                    aria-labelledby="tituloProforma">
+                    <h3 id="tituloProforma"><i class="bi bi-receipt" aria-hidden="true"></i> Proforma para el cliente</h3>
+                    <th:block th:if="${proforma != null}">
+                        <p>Proforma <strong th:text="'#' + ${proforma.idProforma}">#1</strong>
+                            · <span th:text="${proforma.estado}">GENERADA</span>
+                            · total <strong th:text="'₡' + ${#numbers.formatDecimal(proforma.totalEstimado, 1, 'POINT', 2, 'COMMA')}">₡0,00</strong></p>
+                        <p class="tecnico-owned-meta">El cliente la revisa y paga desde su portal. La factura la emite
+                            facturación.</p>
+                    </th:block>
+                    <form th:if="${proforma == null}" th:action="@{/tecnico/incidentes/{id}/proforma(id=${incidente.id})}"
+                        method="post">
+                        <p>Genera la proforma con la visita técnica, el kilometraje y los repuestos registrados para que el
+                            cliente pague.</p>
+                        <button type="submit" class="btn-primary-custom"><i class="bi bi-receipt"
+                                aria-hidden="true"></i> Generar proforma</button>
+                    </form>
                 </section>
                 </div>
 
@@ -394,6 +481,7 @@
     </div>
     <script th:src="@{/js/sidebar.js}"></script>
     <script th:src="@{/js/tecnico-inspeccion.js}"></script>
+    <script th:src="@{/js/proceso-pasos.js}"></script>
 </body>
 
 </html>

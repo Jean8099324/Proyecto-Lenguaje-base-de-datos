@@ -162,7 +162,7 @@ public class TecnicoAtencionSimulada implements TecnicoAtencion {
         asignaciones.marcarFin(incidente);
         historial.registrar(incidente, "FINALIZADO", "Resultado " + finalizada.etiquetaResultado()
                 + (taller == null ? "" : ". Taller: " + nombreTaller(taller)) + ". Hallazgos: " + hallazgos);
-        if ("D".equals(resultado)) {
+        if ("D".equals(resultado) && datos.solicitarGrua()) {
             servicioGrua.solicitar(incidente, taller);
         }
     }
