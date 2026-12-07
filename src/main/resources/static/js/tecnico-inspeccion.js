@@ -145,3 +145,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
     ir("revision", false);
 });
+
+/* Repuestos usados: el buscador filtra la lista de repuestos mientras se escribe. */
+document.addEventListener("input", evento => {
+    const buscador = evento.target.closest("[data-filtra]");
+    if (!buscador) return;
+    const lista = document.querySelector(buscador.dataset.filtra);
+    if (!lista) return;
+    const texto = buscador.value.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+    const palabras = texto.split(/\s+/).filter(Boolean);
+    let primera = null;
+    [...lista.options].forEach(opcion => {
+        if (!opcion.value) return;
+        const nombre = opcion.text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+        const visible = palabras.every(p => nombre.includes(p));
+        opcion.hidden = !visible;
+        if (visible && !primera) primera = opcion;
+    });
+    if (lista.selectedOptions[0]?.hidden) lista.value = "";
+    if (primera && palabras.length && !lista.value) lista.value = primera.value;
+});

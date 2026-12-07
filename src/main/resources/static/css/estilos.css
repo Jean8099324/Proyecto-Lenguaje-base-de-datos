@@ -17030,3 +17030,110 @@ body.rv-pago-bloqueado {
 .tecnico-cierre .cierre-gruas-grua[hidden] {
     display: none !important;
 }
+
+/* Repuestos usados del técnico: plegable, sin la tabla completa del inventario */
+.tecnico-repuestos > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--primary);
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+}
+
+.tecnico-repuestos > summary::-webkit-details-marker {
+    display: none;
+}
+
+.tecnico-repuestos > summary::after {
+    content: "\F282";
+    font-family: "bootstrap-icons";
+    transition: transform .2s ease;
+}
+
+.tecnico-repuestos[open] > summary::after {
+    transform: rotate(180deg);
+}
+
+.tecnico-repuestos > summary > small {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.tecnico-repuestos[open] > summary {
+    margin-bottom: 12px;
+}
+
+.tecnico-repuestos form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* Paso actual compacto: sin la caja gris dentro de la tarjeta, textos y controles más pequeños */
+.tecnico-detail-page .tecnico-paso-actual > .tecnico-owned-card {
+    padding: 16px 18px;
+}
+
+.tecnico-detail-page .tecnico-paso-actual .tecnico-owned-card form {
+    gap: 8px;
+    margin-top: 6px;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+}
+
+.tecnico-detail-page .tecnico-paso-actual h3 {
+    margin: 0 0 4px;
+    font-size: 16px;
+}
+
+.tecnico-detail-page .tecnico-paso-actual p {
+    margin: 0;
+    font-size: 14px;
+}
+
+.tecnico-detail-page .tecnico-paso-actual form :is(select, input:not([type=radio]):not([type=checkbox]):not([type=hidden])) {
+    min-height: 40px;
+    padding: 8px 12px;
+}
+
+.tecnico-detail-page .tecnico-paso-actual form textarea {
+    min-height: 84px;
+    padding: 8px 12px;
+}
+
+.tecnico-detail-page .tecnico-paso-actual form .btn-primary-custom,
+.tecnico-detail-page .tecnico-paso-actual form .btn-secondary-custom {
+    min-height: 40px;
+    margin-top: 0;
+    padding: 9px 18px;
+    font-size: 14px;
+}
+
+.tecnico-detail-page .tecnico-cierre .cierre-pantalla {
+    gap: 8px;
+}
+
+.tecnico-detail-page .tecnico-cierre .cierre-contador {
+    font-size: 11px;
+}
+
+.tecnico-detail-page .tecnico-cierre .cierre-opcion {
+    min-height: 0;
+    padding: 12px 14px;
+}
+
+.tecnico-detail-page .tecnico-cierre .cierre-opcion > i {
+    font-size: 22px;
+}
+
+.tecnico-detail-page .tecnico-cierre .cierre-acciones {
+    margin-top: 2px;
+}

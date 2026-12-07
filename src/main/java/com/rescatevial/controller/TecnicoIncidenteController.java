@@ -163,6 +163,8 @@ public class TecnicoIncidenteController {
                     var existencias = inventarios.inventarioPorInspeccion(id, responsable.getId());
                     model.addAttribute("inventario", existencias);
                     model.addAttribute("idTallerInventario", taller);
+                    model.addAttribute("nombreTallerInventario", talleres.buscar(taller)
+                            .map(t -> t.getNombreTaller()).orElse("Taller #" + taller));
                     model.addAttribute("inventarioAutorizado", true);
                 }
             } catch (DataAccessException error) {

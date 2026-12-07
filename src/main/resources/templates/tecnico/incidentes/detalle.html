@@ -153,7 +153,7 @@
                                     required>
                             </th:block>
                             <label for="hallazgos">Hallazgos: escena, daños, diagnóstico y trabajos hechos</label>
-                            <textarea id="hallazgos" name="hallazgos" rows="5" maxlength="2000" required></textarea>
+                            <textarea id="hallazgos" name="hallazgos" rows="3" maxlength="2000" required></textarea>
                             <div class="cierre-acciones">
                                 <button type="button" class="btn-primary-custom" data-ir="resultado">Siguiente
                                     <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
@@ -251,63 +251,38 @@
                         </div>
                     </form>
                 </section>
-                <!-- INVENTARIO REAL DEL TALLER DEL TECNICO -->
+                <!-- REPUESTOS USADOS: registro compacto y plegado (el inventario completo no se muestra) -->
                 <p th:if="${mensajeInventario}" class="alert alert-warning" th:text="${mensajeInventario}"></p>
-                <section th:if="${inventarioAutorizado == true}" class="tecnico-owned-card"
-                    aria-labelledby="tituloInventario">
-                    <h3 id="tituloInventario"><i class="bi bi-box-seam" aria-hidden="true"></i> Inventario de repuestos
-                    </h3>
-                    <p>Taller: <strong th:text="${idTallerInventario}"></strong></p>
-                    <div class="table-responsive">
-                        <table class="table">
-                            <thead>
-                                <tr>
-                                    <th>Repuesto</th>
-                                    <th>Precio</th>
-                                    <th>Físico</th>
-                                    <th>Reservado</th>
-                                    <th>Disponible</th>
-                                    <th>Estado</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr th:each="r : ${inventario}">
-                                    <td th:text="${r['NOMBRE_REPUESTO']}"></td>
-                                    <td
-                                        th:text="${r['PRECIO_UNITARIO'] != null ? '₡' + #numbers.formatDecimal(r['PRECIO_UNITARIO'], 1, 2) : 'Sin precio'}">
-                                    </td>
-                                    <td th:text="${r['CANTIDAD_FISICA']}"></td>
-                                    <td th:text="${r['CANTIDAD_RESERVADA']}"></td>
-                                    <td th:text="${r['CANTIDAD_DISPONIBLE']}"></td>
-                                    <td th:text="${r['ESTADO_INVENTARIO']}"></td>
-                                </tr>
-                                <tr th:if="${#lists.isEmpty(inventario)}">
-                                    <td colspan="6">No hay repuestos registrados en este taller.</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <th:block th:with="disponibles=${inventario.?[#this['CANTIDAD_DISPONIBLE'] > 0]}">
-                        <p th:if="${#lists.isEmpty(disponibles)}">No hay repuestos disponibles para registrar salidas.
-                        </p>
-                        <form th:unless="${#lists.isEmpty(disponibles)}" method="post"
-                            th:action="@{/tecnico/incidentes/{id}/inventario/salida(id=${incidente.id})}">
-                            <label for="idRepuestoInventario">Repuesto utilizado</label>
-                            <select id="idRepuestoInventario" name="idRepuesto" required>
-                                <option value="">Seleccione un repuesto</option>
-                                <option th:each="r : ${disponibles}" th:value="${r['ID_REPUESTO']}"
-                                    th:text="${r['NOMBRE_REPUESTO'] + ' — ' + r['CANTIDAD_DISPONIBLE'] + ' disponibles'}">
-                                </option>
-                            </select>
-                            <label for="cantidadInventario">Cantidad utilizada</label>
-                            <input id="cantidadInventario" name="cantidad" type="number" min="1" step="1" required>
-                            <label for="observacionesInventario">Observaciones</label>
-                            <textarea id="observacionesInventario" name="observaciones" maxlength="500"
-                                rows="3"></textarea>
-                            <button type="submit" class="btn-primary-custom">Registrar salida de repuesto</button>
-                        </form>
-                    </th:block>
-                </section>
+                <details th:if="${inventarioAutorizado == true}" class="tecnico-owned-card tecnico-repuestos"
+                    th:with="disponibles=${inventario.?[#this['CANTIDAD_DISPONIBLE'] > 0]}">
+                    <summary>
+                        <span><i class="bi bi-box-seam" aria-hidden="true"></i> Repuestos usados <small>(opcional)</small></span>
+                        <small th:text="${nombreTallerInventario}">Taller</small>
+                    </summary>
+                    <p>Si cambiaste alguna pieza, regístrala aquí antes de finalizar: se descuenta del inventario del taller.</p>
+                    <p th:if="${#lists.isEmpty(disponibles)}" class="alert alert-warning">El taller no tiene repuestos
+                        disponibles.</p>
+                    <form th:unless="${#lists.isEmpty(disponibles)}" method="post"
+                        th:action="@{/tecnico/incidentes/{id}/inventario/salida(id=${incidente.id})}">
+                        <label for="buscarRepuesto">Buscar repuesto</label>
+                        <input id="buscarRepuesto" type="search" placeholder="Ej.: alternador honda" autocomplete="off"
+                            data-filtra="#idRepuestoInventario">
+                        <label for="idRepuestoInventario">Repuesto</label>
+                        <select id="idRepuestoInventario" name="idRepuesto" required>
+                            <option value="">Selecciona un repuesto</option>
+                            <option th:each="r : ${disponibles}" th:value="${r['ID_REPUESTO']}"
+                                th:text="${r['NOMBRE_REPUESTO'] + ' · ' + r['CANTIDAD_DISPONIBLE'] + ' disp.' + (r['PRECIO_UNITARIO'] != null ? ' · ₡' + #numbers.formatDecimal(r['PRECIO_UNITARIO'], 1, 'POINT', 0, 'COMMA') : '')}">
+                                Repuesto</option>
+                        </select>
+                        <label for="cantidadInventario">Cantidad</label>
+                        <input id="cantidadInventario" name="cantidad" type="number" min="1" step="1" value="1"
+                            inputmode="numeric" required>
+                        <label for="observacionesInventario">Observaciones (opcional)</label>
+                        <textarea id="observacionesInventario" name="observaciones" maxlength="500" rows="2"></textarea>
+                        <button type="submit" class="btn-primary-custom"><i class="bi bi-plus-circle"
+                                aria-hidden="true"></i> Registrar repuesto</button>
+                    </form>
+                </details>
                 <section th:if="${finalizacion != null}" class="tecnico-owned-card" aria-labelledby="tituloFinalizada">
                     <h3 id="tituloFinalizada"><i class="bi bi-clipboard2-check" aria-hidden="true"></i> Inspección
                         finalizada</h3>
