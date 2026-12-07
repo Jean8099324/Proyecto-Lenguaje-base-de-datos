@@ -49,7 +49,16 @@
                 <td><span th:if="${fila['FECHA_REPORTE'] != null}" th:text="${#dates.format(fila['FECHA_REPORTE'], 'dd/MM/yyyy')}"></span>
                     <span th:if="${fila['FECHA_REPORTE'] == null}">Sin fecha</span></td>
                 <td><span class="badge text-bg-light" th:text="${fila['ESTADO']}">Reportado</span></td>
-                <td><a class="btn btn-outline-primary btn-sm" th:href="@{/historial/{id}(id=${fila['ID_INCIDENTE']})}">Ver historial</a></td>
+                <td>
+    <div class="action-buttons">
+        <a class="btn-secondary-custom"
+           th:href="@{/historial/{id}(id=${fila['ID_INCIDENTE']})}"
+           title="Ver historial" aria-label="Ver historial">
+            <i class="bi bi-eye"></i>
+            <span>Ver historial</span>
+        </a>
+    </div>
+</td>
               </tr>
               <tr th:if="${#lists.isEmpty(incidentes)}"><td colspan="7" class="text-center py-4 text-muted">No hay incidentes que coincidan con los filtros.</td></tr>
             </tbody>
