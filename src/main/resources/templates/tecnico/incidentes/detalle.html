@@ -16,8 +16,8 @@
                 <div th:replace="~{fragments/perfil-topbar :: perfil}"></div>
             </header>
 
-            <main class="page-content tecnico-incidents-page">
-                <section class="page-heading tecnico-incidents-heading">
+            <main class="page-content tecnico-incidents-page tecnico-detail-page">
+                <section class="page-heading tecnico-incidents-heading campo-detalle-hero">
                     <div>
                         <p class="tecnico-eyebrow">
                             <a th:href="@{/tecnico/incidentes}"><i class="bi bi-arrow-left" aria-hidden="true"></i>
@@ -26,7 +26,8 @@
                         <h2 th:text="|Incidencia #${incidente.id}|">Incidencia #1</h2>
                         <p class="tecnico-heading-description">
                             <span th:text="${incidente.tipoEtiqueta}">Asistencia vial</span> ·
-                            <span th:text="${incidente.estadoEtiqueta}">Asignado</span>
+                            <span class="tecnico-detail-status"
+                                th:text="${#strings.replace(incidente.estadoEtiqueta, '_', ' ')}">Asignado</span>
                         </p>
                     </div>
                 </section>
@@ -36,7 +37,7 @@
 
                 <section th:if="${salida != null}" class="tecnico-owned-card" aria-labelledby="tituloEnCamino">
                     <!-- Tarjeta de salida: se mantiene visible también después de la llegada. -->
-                    <h3 id="tituloEnCamino"><i class="bi bi-truck" aria-hidden="true"></i> En camino</h3>
+                    <h3 id="tituloEnCamino"><i class="bi bi-truck" aria-hidden="true"></i> Salida de la unidad</h3>
                     <p th:if="${salida.simulada}"><span class="alert alert-warning">Acción simulada: no se guardó en
                             Oracle</span></p>
                     <p>Unidad: <strong th:text="${unidadSalida}">Unidad técnica 1</strong></p>
@@ -63,7 +64,8 @@
                 </section>
 
                 <section th:if="${llegada != null}" class="tecnico-owned-card" aria-labelledby="tituloEnSitio">
-                    <h3 id="tituloEnSitio"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> En sitio</h3>
+                    <h3 id="tituloEnSitio"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> Llegada al incidente
+                    </h3>
                     <p th:if="${llegada.simulada}"><span class="alert alert-warning">Acción simulada: no se guardó en
                             Oracle</span></p>
                     <p>Llegada: <span
@@ -83,62 +85,16 @@
                         los incluidos.</p>
                 </section>
 
-                <!-- INVENTARIO REAL DEL TALLER DEL TECNICO -->
-                <p th:if="${mensajeInventario}" class="alert alert-warning" th:text="${mensajeInventario}"></p>
-                <section th:if="${inventarioAutorizado == true}" class="tecnico-owned-card"
-                    aria-labelledby="tituloInventario">
-                    <h3 id="tituloInventario"><i class="bi bi-box-seam" aria-hidden="true"></i> Inventario de repuestos
-                    </h3>
-                    <p>Taller: <strong th:text="${idTallerInventario}"></strong></p>
-                    <div class="table-responsive">
-                        <table class="table">
-                            <thead>
-                                <tr>
-                                    <th>Repuesto</th>
-                                    <th>Precio</th>
-                                    <th>Físico</th>
-                                    <th>Reservado</th>
-                                    <th>Disponible</th>
-                                    <th>Estado</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr th:each="r : ${inventario}">
-                                    <td th:text="${r['NOMBRE_REPUESTO']}"></td>
-                                    <td
-                                        th:text="${r['PRECIO_UNITARIO'] != null ? '₡' + #numbers.formatDecimal(r['PRECIO_UNITARIO'], 1, 2) : 'Sin precio'}">
-                                    </td>
-                                    <td th:text="${r['CANTIDAD_FISICA']}"></td>
-                                    <td th:text="${r['CANTIDAD_RESERVADA']}"></td>
-                                    <td th:text="${r['CANTIDAD_DISPONIBLE']}"></td>
-                                    <td th:text="${r['ESTADO_INVENTARIO']}"></td>
-                                </tr>
-                                <tr th:if="${#lists.isEmpty(inventario)}">
-                                    <td colspan="6">No hay repuestos registrados en este taller.</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <th:block th:with="disponibles=${inventario.?[#this['CANTIDAD_DISPONIBLE'] > 0]}">
-                        <p th:if="${#lists.isEmpty(disponibles)}">No hay repuestos disponibles para registrar salidas.
-                        </p>
-                        <form th:unless="${#lists.isEmpty(disponibles)}" method="post"
-                            th:action="@{/tecnico/incidentes/{id}/inventario/salida(id=${incidente.id})}">
-                            <label for="idRepuestoInventario">Repuesto utilizado</label>
-                            <select id="idRepuestoInventario" name="idRepuesto" required>
-                                <option value="">Seleccione un repuesto</option>
-                                <option th:each="r : ${disponibles}" th:value="${r['ID_REPUESTO']}"
-                                    th:text="${r['NOMBRE_REPUESTO'] + ' — ' + r['CANTIDAD_DISPONIBLE'] + ' disponibles'}">
-                                </option>
-                            </select>
-                            <label for="cantidadInventario">Cantidad utilizada</label>
-                            <input id="cantidadInventario" name="cantidad" type="number" min="1" step="1" required>
-                            <label for="observacionesInventario">Observaciones</label>
-                            <textarea id="observacionesInventario" name="observaciones" maxlength="500"
-                                rows="3"></textarea>
-                            <button type="submit" class="btn-primary-custom">Registrar salida de repuesto</button>
-                        </form>
-                    </th:block>
+                <!-- ASISTENCIA BASICA: SIN EXPONER EL INVENTARIO DEL TALLER -->
+                <section th:if="${(llegada != null or incidente.idEstado == 6) and finalizacion == null}"
+                    class="tecnico-owned-card" aria-labelledby="tituloAsistenciaBasica">
+                    <h3 id="tituloAsistenciaBasica"><i class="bi bi-wrench" aria-hidden="true"></i> Asistencia básica en
+                        carretera</h3>
+                    <p>Evalúa si es posible solucionar el problema de forma segura en el sitio. Registra el diagnóstico
+                        y los materiales necesarios en los hallazgos. Si requiere una reparación especializada,
+                        selecciona el taller de destino y solicita una grúa.</p>
+                    <p class="campo-nota"><i class="bi bi-info-circle"></i> Para trabajos con costo se requiere
+                        autorización previa del cliente.</p>
                 </section>
 
                 <!-- En sitio sin la llegada en memoria (la aplicación se reinició): Oracle guarda el odómetro al finalizar, se vuelve a pedir. -->
@@ -176,14 +132,15 @@
                             <select id="idTaller" name="idTaller">
                                 <option value="">Selecciona un taller</option>
                                 <option th:each="taller : ${talleres}" th:value="${taller.id}"
-                                    th:text="${taller.nombreTaller}">
+                                    th:selected="${taller.id == tallerSugerido}"
+                                    th:text="${taller.id == tallerSugerido ? taller.nombreTaller + ' (asignado por Despacho)' : taller.nombreTaller}">
                                     Taller</option>
                             </select>
                         </div>
 
                         <div data-para="D">
-                            <p class="alert alert-info">Al finalizar, el caso entra a la bolsa de grúa y lo toma el
-                                primer operador disponible.</p>
+                            <p class="campo-nota"><i class="bi bi-truck"></i> La solicitud se enviará a la cola de grúas
+                                del taller seleccionado, por orden de llegada.</p>
                         </div>
 
                         <button type="submit" class="btn-primary-custom"><i class="bi bi-check2-all"
@@ -197,23 +154,41 @@
                         finalizada</h3>
                     <p th:if="${finalizacion.simulada}"><span class="alert alert-warning">Acción simulada: no se guardó
                             en Oracle</span></p>
-                    <p>Resultado: <strong th:text="${finalizacion.etiquetaResultado()}">A · Resuelto en el
-                            sitio</strong></p>
-                    <p th:if="${tallerFinalizacion != null}">Taller: <strong
-                            th:text="${tallerFinalizacion}">Taller</strong></p>
-                    <th:block th:if="${servicioGrua != null}">
-                        <p th:if="${servicioGrua.porTomar()}" class="alert alert-warning">Esperando grúa: está en la
-                            bolsa para el primer operador disponible.</p>
-                        <p th:unless="${servicioGrua.porTomar()}">Grúa: <strong
-                                th:text="${servicioGrua.gruaEtiqueta}">GRUA 05</strong>
-                            · operador <strong th:text="${servicioGrua.operadorNombre}">Operador</strong>
-                            · <span th:text="${servicioGrua.etiquetaEstado()}">GRÚA EN CAMINO</span></p>
-                    </th:block>
-                    <p>Hallazgos:</p>
-                    <p th:text="${finalizacion.hallazgos}" class="inspeccion-hallazgos">Hallazgos</p>
-                    <p>Finalizada: <span
-                            th:text="${#temporals.format(finalizacion.fecha, 'dd/MM/yyyy')} + ' · ' + ${finalizacion.hora}">04/12/2026
-                            · 11:30:00</span></p>
+                    <div class="campo-resumen-grid">
+                        <div><small>Resultado de la evaluación</small><strong
+                                th:text="${finalizacion.etiquetaResultado()}">Resultado</strong></div>
+                        <div th:if="${tallerFinalizacion != null}"><small>Taller de destino</small><strong
+                                th:text="${tallerFinalizacion}">Taller</strong></div>
+                        <div><small>Fecha de finalización</small><strong
+                                th:text="${#temporals.format(finalizacion.fecha, 'dd/MM/yyyy')} + ' · ' + ${finalizacion.hora}">Fecha</strong>
+                        </div>
+                    </div>
+                    <div class="campo-diagnostico"><small>Diagnóstico y hallazgos</small>
+                        <p th:text="${finalizacion.hallazgos}">Hallazgos</p>
+                    </div>
+                    <div th:if="${servicioGrua != null}" class="campo-traslado">
+                        <h3><i class="bi bi-truck"></i> Seguimiento del traslado</h3>
+                        <p class="campo-nota" th:text="${servicioGrua.etiquetaEstado()}">Estado</p>
+                        <div class="campo-resumen-grid">
+                            <div><small>Operador</small><strong
+                                    th:text="${servicioGrua.operadorNombre ?: 'Pendiente de asignación'}">Operador</strong>
+                            </div>
+                            <div><small>Grúa</small><strong
+                                    th:text="${servicioGrua.gruaEtiqueta ?: 'Pendiente de asignación'}">Grúa</strong>
+                            </div>
+                        </div>
+                        <ol class="campo-etapas">
+                            <li class="hecho">Solicitud registrada</li>
+                            <li th:classappend="${servicioGrua.operador != null} ? 'hecho' : ''">Operador asignado</li>
+                            <li th:classappend="${servicioGrua.salida != null} ? 'hecho' : ''">Salida de grúa</li>
+                            <li th:classappend="${servicioGrua.llegada != null} ? 'hecho' : ''">Llegada al sitio</li>
+                            <li th:classappend="${servicioGrua.carga != null} ? 'hecho' : ''">Vehículo cargado</li>
+                            <li th:classappend="${servicioGrua.entrega != null} ? 'hecho' : ''">Entrega al taller</li>
+                        </ol>
+                        <a class="btn-primary-custom campo-refrescar"
+                            th:href="@{/tecnico/incidentes/{id}(id=${incidente.id})}"><i
+                                class="bi bi-arrow-clockwise"></i> Actualizar seguimiento</a>
+                    </div>
                 </section>
 
                 <section th:if="${incidente.idEstado == 4 and salida == null}" class="tecnico-owned-card"
@@ -231,19 +206,25 @@
                             No hay unidades disponibles en este momento.</p>
                         <form th:unless="${#lists.isEmpty(unidades)}"
                             th:action="@{/tecnico/incidentes/{id}/salir(id=${incidente.id})}" method="post">
-                            <label for="idUnidad">Unidad con la que sales</label>
-                            <select id="idUnidad" name="idUnidad" required>
-                                <option value="" th:selected="${unidadSugerida == null}">Selecciona una unidad</option>
-                                <option th:each="unidad : ${unidades}" th:value="${unidad.id}"
-                                    th:selected="${unidad.id == unidadSugerida}"
-                                    th:text="${unidad.id == unidadSugerida ? unidad.etiqueta + ' (la última que usaste)' : unidad.etiqueta}">
-                                    Unidad 1 · Técnica</option>
-                            </select>
-                            <label for="kilometrajeInicial">Kilometraje del odómetro al salir</label>
-                            <input id="kilometrajeInicial" name="kilometrajeInicial" type="number" min="0" step="1"
-                                inputmode="numeric" required>
+                            <div class="campo-form-grid">
+                                <div><label for="idUnidad">Unidad con la que sales</label>
+                                    <select id="idUnidad" name="idUnidad" required>
+                                        <option value="" th:selected="${unidadSugerida == null}">Selecciona una unidad
+                                        </option>
+                                        <option th:each="unidad : ${unidades}" th:value="${unidad.id}"
+                                            th:selected="${unidad.id == unidadSugerida}"
+                                            th:text="${unidad.id == unidadSugerida ? unidad.etiqueta + ' (la última que usaste)' : unidad.etiqueta}">
+                                            Unidad 1 · Técnica</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="kilometrajeInicial">Kilometraje del odómetro al salir</label>
+                                    <input id="kilometrajeInicial" name="kilometrajeInicial" type="number" min="0"
+                                        step="1" inputmode="numeric" required>
+                                </div>
+                            </div>
                             <button type="submit" class="btn-primary-custom"><i class="bi bi-play-fill"
-                                    aria-hidden="true"></i> Iniciar <span
+                                    aria-hidden="true"></i> Iniciar atención <span
                                     th:replace="~{fragments/simulado :: marcaCorta('atencion')}"></span></button>
                         </form>
                     </th:block>
@@ -269,16 +250,26 @@
 
                     <article class="tecnico-owned-card">
                         <h3><i class="bi bi-person" aria-hidden="true"></i> Cliente y contacto</h3>
-                        <p
-                            th:text="${#strings.isEmpty(incidente.nombreCliente) ? 'Cliente no disponible' : #strings.trim(incidente.nombreCliente + ' ' + (incidente.primerApellidoCliente ?: '') + ' ' + (incidente.segundoApellidoCliente ?: ''))}">
+                        <p class="campo-cliente-nombre" th:if="${clienteDetalle != null}"
+                            th:text="${#strings.trim(clienteDetalle.nombre + ' ' + (clienteDetalle.primerApellido ?: '') + ' ' + (clienteDetalle.segundoApellido ?: ''))}">
                             Cliente</p>
-                        <p th:unless="${#strings.isEmpty(incidente.nombreContactoIncidente)}">
-                            Contacto: <span
-                                th:text="${#strings.trim(incidente.nombreContactoIncidente + ' ' + (incidente.primerApellidoContactoIncidente ?: ''))}">Contacto</span>
-                            <a th:unless="${#strings.isEmpty(incidente.telefonoContactoIncidente)}"
-                                th:href="|tel:${incidente.telefonoContactoIncidente}|"
-                                th:text="${incidente.telefonoContactoIncidente}">8888-8888</a>
-                        </p>
+                        <p th:if="${clienteDetalle == null}"
+                            th:text="${vehiculo != null and vehiculo.nombreCliente != null ? vehiculo.nombreCliente : 'Cliente no disponible'}">
+                            Cliente</p>
+                        <p th:if="${clienteDetalle != null and !#strings.isEmpty(clienteDetalle.correo)}"><i
+                                class="bi bi-envelope"></i> <a th:href="|mailto:${clienteDetalle.correo}|"
+                                th:text="${clienteDetalle.correo}"></a></p>
+                        <div class="campo-contacto" th:each="contacto : ${contactosIncidente}">
+                            <strong
+                                th:unless="${clienteDetalle != null and #strings.equalsIgnoreCase(#strings.trim(contacto.nombreCompleto), #strings.trim(clienteDetalle.nombre + ' ' + (clienteDetalle.primerApellido ?: '') + ' ' + (clienteDetalle.segundoApellido ?: '')))}"
+                                th:text="${contacto.nombreCompleto}">Contacto</strong>
+                            <p th:unless="${#strings.isEmpty(contacto.telefono)}"><i class="bi bi-telephone"></i> <a
+                                    th:href="|tel:${contacto.telefono}|" th:text="${contacto.telefono}"></a></p>
+                            <p th:unless="${#strings.isEmpty(contacto.correo)}"><i class="bi bi-envelope"></i> <a
+                                    th:href="|mailto:${contacto.correo}|" th:text="${contacto.correo}"></a></p>
+                        </div>
+                        <p th:if="${#lists.isEmpty(contactosIncidente)}" class="campo-contacto">Sin contacto específico
+                            registrado para este incidente.</p>
                         <p th:unless="${#strings.isEmpty(incidente.nombreReportante)}">
                             Reportó: <span
                                 th:text="${#strings.trim(incidente.nombreReportante + ' ' + (incidente.primerApellidoReportante ?: ''))}">Reportante</span>

@@ -110,7 +110,14 @@ public class TecnicoIncidenteController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         conEstadoSimulado(incidente);
         model.addAttribute("incidente", incidente);
-        model.addAttribute("vehiculo", incidenteService.vehiculoDetalle(id).orElse(null));
+        var vehiculo = incidenteService.vehiculoDetalle(incidente.getIdVehiculo()).orElse(null);
+        model.addAttribute("vehiculo", vehiculo);
+        Long clienteId = vehiculo != null && vehiculo.getIdCliente() != null
+                ? vehiculo.getIdCliente()
+                : incidente.getIdUsuario();
+        var cliente = clienteId == null ? null : usuarioService.getUsuarioPorId(clienteId).orElse(null);
+        model.addAttribute("clienteDetalle", cliente);
+        model.addAttribute("contactosIncidente", incidenteService.contactos(id));
         var salida = atencion.salida(id).orElse(null);
         model.addAttribute("salida", salida);
         model.addAttribute("llegada", atencion.llegada(id).orElse(null));

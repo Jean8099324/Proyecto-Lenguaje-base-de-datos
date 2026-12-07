@@ -1089,65 +1089,6 @@ textarea {
     font-size: 12px;
 }
 
-/* Dashboard en vivo: hora de la última actualización y aviso de servicios nuevos. */
-.welcome-section .dashboard-actualizado {
-    margin-top: 6px;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 11px;
-}
-
-.welcome-section .dashboard-actualizado-error {
-    color: #b42318;
-}
-
-.dashboard-aviso {
-    margin: -12px 0 22px;
-    padding: 10px 14px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 12px;
-    border: 1px solid #f3c969;
-    border-left: 4px solid #e2a526;
-    border-radius: 10px;
-    background: #fff8e6;
-    color: #7a4d00;
-    font-size: 13px;
-    font-weight: 600;
-}
-
-.dashboard-aviso[hidden] {
-    display: none;
-}
-
-.dashboard-aviso-enlaces {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 14px;
-    flex: 1;
-}
-
-.dashboard-aviso-enlaces a {
-    color: var(--primary);
-    font-weight: 600;
-    text-decoration: underline;
-}
-
-.dashboard-aviso-cerrar {
-    margin-left: auto;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    cursor: pointer;
-    padding: 2px 4px;
-}
-
-.dashboard-fila-nueva td {
-    background: #fff8e6;
-}
-
 /* =========================
    ESTADÍSTICAS
    ========================= */
@@ -16104,4 +16045,360 @@ body.rv-pago-bloqueado {
         width: 100%;
         justify-content: center;
     }
+}
+
+/* Portal técnico: detalle del incidente, aislado del resto del sistema. */
+.tecnico-detail-page {
+    min-width: 0;
+}
+
+.tecnico-detail-page .tecnico-owned-card {
+    padding: 24px;
+    border: 1px solid #dfe7ee;
+    border-radius: 16px;
+    background: #fff;
+    margin-bottom: 18px;
+    min-width: 0;
+}
+
+.tecnico-detail-page .tecnico-owned-card h3 {
+    font-size: 1.15rem;
+    font-weight: 750;
+    color: #10283c;
+    margin: 0 0 14px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.tecnico-detail-page .tecnico-owned-card h3 i {
+    color: #d9233d;
+}
+
+.tecnico-detail-page .tecnico-owned-card p {
+    line-height: 1.6;
+    margin: 0 0 12px;
+    overflow-wrap: anywhere;
+}
+
+.tecnico-detail-page .tecnico-detail-status {
+    display: inline-flex;
+    padding: 5px 12px;
+    border-radius: 20px;
+    background: #e6edf4;
+    color: #17344a;
+    font-weight: 700;
+    font-size: .78rem;
+}
+
+.tecnico-detail-page .tecnico-owned-card form {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    max-width: 100%;
+    margin-top: 20px;
+    padding: 20px;
+    background: #f5f8fa;
+    border: 1px solid #e1e8ee;
+    border-radius: 12px;
+}
+
+.tecnico-detail-page form label {
+    display: block;
+    color: #17344a;
+    font-size: .88rem;
+    font-weight: 650;
+    margin: 4px 0 0;
+}
+
+.tecnico-detail-page form :is(select, textarea, input:not([type=radio]):not([type=checkbox]):not([type=hidden])) {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 46px;
+    border: 1px solid #cbd7e0;
+    border-radius: 9px;
+    background: #fff;
+    color: #10283c;
+    padding: 11px 14px;
+    font: inherit;
+}
+
+.tecnico-detail-page form textarea {
+    resize: vertical;
+}
+
+.tecnico-detail-page form :is(select, textarea, input):focus-visible {
+    outline: 2px solid #d9233d;
+    outline-offset: 2px;
+}
+
+.tecnico-detail-page form .btn-primary-custom {
+    align-self: flex-end;
+    margin-top: 8px;
+    min-height: 46px;
+    padding: 12px 22px;
+    border-radius: 10px;
+    background: #df263e;
+    color: #fff;
+    border: 0;
+    font-weight: 700;
+}
+
+.tecnico-detail-page form fieldset {
+    border: 1px solid #dce5ec;
+    border-radius: 12px;
+    padding: 14px;
+    min-width: 0;
+}
+
+.tecnico-detail-page form legend {
+    float: none;
+    width: auto;
+    font-size: .95rem;
+    font-weight: 750;
+    color: #10283c;
+    padding: 0 8px;
+}
+
+.tecnico-detail-page form fieldset label {
+    display: block;
+    padding: 13px;
+    margin: 8px 0;
+    border: 1px solid #dce5ec;
+    border-radius: 9px;
+    background: #fff;
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+.tecnico-detail-page form fieldset label:has(input:checked) {
+    border-color: #d9233d;
+    background: #fff2f4;
+}
+
+.tecnico-detail-page form input[type=radio] {
+    accent-color: #d9233d;
+    margin-right: 8px;
+}
+
+.tecnico-detail-page form [data-para] label {
+    margin-bottom: 8px;
+}
+
+.tecnico-detail-page .tecnico-owned-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    padding: 0;
+    margin: 0 0 18px;
+}
+
+.tecnico-detail-page .tecnico-owned-list .tecnico-owned-card {
+    margin: 0;
+}
+
+.tecnico-detail-page .incident-events-list {
+    list-style: none;
+    padding: 0;
+    margin: 16px 0 0;
+}
+
+.tecnico-detail-page .incident-events-list li {
+    display: flex;
+    gap: 14px;
+    position: relative;
+    padding: 0 0 22px;
+    align-items: flex-start;
+}
+
+.tecnico-detail-page .incident-events-list li:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    left: 17px;
+    top: 36px;
+    bottom: 0;
+    width: 2px;
+    background: #dce5ec;
+}
+
+.tecnico-detail-page .incident-events-list li>i {
+    display: grid;
+    place-items: center;
+    flex: 0 0 36px;
+    height: 36px;
+    border-radius: 50%;
+    color: #d9233d;
+    background: #fce9ed;
+}
+
+.tecnico-detail-page .incident-events-list li>div {
+    min-width: 0;
+    padding-top: 5px;
+}
+
+.tecnico-detail-page .incident-events-list small {
+    color: #617487;
+}
+
+.tecnico-detail-page .detail-empty {
+    padding: 16px;
+    background: #f5f8fa;
+    border: 1px dashed #d3dee7;
+    border-radius: 10px;
+    color: #617487;
+}
+
+@media(max-width:700px) {
+    .tecnico-detail-page .tecnico-owned-list {
+        grid-template-columns: 1fr;
+    }
+
+    .tecnico-detail-page .tecnico-owned-card {
+        padding: 16px;
+    }
+
+    .tecnico-detail-page .tecnico-owned-card form {
+        padding: 14px;
+    }
+
+    .tecnico-detail-page form .btn-primary-custom {
+        align-self: stretch;
+    }
+}
+
+/* Detalle de campo: paleta institucional y formulario de salida. */
+.tecnico-detail-page .campo-detalle-hero {
+    background: var(--primary);
+    color: var(--white);
+    padding: 26px 30px;
+    border-radius: 16px;
+    margin-bottom: 22px;
+    border-left: 5px solid var(--accent);
+}
+
+.tecnico-detail-page .campo-detalle-hero :is(h2, p, a) {
+    color: var(--white);
+}
+
+.tecnico-detail-page .campo-detalle-hero .tecnico-detail-status {
+    background: var(--primary-light);
+    color: var(--white);
+}
+
+.tecnico-detail-page .campo-form-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 18px;
+    width: 100%;
+}
+
+.tecnico-detail-page .campo-form-grid label {
+    margin-bottom: 8px;
+}
+
+.tecnico-detail-page .campo-cliente-nombre {
+    font-weight: 750;
+    font-size: 1.1rem;
+    color: var(--primary);
+}
+
+.tecnico-detail-page .campo-contacto {
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+    margin-top: 12px;
+    overflow-wrap: anywhere;
+}
+
+.tecnico-detail-page .campo-contacto a {
+    color: var(--link);
+}
+
+.tecnico-detail-page .tecnico-owned-list .tecnico-owned-card {
+    border-top: 3px solid var(--primary-light);
+}
+
+@media(max-width:700px) {
+    .tecnico-detail-page .campo-form-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Seguimiento de campo */
+.tecnico-detail-page .campo-resumen-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin: 16px 0;
+}
+
+.tecnico-detail-page .campo-resumen-grid>div,
+.tecnico-detail-page .campo-diagnostico {
+    background: #f4f7fa;
+    border: 1px solid #dfe7ee;
+    border-radius: 10px;
+    padding: 16px;
+}
+
+.tecnico-detail-page :is(.campo-resumen-grid, .campo-diagnostico) small {
+    display: block;
+    color: #506477;
+    font-weight: 600;
+    margin-bottom: 7px;
+}
+
+.tecnico-detail-page .campo-resumen-grid strong {
+    display: block;
+    color: var(--primary);
+}
+
+.tecnico-detail-page .campo-diagnostico p {
+    white-space: pre-wrap;
+    margin: 0;
+}
+
+.tecnico-detail-page .campo-traslado {
+    margin-top: 22px;
+    padding-top: 20px;
+    border-top: 1px solid #dfe7ee;
+}
+
+.tecnico-detail-page .campo-nota {
+    background: #edf2f6;
+    border-left: 3px solid var(--primary-light);
+    padding: 12px 16px;
+    border-radius: 8px;
+    color: var(--primary);
+}
+
+.tecnico-detail-page .campo-etapas {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+    gap: 8px;
+    margin: 18px 0;
+}
+
+.tecnico-detail-page .campo-etapas li {
+    border-top: 3px solid #cbd7e0;
+    padding: 10px 4px;
+    color: #617487;
+    font-size: .85rem;
+}
+
+.tecnico-detail-page .campo-etapas li.hecho {
+    border-color: var(--accent);
+    color: var(--primary);
+    font-weight: 700;
+}
+
+.tecnico-detail-page .campo-refrescar {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    text-decoration: none;
 }
