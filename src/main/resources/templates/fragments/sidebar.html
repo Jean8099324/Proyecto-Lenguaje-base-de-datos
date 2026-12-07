@@ -26,11 +26,11 @@
                         th:replace="~{fragments/simulado :: marcaCorta('incidentes')}"></span><span
                         th:if="${incidentesRegistrados != null}" class="nav-badge"
                         th:text="${incidentesRegistrados}"></span></a>
-                <details class="facturacion-menu">
+                <details class="facturacion-menu dispatch-nav">
                     <summary class="nav-link"><i class="bi bi-send"></i><span>Despacho</span><i
                             class="bi bi-chevron-down submenu-chevron"></i></summary>
                     <div class="facturacion-submenu">
-                        <a th:href="@{/despacho}" class="nav-link">Asignación de técnicos</a>
+                        <a th:href="@{/despacho} + '#tituloAsignacion'" class="nav-link">Asignación de técnicos</a>
                         <a th:href="@{/despacho} + '#tituloBolsaGrua'" class="nav-link">Gestión de grúas</a>
                         <a th:href="@{/despacho} + '#tituloColas'" class="nav-link">Seguimiento de técnicos</a>
                     </div>
@@ -102,6 +102,7 @@
             <script defer src="/js/deployment-version.js"></script>
         </div>
         <script defer src="/js/certificate-expiry-alert.js"></script>
+        <script defer src="/js/despacho-navegacion.js"></script>
     </aside>
 </body>
 

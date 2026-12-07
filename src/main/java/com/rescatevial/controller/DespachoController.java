@@ -91,10 +91,8 @@ public class DespachoController {
                 .collect(java.util.stream.Collectors.toSet()));
         model.addAttribute("unidadesDisponibles", unidades);
         model.addAttribute("tecnicos", usuarioService.tecnicosActivos());
-        // Despacho elige el taller de cada incidente y solo ve los inspectores de ese
-        // taller.
+        // Talleres únicamente para solicitud directa de grúa.
         model.addAttribute("talleresDespacho", talleres.disponibles(null));
-        model.addAttribute("tallerDeTecnico", personalTaller.usuarios());
         model.addAttribute("totalPendientes", totalPendientes);
         model.addAttribute("paginaActual", paginaActual);
         model.addAttribute("totalPaginas", totalPaginas);
@@ -129,13 +127,16 @@ public class DespachoController {
      * incidente.
      */
     @PostMapping("/pedir-grua")
-    public String pedirGrua(@RequestParam Long idIncidente, RedirectAttributes redirect) {
+    public String pedirGrua(@RequestParam Long idIncidente, @RequestParam Long idTaller, RedirectAttributes redirect) {
         try {
             if (servicioGrua.conTurnos()) {
                 throw new IllegalStateException(
                         "La modalidad con turnos no admite esta solicitud directa desde despacho.");
             }
-            servicioGrua.solicitar(idIncidente, null);
+            if (talleres.disponibles(null).stream().noneMatch(t -> Objects.equals(t.getId(), idTaller))) {
+                throw new IllegalArgumentException("Seleccione un taller de destino activo.");
+            }
+            servicioGrua.solicitar(idIncidente, idTaller);
             redirect.addFlashAttribute("mensajeExito", "Grúa solicitada para el incidente #"
                     + String.format("%06d", idIncidente) + ".");
         } catch (Exception ex) {
@@ -146,7 +147,6 @@ public class DespachoController {
 
     @PostMapping("/asignar")
     public String asignar(@RequestParam Long idIncidente,
-            @RequestParam(required = false) Long idTaller,
             @RequestParam Long idResponsable,
             @RequestParam(required = false) String observaciones,
             Authentication authentication,
@@ -158,16 +158,8 @@ public class DespachoController {
                 throw new IllegalArgumentException(
                         "Seleccione un técnico activo válido para el incidente.");
             }
-            if (idTaller == null || talleres.disponibles(null).stream()
-                    .noneMatch(t -> Objects.equals(t.getId(), idTaller))) {
-                throw new IllegalArgumentException("Seleccione un taller activo para el incidente.");
-            }
-            if (!personalTaller.usuarioEnTaller(idResponsable, idTaller)) {
-                throw new IllegalArgumentException("El técnico seleccionado no pertenece a ese taller.");
-            }
-
             // El incidente se asigna a una persona; el técnico elige la unidad al iniciar.
-            asignacionTecnico.asignar(idIncidente, idResponsable, idTaller, observaciones,
+            asignacionTecnico.asignar(idIncidente, idResponsable, null, observaciones,
                     authentication == null ? null : authentication.getName());
             redirect.addFlashAttribute("mensajeExito", "Técnico asignado al incidente #"
                     + String.format("%06d", idIncidente) + ".");

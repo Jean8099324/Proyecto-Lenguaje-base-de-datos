@@ -124,9 +124,6 @@ public class TecnicoIncidenteController {
         }
         if (Long.valueOf(6L).equals(incidente.getIdEstado()) && finalizacion == null) {
             model.addAttribute("talleres", talleres.disponibles(null));
-            // Destino sugerido: el taller que Despacho eligió al asignar.
-            model.addAttribute("tallerSugerido", asignaciones.asignacion(id)
-                    .map(item -> item.taller()).orElse(null));
         }
         model.addAttribute("unidadSalida", salida == null ? null
                 : unidades.buscar(salida.unidad()).map(u -> u.getNombre()).orElse("Unidad #" + salida.unidad()));

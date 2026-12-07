@@ -21,60 +21,162 @@ import org.junit.jupiter.api.Test;
 import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
 
 class DespachoControllerTest {
+
     private AsignacionTecnico asignaciones;
     private DespachoController controller;
 
     @BeforeEach
     void preparar() {
+
         UsuarioService usuarioService = mock(UsuarioService.class);
+
         Usuario tecnico = new Usuario();
         tecnico.setId(42L);
+
         Usuario otro = new Usuario();
         otro.setId(43L);
-        when(usuarioService.tecnicosActivos()).thenReturn(List.of(tecnico, otro));
+
+        Usuario sinTaller = new Usuario();
+        sinTaller.setId(44L);
+
+        when(usuarioService.tecnicosActivos())
+                .thenReturn(List.of(tecnico, otro, sinTaller));
+
         TallerService talleres = mock(TallerService.class);
+
         Taller central = new Taller();
         central.setId(7L);
+
         Taller norte = new Taller();
         norte.setId(8L);
-        when(talleres.disponibles(null)).thenReturn(List.of(central, norte));
-        // ACCIÓN SIMULADA: 42 pertenece al taller 7 y 43 al taller 8.
+
+        when(talleres.disponibles(null))
+                .thenReturn(List.of(central, norte));
+
+        // Taller laboral del personal.
+        // No determina el taller de destino del incidente.
+
         PersonalTallerSimulado personal = new PersonalTallerSimulado();
+
         personal.asignarUsuario(42L, 7L);
         personal.asignarUsuario(43L, 8L);
+
         asignaciones = mock(AsignacionTecnico.class);
-        controller = new DespachoController(mock(DespachoService.class), usuarioService, asignaciones,
-                mock(com.rescatevial.service.IncidenteService.class), mock(com.rescatevial.service.TecnicoAtencion.class),
-                talleres, mock(com.rescatevial.service.ServicioGrua.class), personal);
+
+        controller = new DespachoController(
+                mock(DespachoService.class),
+                usuarioService,
+                asignaciones,
+                mock(com.rescatevial.service.IncidenteService.class),
+                mock(com.rescatevial.service.TecnicoAtencion.class),
+                talleres,
+                mock(com.rescatevial.service.ServicioGrua.class),
+                personal);
     }
 
     @Test
-    void asignaElIncidenteALaPersonaDelTallerElegido() {
-        String resultado = controller.asignar(7L, 7L, 42L, "Atender incidente", null, new RedirectAttributesModelMap());
+    void asignaElIncidenteAlTecnicoSinSeleccionarTaller() {
+
+        RedirectAttributesModelMap redirect = new RedirectAttributesModelMap();
+
+        String resultado = controller.asignar(
+                7L,
+                42L,
+                "Atender incidente",
+                null,
+                redirect);
 
         assertEquals("redirect:/despacho", resultado);
-        verify(asignaciones).asignar(7L, 42L, 7L, "Atender incidente", null);
+
+        assertTrue(
+                redirect.getFlashAttributes()
+                        .containsKey("mensajeExito"));
+
+        verify(asignaciones).asignar(
+                7L,
+                42L,
+                null,
+                "Atender incidente",
+                null);
     }
 
     @Test
     void rechazaUnResponsableQueNoEsTecnicoActivo() {
+
         RedirectAttributesModelMap redirect = new RedirectAttributesModelMap();
 
-        controller.asignar(7L, 7L, 99L, null, null, redirect);
+        controller.asignar(
+                7L,
+                99L,
+                null,
+                null,
+                redirect);
 
-        assertTrue(redirect.getFlashAttributes().containsKey("mensajeError"));
-        verify(asignaciones, never()).asignar(any(), any(), any(), any(), any());
+        assertTrue(
+                redirect.getFlashAttributes()
+                        .containsKey("mensajeError"));
+
+        assertEquals(
+                "Seleccione un técnico activo válido para el incidente.",
+                redirect.getFlashAttributes().get("mensajeError"));
+
+        verify(asignaciones, never()).asignar(
+                any(),
+                any(),
+                any(),
+                any(),
+                any());
     }
 
     @Test
-    void rechazaUnTecnicoDeOtroTallerOSinTaller() {
+    void permiteAsignarUnTecnicoDeOtroTaller() {
+
         RedirectAttributesModelMap redirect = new RedirectAttributesModelMap();
 
-        controller.asignar(7L, 7L, 43L, null, null, redirect);
-        assertEquals("El técnico seleccionado no pertenece a ese taller.", redirect.getFlashAttributes().get("mensajeError"));
-        controller.asignar(7L, null, 42L, null, null, redirect);
-        assertEquals("Seleccione un taller activo para el incidente.", redirect.getFlashAttributes().get("mensajeError"));
+        String resultado = controller.asignar(
+                7L,
+                43L,
+                null,
+                null,
+                redirect);
 
-        verify(asignaciones, never()).asignar(any(), any(), any(), any(), any());
+        assertEquals("redirect:/despacho", resultado);
+
+        assertTrue(
+                redirect.getFlashAttributes()
+                        .containsKey("mensajeExito"));
+
+        verify(asignaciones).asignar(
+                7L,
+                43L,
+                null,
+                null,
+                null);
+    }
+
+    @Test
+    void permiteAsignarUnTecnicoActivoSinTaller() {
+
+        RedirectAttributesModelMap redirect = new RedirectAttributesModelMap();
+
+        String resultado = controller.asignar(
+                7L,
+                44L,
+                null,
+                null,
+                redirect);
+
+        assertEquals("redirect:/despacho", resultado);
+
+        assertTrue(
+                redirect.getFlashAttributes()
+                        .containsKey("mensajeExito"));
+
+        verify(asignaciones).asignar(
+                7L,
+                44L,
+                null,
+                null,
+                null);
     }
 }

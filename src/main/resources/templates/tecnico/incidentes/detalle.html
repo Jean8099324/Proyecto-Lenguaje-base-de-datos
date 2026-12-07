@@ -176,8 +176,7 @@
                             <select id="idTaller" name="idTaller">
                                 <option value="">Selecciona un taller</option>
                                 <option th:each="taller : ${talleres}" th:value="${taller.id}"
-                                    th:selected="${taller.id == tallerSugerido}"
-                                    th:text="${taller.id == tallerSugerido ? taller.nombreTaller + ' (asignado por Despacho)' : taller.nombreTaller}">
+                                    th:text="${taller.nombreTaller}">
                                     Taller</option>
                             </select>
                         </div>

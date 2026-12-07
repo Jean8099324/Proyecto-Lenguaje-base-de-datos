@@ -15757,3 +15757,169 @@ body.rv-pago-bloqueado {
         animation-duration: 2s;
     }
 }
+
+/* DESPACHO ADMINISTRATIVO — ajustes exclusivos del módulo */
+.dispatch-page .dispatch-card {
+    margin-bottom: 20px;
+}
+
+.dispatch-page .dispatch-card-header {
+    padding: 20px 24px;
+}
+
+.dispatch-page .dispatch-card-header h3 {
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.dispatch-page .dispatch-card-header h3 i {
+    color: var(--accent);
+    margin-right: 6px;
+}
+
+.dispatch-page .dispatch-queue-help {
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.dispatch-page .dispatch-tow {
+    border-left: 1px solid var(--border);
+}
+
+.dispatch-page .dispatch-tow-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    padding: 20px 24px;
+}
+
+.dispatch-page .dispatch-tow-panel {
+    min-width: 0;
+    padding: 18px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-subtle);
+}
+
+.dispatch-page .dispatch-tow-panel h4 {
+    color: var(--primary);
+    font-size: 15px;
+    font-weight: 700;
+    margin: 0 0 14px;
+}
+
+.dispatch-page .dispatch-tow-panel h4 i {
+    color: var(--primary-light);
+    margin-right: 6px;
+}
+
+.dispatch-page .dispatch-tow-panel p,
+.dispatch-page .dispatch-tow-panel li {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.55;
+}
+
+.dispatch-page .dispatch-tow-panel ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.dispatch-page .dispatch-tow-panel li {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.dispatch-page .dispatch-panel-empty {
+    padding: 14px;
+    background: white;
+    border: 1px dashed var(--border-strong);
+    border-radius: 8px;
+}
+
+.dispatch-page .dispatch-card>.alert {
+    display: block;
+    margin: 14px 24px 0;
+}
+
+.dispatch-page .dispatch-queues {
+    padding: 20px 24px;
+}
+
+.dispatch-page .dispatch-card>p {
+    padding: 16px 24px 0;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.dispatch-page .dispatch-item {
+    grid-template-columns: minmax(0, 1.2fr) minmax(320px, 1fr);
+    box-shadow: none;
+    border-color: var(--border);
+}
+
+.dispatch-page .dispatch-assignment {
+    background: white;
+    border-left: 1px solid var(--border);
+    padding: 20px;
+}
+
+.dispatch-page .incident-facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.dispatch-page .incident-facts,
+.dispatch-page .incident-location-dispatch,
+.dispatch-page .incident-detail-dispatch {
+    margin-left: 0;
+}
+
+.dispatch-page .assignment-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.dispatch-page .assignment-actions button {
+    padding: 8px 12px;
+}
+
+.dispatch-page [id^="titulo"] {
+    scroll-margin-top: 100px;
+}
+
+.sidebar .dispatch-nav .facturacion-submenu .nav-link {
+    border-left: 2px solid transparent;
+    border-radius: 5px;
+    font-size: 12px;
+}
+
+.sidebar .dispatch-nav .facturacion-submenu .nav-link.active {
+    border-left-color: var(--accent);
+}
+
+@media(max-width: 1100px) {
+    .dispatch-page .dispatch-item {
+        grid-template-columns: 1fr;
+    }
+
+    .dispatch-page .dispatch-assignment {
+        border-left: 0;
+        border-top: 1px solid var(--border);
+    }
+}
+
+@media(max-width: 700px) {
+    .dispatch-page .dispatch-tow-grid {
+        grid-template-columns: 1fr;
+        padding: 14px;
+    }
+
+    .dispatch-page .incident-facts {
+        grid-template-columns: 1fr;
+    }
+
+    .dispatch-page .dispatch-card-header {
+        padding: 16px;
+    }
+}
