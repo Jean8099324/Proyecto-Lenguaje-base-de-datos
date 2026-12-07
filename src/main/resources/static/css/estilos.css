@@ -15864,3 +15864,185 @@ body.rv-pago-bloqueado {
         padding: 16px;
     }
 }
+
+/* Portal de campo: listas de incidentes y grúas */
+.campo-listado .tecnico-owned-incidents,
+.campo-listado>.tecnico-owned-card {
+    padding: 24px;
+    margin: 0 0 22px;
+    border: 1px solid #e0e7ee;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 5px 20px #10263c08;
+}
+
+.campo-listado .tecnico-owned-incidents>h3,
+.campo-listado>.tecnico-owned-card>h3 {
+    font-size: 20px;
+    font-weight: 750;
+    color: #10263c;
+    margin: 0 0 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.campo-listado .tecnico-owned-incidents>h3 i,
+.campo-listado>.tecnico-owned-card>h3 i {
+    color: #d92d40;
+}
+
+.campo-listado .tecnico-owned-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 0;
+    margin-top: 18px;
+}
+
+.campo-listado .tecnico-owned-list>.tecnico-owned-card {
+    width: 100%;
+    max-width: none;
+    padding: 22px;
+    border: 1px solid #dce5ed;
+    border-left: 4px solid #d92d40;
+    border-radius: 12px;
+    background: #f8fafc;
+    box-shadow: none;
+}
+
+.campo-listado .tecnico-owned-card h3 a {
+    color: #10263c;
+    text-decoration: none;
+    font-weight: 750;
+}
+
+.campo-listado .tecnico-owned-card h3 {
+    font-size: 21px;
+    margin: 12px 0;
+}
+
+.campo-listado .tecnico-owned-state {
+    background: #e8eef5;
+    color: #203d56;
+    padding: 7px 12px;
+    font-weight: 700;
+}
+
+.campo-listado .tecnico-owned-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    color: #506477;
+}
+
+.campo-listado .tecnico-owned-location {
+    margin: 14px 0 8px;
+}
+
+.campo-listado .tecnico-owned-details {
+    margin-bottom: 0;
+}
+
+.campo-listado .campo-acciones {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+    border-top: 1px solid #dce5ed;
+    margin-top: 18px;
+    padding-top: 16px;
+}
+
+.campo-listado .campo-acciones a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 9px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.campo-listado .campo-acciones .btn-primary-custom {
+    background: #d92d40;
+    color: white;
+}
+
+.campo-listado .campo-acciones .btn-secondary-custom {
+    background: #e8eef5;
+    color: #16334d;
+}
+
+.campo-listado .campo-vacio {
+    text-align: center;
+    background: #f8fafc;
+    border: 1px dashed #ccd8e4;
+    border-radius: 12px;
+    padding: 32px 16px;
+    margin-top: 18px;
+    color: #506477;
+}
+
+.campo-listado .campo-vacio i {
+    display: block;
+    font-size: 32px;
+    color: #8196aa;
+    margin-bottom: 10px;
+}
+
+.campo-listado .campo-vacio strong {
+    display: block;
+    color: #10263c;
+    font-size: 17px;
+}
+
+.campo-listado .campo-vacio p {
+    margin: 6px 0 0;
+}
+
+.campo-listado .campo-situacion {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 18px;
+}
+
+.campo-listado .campo-dato {
+    flex: 1 1 220px;
+    padding: 16px;
+    background: #f4f7fa;
+    border-radius: 10px;
+}
+
+.campo-listado .campo-dato small {
+    display: block;
+    color: #506477;
+    margin-bottom: 6px;
+}
+
+.campo-listado .campo-dato strong {
+    color: #10263c;
+    font-size: 18px;
+}
+
+.campo-listado .campo-dato .campo-disponible {
+    color: #16734c;
+}
+
+@media(max-width:600px) {
+
+    .campo-listado .tecnico-owned-incidents,
+    .campo-listado>.tecnico-owned-card {
+        padding: 16px;
+    }
+
+    .campo-listado .tecnico-owned-list>.tecnico-owned-card {
+        padding: 16px;
+    }
+
+    .campo-listado .campo-acciones a {
+        width: 100%;
+        justify-content: center;
+    }
+}

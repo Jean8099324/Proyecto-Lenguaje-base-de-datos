@@ -1,138 +1,189 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
+
 <head th:replace="~{fragments/head :: head('Incidentes asignados', true)}"></head>
+
 <body>
-<div class="app-layout">
-    <aside th:replace="~{tecnico/sidebar :: sidebar}"></aside>
-    <div class="sidebar-overlay" id="sidebarOverlay"></div>
-    <div class="main-content">
-        <header class="topbar">
-            <div class="topbar-left">
-                <button class="menu-button" id="menuButton" type="button" aria-label="Abrir menú"><i class="bi bi-list"></i></button>
-            </div>
-            <div th:replace="~{fragments/perfil-topbar :: perfil}"></div>
-        </header>
-
-        <main class="page-content tecnico-incidents-page">
-            <section class="page-heading tecnico-incidents-heading">
-                <div>
-                    <p class="tecnico-eyebrow"><i class="bi bi-clipboard2-check" aria-hidden="true"></i> Portal del técnico</p>
-                    <h2>Incidentes asignados <span th:replace="~{fragments/simulado :: marca('tecnico')}"></span></h2>
-                    <p class="tecnico-heading-description">Tu incidente en atención, tu orden de atención y tus asignaciones anteriores.</p>
+    <div class="app-layout">
+        <aside th:replace="~{tecnico/sidebar :: sidebar}"></aside>
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+        <div class="main-content">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button class="menu-button" id="menuButton" type="button" aria-label="Abrir menú"><i
+                            class="bi bi-list"></i></button>
                 </div>
-            </section>
+                <div th:replace="~{fragments/perfil-topbar :: perfil}"></div>
+            </header>
 
-            <div th:if="${#lists.isEmpty(cola.enAtencion) and #lists.isEmpty(cola.orden) and #lists.isEmpty(cola.anteriores)}" class="tecnico-empty-state">
-                <span class="tecnico-empty-icon"><i class="bi bi-clipboard2" aria-hidden="true"></i></span>
-                <h3>No tienes incidentes asignados</h3>
-                <p>Cuando Despacho te asigne un incidente, aparecerá aquí en tu orden de atención.</p>
-            </div>
+            <main class="page-content tecnico-incidents-page campo-listado">
+                <section class="page-heading tecnico-incidents-heading">
+                    <div>
+                        <p class="tecnico-eyebrow"><i class="bi bi-clipboard2-check" aria-hidden="true"></i> Portal del
+                            técnico</p>
+                        <h2>Incidentes asignados <span th:replace="~{fragments/simulado :: marca('tecnico')}"></span>
+                        </h2>
+                        <p class="tecnico-heading-description">Tu incidente en atención, tu orden de atención y tus
+                            asignaciones anteriores.</p>
+                    </div>
+                </section>
 
-            <section th:unless="${#lists.isEmpty(cola.enAtencion)}" class="tecnico-owned-incidents" aria-labelledby="tituloEnAtencion">
-                <h3 id="tituloEnAtencion"><i class="bi bi-lightning-charge" aria-hidden="true"></i> En atención</h3>
-                <div class="tecnico-owned-list">
-                    <th:block th:each="incidente : ${cola.enAtencion}">
-                        <article class="tecnico-owned-card">
-                        <div class="tecnico-owned-card-top">
-                            <span class="tecnico-owned-type">
-                                <strong th:if="${false}" th:text="|.|">1.</strong>
-                                <span th:text="${incidente.tipoEtiqueta}">Asistencia vial</span>
-                            </span>
-                            <span class="tecnico-owned-state" th:text="${incidente.estadoEtiqueta}">Asignado</span>
-                        </div>
-                        <div class="tecnico-owned-card-main">
-                            <div>
-                                <h3><a th:href="@{/tecnico/incidentes/{id}(id=${incidente.id})}" th:text="|Incidencia #${incidente.id}|">Incidencia #1</a></h3>
-                                <p class="tecnico-owned-meta">
-                                    <span><i class="bi bi-car-front" aria-hidden="true"></i> <span th:text="${incidente.placaVehiculo}">ABC123</span></span>
-                                    <span><i class="bi bi-calendar3" aria-hidden="true"></i>
-                                        <span th:text="${incidente.fechaReporte == null ? 'Fecha no disponible' : #temporals.format(incidente.fechaReporte, 'dd/MM/yyyy')}">03/12/2026</span>
-                                        <span th:if="${incidente.horaReporte != null}" th:text="| · ${incidente.horaReporte}|"> · 10:30</span>
+                <div th:if="${#lists.isEmpty(cola.enAtencion) and #lists.isEmpty(cola.orden) and #lists.isEmpty(cola.anteriores)}"
+                    class="tecnico-empty-state">
+                    <span class="tecnico-empty-icon"><i class="bi bi-clipboard2" aria-hidden="true"></i></span>
+                    <h3>No tienes incidentes asignados</h3>
+                    <p>Cuando Despacho te asigne un incidente, aparecerá aquí en tu orden de atención.</p>
+                </div>
+
+                <section th:unless="${#lists.isEmpty(cola.enAtencion)}" class="tecnico-owned-incidents"
+                    aria-labelledby="tituloEnAtencion">
+                    <h3 id="tituloEnAtencion"><i class="bi bi-lightning-charge" aria-hidden="true"></i> En atención</h3>
+                    <div class="tecnico-owned-list">
+                        <th:block th:each="incidente : ${cola.enAtencion}">
+                            <article class="tecnico-owned-card">
+                                <div class="tecnico-owned-card-top">
+                                    <span class="tecnico-owned-type">
+                                        <strong th:if="${false}" th:text="|.|">1.</strong>
+                                        <span th:text="${incidente.tipoEtiqueta}">Asistencia vial</span>
                                     </span>
+                                    <span class="tecnico-owned-state"
+                                        th:text="${incidente.estadoEtiqueta}">Asignado</span>
+                                </div>
+                                <div class="tecnico-owned-card-main">
+                                    <div>
+                                        <h3><a th:href="@{/tecnico/incidentes/{id}(id=${incidente.id})}"
+                                                th:text="|Incidencia #${incidente.id}|">Incidencia #1</a></h3>
+                                        <p class="tecnico-owned-meta">
+                                            <span><i class="bi bi-car-front" aria-hidden="true"></i> <span
+                                                    th:text="${incidente.placaVehiculo}">ABC123</span></span>
+                                            <span><i class="bi bi-calendar3" aria-hidden="true"></i>
+                                                <span
+                                                    th:text="${incidente.fechaReporte == null ? 'Fecha no disponible' : #temporals.format(incidente.fechaReporte, 'dd/MM/yyyy')}">03/12/2026</span>
+                                                <span th:if="${incidente.horaReporte != null}"
+                                                    th:text="| · ${incidente.horaReporte}|"> · 10:30</span>
+                                            </span>
+                                        </p>
+                                    </div>
+                                </div>
+                                <p class="tecnico-owned-location">
+                                    <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                                    <span
+                                        th:text="${#strings.isEmpty(incidente.ubicacionEtiqueta) ? 'Ubicación no disponible' : incidente.ubicacionEtiqueta}">San
+                                        José, Central</span>
                                 </p>
-                            </div>
-                        </div>
-                        <p class="tecnico-owned-location">
-                            <i class="bi bi-geo-alt" aria-hidden="true"></i>
-                            <span th:text="${#strings.isEmpty(incidente.ubicacionEtiqueta) ? 'Ubicación no disponible' : incidente.ubicacionEtiqueta}">San José, Central</span>
-                        </p>
-                        <p class="tecnico-owned-details" th:text="${#strings.isEmpty(incidente.detalles) ? 'Sin detalles adicionales.' : incidente.detalles}">Detalles del incidente</p>
-                    </article>
-                    </th:block>
-                </div>
-            </section>
+                                <p class="tecnico-owned-details"
+                                    th:text="${#strings.isEmpty(incidente.detalles) ? 'Sin detalles adicionales.' : incidente.detalles}">
+                                    Detalles del incidente</p>
+                                <div class="campo-acciones"><a class="btn-primary-custom"
+                                        th:href="@{/tecnico/incidentes/{id}(id=${incidente.id})}"><i
+                                            class="bi bi-arrow-right-circle" aria-hidden="true"></i> Continuar
+                                        atención</a></div>
+                            </article>
+                        </th:block>
+                    </div>
+                </section>
 
-            <section th:unless="${#lists.isEmpty(cola.orden)}" class="tecnico-owned-incidents" aria-labelledby="tituloOrden">
-                <h3 id="tituloOrden"><i class="bi bi-list-ol" aria-hidden="true"></i> Orden de atención</h3>
-                <p class="tecnico-heading-description">Se atienden de arriba hacia abajo. Solo puedes iniciar el primero, y solo cuando no tengas otro en atención.</p>
-                <div class="tecnico-owned-list">
-                    <th:block th:each="incidente, fila : ${cola.orden}">
-                        <article class="tecnico-owned-card">
-                        <div class="tecnico-owned-card-top">
-                            <span class="tecnico-owned-type">
-                                <strong th:if="${true}" th:text="|${fila.count}.|">1.</strong>
-                                <span th:text="${incidente.tipoEtiqueta}">Asistencia vial</span>
-                            </span>
-                            <span class="tecnico-owned-state" th:text="${incidente.estadoEtiqueta}">Asignado</span>
-                        </div>
-                        <div class="tecnico-owned-card-main">
-                            <div>
-                                <h3><a th:href="@{/tecnico/incidentes/{id}(id=${incidente.id})}" th:text="|Incidencia #${incidente.id}|">Incidencia #1</a></h3>
-                                <p class="tecnico-owned-meta">
-                                    <span><i class="bi bi-car-front" aria-hidden="true"></i> <span th:text="${incidente.placaVehiculo}">ABC123</span></span>
-                                    <span><i class="bi bi-calendar3" aria-hidden="true"></i>
-                                        <span th:text="${incidente.fechaReporte == null ? 'Fecha no disponible' : #temporals.format(incidente.fechaReporte, 'dd/MM/yyyy')}">03/12/2026</span>
-                                        <span th:if="${incidente.horaReporte != null}" th:text="| · ${incidente.horaReporte}|"> · 10:30</span>
+                <section th:unless="${#lists.isEmpty(cola.orden)}" class="tecnico-owned-incidents"
+                    aria-labelledby="tituloOrden">
+                    <h3 id="tituloOrden"><i class="bi bi-list-ol" aria-hidden="true"></i> Orden de atención</h3>
+                    <p class="tecnico-heading-description">Se atienden de arriba hacia abajo. Solo puedes iniciar el
+                        primero, y solo cuando no tengas otro en atención.</p>
+                    <div class="tecnico-owned-list">
+                        <th:block th:each="incidente, fila : ${cola.orden}">
+                            <article class="tecnico-owned-card">
+                                <div class="tecnico-owned-card-top">
+                                    <span class="tecnico-owned-type">
+                                        <strong th:if="${true}" th:text="|${fila.count}.|">1.</strong>
+                                        <span th:text="${incidente.tipoEtiqueta}">Asistencia vial</span>
                                     </span>
+                                    <span class="tecnico-owned-state"
+                                        th:text="${incidente.estadoEtiqueta}">Asignado</span>
+                                </div>
+                                <div class="tecnico-owned-card-main">
+                                    <div>
+                                        <h3><a th:href="@{/tecnico/incidentes/{id}(id=${incidente.id})}"
+                                                th:text="|Incidencia #${incidente.id}|">Incidencia #1</a></h3>
+                                        <p class="tecnico-owned-meta">
+                                            <span><i class="bi bi-car-front" aria-hidden="true"></i> <span
+                                                    th:text="${incidente.placaVehiculo}">ABC123</span></span>
+                                            <span><i class="bi bi-calendar3" aria-hidden="true"></i>
+                                                <span
+                                                    th:text="${incidente.fechaReporte == null ? 'Fecha no disponible' : #temporals.format(incidente.fechaReporte, 'dd/MM/yyyy')}">03/12/2026</span>
+                                                <span th:if="${incidente.horaReporte != null}"
+                                                    th:text="| · ${incidente.horaReporte}|"> · 10:30</span>
+                                            </span>
+                                        </p>
+                                    </div>
+                                </div>
+                                <p class="tecnico-owned-location">
+                                    <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                                    <span
+                                        th:text="${#strings.isEmpty(incidente.ubicacionEtiqueta) ? 'Ubicación no disponible' : incidente.ubicacionEtiqueta}">San
+                                        José, Central</span>
                                 </p>
-                            </div>
-                        </div>
-                        <p class="tecnico-owned-location">
-                            <i class="bi bi-geo-alt" aria-hidden="true"></i>
-                            <span th:text="${#strings.isEmpty(incidente.ubicacionEtiqueta) ? 'Ubicación no disponible' : incidente.ubicacionEtiqueta}">San José, Central</span>
-                        </p>
-                        <p class="tecnico-owned-details" th:text="${#strings.isEmpty(incidente.detalles) ? 'Sin detalles adicionales.' : incidente.detalles}">Detalles del incidente</p>
-                    </article>
-                    </th:block>
-                </div>
-            </section>
+                                <p class="tecnico-owned-details"
+                                    th:text="${#strings.isEmpty(incidente.detalles) ? 'Sin detalles adicionales.' : incidente.detalles}">
+                                    Detalles del incidente</p>
+                                <div class="campo-acciones"><a class="btn-primary-custom"
+                                        th:href="@{/tecnico/incidentes/{id}(id=${incidente.id})}"><i
+                                            class="bi bi-arrow-right-circle" aria-hidden="true"></i> Ver incidente</a>
+                                </div>
+                            </article>
+                        </th:block>
+                    </div>
+                </section>
 
-            <section th:unless="${#lists.isEmpty(cola.anteriores)}" class="tecnico-owned-incidents" aria-labelledby="tituloAnteriores">
-                <h3 id="tituloAnteriores"><i class="bi bi-clock-history" aria-hidden="true"></i> Anteriores</h3>
-                <div class="tecnico-owned-list">
-                    <th:block th:each="incidente : ${cola.anteriores}">
-                        <article class="tecnico-owned-card">
-                        <div class="tecnico-owned-card-top">
-                            <span class="tecnico-owned-type">
-                                <strong th:if="${false}" th:text="|.|">1.</strong>
-                                <span th:text="${incidente.tipoEtiqueta}">Asistencia vial</span>
-                            </span>
-                            <span class="tecnico-owned-state" th:text="${incidente.estadoEtiqueta}">Asignado</span>
-                        </div>
-                        <div class="tecnico-owned-card-main">
-                            <div>
-                                <h3><a th:href="@{/tecnico/incidentes/{id}(id=${incidente.id})}" th:text="|Incidencia #${incidente.id}|">Incidencia #1</a></h3>
-                                <p class="tecnico-owned-meta">
-                                    <span><i class="bi bi-car-front" aria-hidden="true"></i> <span th:text="${incidente.placaVehiculo}">ABC123</span></span>
-                                    <span><i class="bi bi-calendar3" aria-hidden="true"></i>
-                                        <span th:text="${incidente.fechaReporte == null ? 'Fecha no disponible' : #temporals.format(incidente.fechaReporte, 'dd/MM/yyyy')}">03/12/2026</span>
-                                        <span th:if="${incidente.horaReporte != null}" th:text="| · ${incidente.horaReporte}|"> · 10:30</span>
+                <section th:unless="${#lists.isEmpty(cola.anteriores)}" class="tecnico-owned-incidents"
+                    aria-labelledby="tituloAnteriores">
+                    <h3 id="tituloAnteriores"><i class="bi bi-clock-history" aria-hidden="true"></i> Anteriores</h3>
+                    <div class="tecnico-owned-list">
+                        <th:block th:each="incidente : ${cola.anteriores}">
+                            <article class="tecnico-owned-card">
+                                <div class="tecnico-owned-card-top">
+                                    <span class="tecnico-owned-type">
+                                        <strong th:if="${false}" th:text="|.|">1.</strong>
+                                        <span th:text="${incidente.tipoEtiqueta}">Asistencia vial</span>
                                     </span>
+                                    <span class="tecnico-owned-state"
+                                        th:text="${incidente.estadoEtiqueta}">Asignado</span>
+                                </div>
+                                <div class="tecnico-owned-card-main">
+                                    <div>
+                                        <h3><a th:href="@{/tecnico/incidentes/{id}(id=${incidente.id})}"
+                                                th:text="|Incidencia #${incidente.id}|">Incidencia #1</a></h3>
+                                        <p class="tecnico-owned-meta">
+                                            <span><i class="bi bi-car-front" aria-hidden="true"></i> <span
+                                                    th:text="${incidente.placaVehiculo}">ABC123</span></span>
+                                            <span><i class="bi bi-calendar3" aria-hidden="true"></i>
+                                                <span
+                                                    th:text="${incidente.fechaReporte == null ? 'Fecha no disponible' : #temporals.format(incidente.fechaReporte, 'dd/MM/yyyy')}">03/12/2026</span>
+                                                <span th:if="${incidente.horaReporte != null}"
+                                                    th:text="| · ${incidente.horaReporte}|"> · 10:30</span>
+                                            </span>
+                                        </p>
+                                    </div>
+                                </div>
+                                <p class="tecnico-owned-location">
+                                    <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                                    <span
+                                        th:text="${#strings.isEmpty(incidente.ubicacionEtiqueta) ? 'Ubicación no disponible' : incidente.ubicacionEtiqueta}">San
+                                        José, Central</span>
                                 </p>
-                            </div>
-                        </div>
-                        <p class="tecnico-owned-location">
-                            <i class="bi bi-geo-alt" aria-hidden="true"></i>
-                            <span th:text="${#strings.isEmpty(incidente.ubicacionEtiqueta) ? 'Ubicación no disponible' : incidente.ubicacionEtiqueta}">San José, Central</span>
-                        </p>
-                        <p class="tecnico-owned-details" th:text="${#strings.isEmpty(incidente.detalles) ? 'Sin detalles adicionales.' : incidente.detalles}">Detalles del incidente</p>
-                    </article>
-                    </th:block>
-                </div>
-            </section>
-        </main>
+                                <p class="tecnico-owned-details"
+                                    th:text="${#strings.isEmpty(incidente.detalles) ? 'Sin detalles adicionales.' : incidente.detalles}">
+                                    Detalles del incidente</p>
+                                <div class="campo-acciones"><a class="btn-secondary-custom"
+                                        th:href="@{/tecnico/incidentes/{id}(id=${incidente.id})}"><i
+                                            class="bi bi-arrow-right-circle" aria-hidden="true"></i> Consultar
+                                        detalle</a></div>
+                            </article>
+                        </th:block>
+                    </div>
+                </section>
+            </main>
+        </div>
     </div>
-</div>
-<script th:src="@{/js/sidebar.js}"></script>
+    <script th:src="@{/js/sidebar.js}"></script>
 </body>
+
 </html>
