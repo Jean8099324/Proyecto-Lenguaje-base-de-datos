@@ -1578,6 +1578,26 @@ document.addEventListener("DOMContentLoaded", () => {
                 respuesta.duplicada;
 
             /*
+             * VEHICULO YA ATENDIDO EN OTRO INCIDENTE
+             */
+
+            if (placaExistente && respuesta.enProceso === true) {
+
+                mostrarDatosVehiculoNuevo(false);
+
+                limpiarDatosVehiculoNuevo();
+
+                mostrarMensajePlaca(
+                    "Este vehículo ya está siendo atendido "
+                    + "en otro incidente en proceso.",
+                    "danger"
+                );
+
+                return false;
+
+            }
+
+            /*
              * VEHICULO EXISTENTE
              *
              * NO SE MODIFICA SU PROPIETARIO.

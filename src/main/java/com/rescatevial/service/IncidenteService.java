@@ -489,6 +489,24 @@ public class IncidenteService {
          */
 
         @Transactional
+        /*
+         * VEHICULO CON INCIDENTE EN PROCESO
+         */
+
+        public boolean vehiculoConIncidenteEnProceso(Long idVehiculo) {
+
+                return repository.existsActiveIncidentForVehicle(idVehiculo, null);
+        }
+
+        /*
+         * PLACAS (NORMALIZADAS) CON INCIDENTE EN PROCESO
+         */
+
+        public Set<String> placasConIncidenteEnProceso() {
+
+                return repository.findBusyPlates(null);
+        }
+
         public void guardar(Incidente incidente) {
 
                 Long tallerActual = null;

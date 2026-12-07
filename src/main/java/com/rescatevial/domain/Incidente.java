@@ -39,6 +39,8 @@ public class Incidente implements Serializable {
     private String horaCierre;
     @Size(max = 10) private String placaVehiculo;
     private String vehiculoEtiqueta;
+    private String marcaVehiculo;
+    private String modeloVehiculo;
     private String ubicacionEtiqueta;
     private String tipoEtiqueta;
     private String prioridadEtiqueta;

@@ -290,6 +290,21 @@ public class ClienteInicioController {
                                 "vehiculos",
                                 listaVehiculos);
 
+                /*
+                 * VEHICULOS PROPIOS CON INCIDENTE EN PROCESO
+                 */
+
+                Set<String> placasOcupadas = incidentes.placasConIncidenteEnProceso();
+
+                model.addAttribute(
+                                "vehiculosEnAtencion",
+                                listaVehiculos.stream()
+                                                .filter(v -> v.getPlaca() != null
+                                                                && placasOcupadas.contains(
+                                                                                IncidenteRepository.normalizePlate(v.getPlaca())))
+                                                .map(Vehiculo::getId)
+                                                .collect(java.util.stream.Collectors.toSet()));
+
                 registrarTiempo(
                                 "VEHICULOS DEL CLIENTE",
                                 inicioConsulta);
@@ -1666,11 +1681,19 @@ public class ClienteInicioController {
 
                 portal.actual(auth);
 
+                boolean duplicada = vehiculos.placaRegistrada(
+                                placa,
+                                null);
+
+                boolean enProceso = duplicada
+                                && incidentes.placasConIncidenteEnProceso()
+                                                .contains(IncidenteRepository.normalizePlate(placa));
+
                 return Map.of(
                                 "duplicada",
-                                vehiculos.placaRegistrada(
-                                                placa,
-                                                null));
+                                duplicada,
+                                "enProceso",
+                                enProceso);
         }
 
         // ==================================================

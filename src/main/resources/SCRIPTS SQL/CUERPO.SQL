@@ -4707,6 +4707,8 @@ BEGIN
         SELECT  i.ID_INCIDENTE,
                 i.ID_VEHICULO,
                 v.PLACA,
+                m.NOMBRE_MARCA,
+                mo.NOMBRE_MODELO,
                 i.FECHA_REPORTE,
                 i.HORA_REPORTE,
                 i.DETALLES_INCIDENTE,
@@ -4717,8 +4719,12 @@ BEGIN
                 i.HORA_CIERRE,
                 i.ID_USUARIO
         FROM    PROYECTO_FINAL_RESCATE_VIAL_CR.FIDE_INCIDENTES_TB i,
-                PROYECTO_FINAL_RESCATE_VIAL_CR.FIDE_VEHICULOS_TB v
+                PROYECTO_FINAL_RESCATE_VIAL_CR.FIDE_VEHICULOS_TB v,
+                PROYECTO_FINAL_RESCATE_VIAL_CR.FIDE_MARCAS_TB m,
+                PROYECTO_FINAL_RESCATE_VIAL_CR.FIDE_MODELOS_TB mo
         WHERE   i.ID_VEHICULO = v.ID_VEHICULO
+        AND     v.ID_MARCA = m.ID_MARCA
+        AND     v.ID_MODELO = mo.ID_MODELO
         AND     i.ID_USUARIO = P_ID_USUARIO
         ORDER BY i.ID_INCIDENTE DESC;
 

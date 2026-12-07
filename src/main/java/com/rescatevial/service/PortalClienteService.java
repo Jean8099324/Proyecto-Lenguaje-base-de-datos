@@ -545,6 +545,13 @@ public class PortalClienteService {
                                         "El vehículo se encuentra inactivo.");
                 }
 
+                if (incidentes.vehiculoConIncidenteEnProceso(vehiculo.getId())) {
+
+                        throw new IllegalArgumentException(
+                                        "El vehículo " + (vehiculo.getPlaca() != null ? vehiculo.getPlaca() + " " : "")
+                                                        + "ya está siendo atendido en otro incidente en proceso.");
+                }
+
                 validarDatosReporte(
                                 tipo,
                                 provincia,

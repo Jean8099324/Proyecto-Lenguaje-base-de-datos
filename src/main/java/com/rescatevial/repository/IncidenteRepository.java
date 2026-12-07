@@ -45,12 +45,38 @@ public class IncidenteRepository {
 
         private static final Long ESTADO_ACTIVO = 1L;
 
-        private static final Set<String> ESTADOS_INCIDENTES_ACTIVOS = Set.of(
-                        "REPORTADO",
-                        "ASIGNADO",
-                        "UNIDAD EN CAMINO",
-                        "EN ATENCION",
-                        "TRASLADO");
+        /*
+         * ESTADOS QUE CIERRAN UN INCIDENTE.
+         * CUALQUIER OTRO ESTADO (ATENCION, GRUA, INSPECCION O TALLER)
+         * SE CONSIDERA EN PROCESO Y BLOQUEA EL VEHICULO.
+         * ORACLE CIERRA EL INCIDENTE CON LOS ESTADOS 8 Y 18.
+         */
+
+        private static final Set<String> ESTADOS_INCIDENTES_CERRADOS = Set.of(
+                        "FINALIZADO",
+                        "INCIDENTE FINALIZADO",
+                        "CANCELADO",
+                        "INCIDENTE CANCELADO",
+                        "ANULADO",
+                        "INACTIVO",
+                        "VEHICULO ENTREGADO");
+
+        private static boolean estadoEnProceso(String estado) {
+
+                if (estado == null || estado.isBlank()) {
+
+                        return false;
+                }
+
+                String normalizado = java.text.Normalizer
+                                .normalize(estado.trim(), java.text.Normalizer.Form.NFD)
+                                .replaceAll("\\p{M}", "")
+                                .replace('_', ' ')
+                                .replaceAll("\\s+", " ")
+                                .toUpperCase(Locale.ROOT);
+
+                return !ESTADOS_INCIDENTES_CERRADOS.contains(normalizado);
+        }
 
         private final JdbcTemplate jdbc;
 
@@ -377,6 +403,12 @@ public class IncidenteRepository {
                                                                         incident.setVehiculoEtiqueta(
                                                                                         rs.getString("PLACA"));
 
+                                                                        incident.setMarcaVehiculo(
+                                                                                        rs.getString("NOMBRE_MARCA"));
+
+                                                                        incident.setModeloVehiculo(
+                                                                                        rs.getString("NOMBRE_MODELO"));
+
                                                                         incident.setFechaReporte(
                                                                                         rs.getDate("FECHA_REPORTE") == null
                                                                                                         ? null
@@ -517,12 +549,7 @@ public class IncidenteRepository {
 
                                 // VALIDAR ESTADO DEL INCIDENTE
 
-                                .filter(i -> i.getEstadoEtiqueta() != null)
-
-                                .anyMatch(i -> ESTADOS_INCIDENTES_ACTIVOS.contains(
-                                                i.getEstadoEtiqueta()
-                                                                .trim()
-                                                                .toUpperCase(Locale.ROOT)));
+                                .anyMatch(i -> estadoEnProceso(i.getEstadoEtiqueta()));
         }
 
         /*
@@ -628,17 +655,27 @@ public class IncidenteRepository {
                         return vehicles;
                 }
 
-                Set<String> busyPlates = findAll()
-                                .stream()
-                                .filter(incident -> incident.getEstadoEtiqueta() != null
+                Set<String> busyPlates = findBusyPlates(incidentId);
 
-                                                && ESTADOS_INCIDENTES_ACTIVOS.contains(
-                                                                incident.getEstadoEtiqueta()
-                                                                                .trim()
-                                                                                .toUpperCase(Locale.ROOT)))
+                vehicles.forEach(vehicle -> vehicle.setIncidenteEnProceso(
+                                busyPlates.contains(
+                                                normalizePlate(vehicle.getEtiqueta()))));
+
+                return vehicles;
+        }
+
+        /*
+         * PLACAS CON INCIDENTE EN PROCESO (NORMALIZADAS)
+         */
+
+        public Set<String> findBusyPlates(Long excludedIncidentId) {
+
+                return findAll()
+                                .stream()
+                                .filter(incident -> estadoEnProceso(incident.getEstadoEtiqueta()))
 
                                 .filter(incident -> !Objects.equals(
-                                                incidentId,
+                                                excludedIncidentId,
                                                 incident.getId()))
 
                                 .map(incidente -> incidente.getPlacaVehiculo())
@@ -650,19 +687,13 @@ public class IncidenteRepository {
                                 .filter(plate -> !plate.isBlank())
 
                                 .collect(Collectors.toSet());
-
-                vehicles.forEach(vehicle -> vehicle.setIncidenteEnProceso(
-                                busyPlates.contains(
-                                                normalizePlate(vehicle.getEtiqueta()))));
-
-                return vehicles;
         }
 
         /*
          * NORMALIZAR PLACA DEL VEHICULO
          */
 
-        private static String normalizePlate(String plate) {
+        public static String normalizePlate(String plate) {
 
                 return plate == null
                                 ? ""
