@@ -35,23 +35,95 @@
                 <div th:if="${mensajeExito}" class="alert alert-success" role="status" th:text="${mensajeExito}"></div>
                 <div th:if="${mensajeError}" class="alert alert-danger" role="alert" th:text="${mensajeError}"></div>
 
-                <section th:if="${salida != null}" class="tecnico-owned-card" aria-labelledby="tituloEnCamino">
-                    <!-- Tarjeta de salida: se mantiene visible también después de la llegada. -->
-                    <h3 id="tituloEnCamino"><i class="bi bi-truck" aria-hidden="true"></i> Salida de la unidad</h3>
-                    <p th:if="${salida.simulada}"><span class="alert alert-warning">Acción simulada: no se guardó en
-                            Oracle</span></p>
-                    <p>Unidad: <strong th:text="${unidadSalida}">Unidad técnica 1</strong></p>
-                    <p>Salida: <span
-                            th:text="${#temporals.format(salida.fecha, 'dd/MM/yyyy')} + ' · ' + ${salida.hora}">04/12/2026
-                            · 10:30:00</span></p>
-                    <p>Odómetro al salir: <strong
-                            th:text="${#numbers.formatInteger(salida.kilometrajeInicial, 1, 'POINT')} + ' km'">12.345
-                            km</strong></p>
+                <!-- Proceso de atención: mismo flujo visual que reparaciones/flujo.html -->
+                <section class="content-card repair-flow-card tecnico-proceso" aria-labelledby="tituloProceso"
+                    th:with="hizoSalida=${salida != null or incidente.idEstado == 5 or incidente.idEstado == 6 or finalizacion != null},
+                             hizoLlegada=${llegada != null or incidente.idEstado == 6 or finalizacion != null},
+                             paso=${finalizacion != null ? 4 : (hizoLlegada ? 3 : (hizoSalida ? 2 : 1))}">
+                    <div class="content-card-header">
+                        <h3 id="tituloProceso">Proceso de atención</h3>
+                    </div>
+                    <ol class="repair-flow-steps">
+                        <li class="is-complete">
+                            <span class="repair-flow-marker"><i class="bi bi-check-lg"></i></span>
+                            <span class="repair-flow-step-name">Asignado</span>
+                            <span class="repair-flow-badge done">Completada</span>
+                        </li>
+                        <li th:classappend="${paso > 1 ? 'is-complete' : 'is-current'}">
+                            <span class="repair-flow-marker"><i class="bi"
+                                    th:classappend="${paso > 1 ? 'bi-check-lg' : 'bi-record-circle'}"></i></span>
+                            <span class="repair-flow-step-name">Salir</span>
+                            <span class="repair-flow-badge done" th:if="${salida != null}"
+                                th:text="${#temporals.format(salida.fecha, 'dd/MM')} + ' · ' + ${salida.hora}">10:30</span>
+                            <span class="repair-flow-badge" th:if="${paso == 1}">Ahora</span>
+                        </li>
+                        <li th:classappend="${paso > 2 ? 'is-complete' : (paso == 2 ? 'is-current' : 'is-pending')}">
+                            <span class="repair-flow-marker"><i class="bi"
+                                    th:classappend="${paso > 2 ? 'bi-check-lg' : (paso == 2 ? 'bi-record-circle' : 'bi-circle')}"></i></span>
+                            <span class="repair-flow-step-name">Llegar</span>
+                            <span class="repair-flow-badge done" th:if="${llegada != null}"
+                                th:text="${#temporals.format(llegada.fecha, 'dd/MM')} + ' · ' + ${llegada.hora}">11:00</span>
+                            <span class="repair-flow-badge" th:if="${paso == 2}">Ahora</span>
+                        </li>
+                        <li th:classappend="${paso > 3 ? 'is-complete' : (paso == 3 ? 'is-current' : 'is-pending')}">
+                            <span class="repair-flow-marker"><i class="bi"
+                                    th:classappend="${paso > 3 ? 'bi-check-lg' : (paso == 3 ? 'bi-record-circle' : 'bi-circle')}"></i></span>
+                            <span class="repair-flow-step-name">Finalizar</span>
+                            <span class="repair-flow-badge done" th:if="${finalizacion != null}"
+                                th:text="${#temporals.format(finalizacion.fecha, 'dd/MM')} + ' · ' + ${finalizacion.hora}">11:30</span>
+                            <span class="repair-flow-badge" th:if="${paso == 3}">Ahora</span>
+                        </li>
+                    </ol>
                 </section>
 
+                <!-- PASO ACTUAL: solo se muestra la tarjeta del paso que toca -->
+                <div class="tecnico-paso-actual">
+                <section th:if="${incidente.idEstado == 4 and salida == null}" class="tecnico-owned-card"
+                    aria-labelledby="tituloIniciar">
+                    <h3 id="tituloIniciar"><i class="bi bi-play-circle" aria-hidden="true"></i> Iniciar atención</h3>
+                    <div th:if="${bloqueo != null}" class="tecnico-bloqueo" role="status">
+                        <span class="tecnico-bloqueo-icono"><i class="bi bi-lock-fill" aria-hidden="true"></i></span>
+                        <div class="tecnico-bloqueo-texto">
+                            <strong>Todavía no puedes iniciar este incidente</strong>
+                            <p th:text="${bloqueo}">Termina primero el incidente en atención.</p>
+                        </div>
+                        <a th:if="${bloqueoIncidente != null}" class="tecnico-bloqueo-accion"
+                            th:href="@{/tecnico/incidentes/{id}(id=${bloqueoIncidente})}">
+                            <span th:text="'Ir al #' + ${bloqueoIncidente}">Ir al #261</span>
+                            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                    <th:block th:if="${bloqueo == null}">
+                        <p>Al iniciar sales hacia el incidente: se guardan la unidad, la fecha, la hora y el odómetro, y
+                            el incidente pasa a <strong>En camino</strong>.</p>
+                        <p th:if="${#lists.isEmpty(unidades)}" class="alert alert-warning" role="status"
+                            th:text="${sinTaller ? 'Tu usuario no tiene taller asignado. Pide al administrador que lo asigne en Personal.' : 'No hay unidades disponibles de tu taller en este momento.'}">
+                            No hay unidades disponibles en este momento.</p>
+                        <form th:unless="${#lists.isEmpty(unidades)}"
+                            th:action="@{/tecnico/incidentes/{id}/salir(id=${incidente.id})}" method="post">
+                            <label for="idUnidad">Unidad con la que sales</label>
+                            <select id="idUnidad" name="idUnidad" required>
+                                <option value="" th:selected="${unidadSugerida == null}">Selecciona una unidad</option>
+                                <option th:each="unidad : ${unidades}" th:value="${unidad.id}"
+                                    th:selected="${unidad.id == unidadSugerida}"
+                                    th:text="${unidad.id == unidadSugerida ? unidad.etiqueta + ' (la última que usaste)' : unidad.etiqueta}">
+                                    Unidad 1 · Técnica</option>
+                            </select>
+                            <label for="kilometrajeInicial">Kilometraje del odómetro al salir</label>
+                            <input id="kilometrajeInicial" name="kilometrajeInicial" type="number" min="0" step="1"
+                                inputmode="numeric" required>
+                            <button type="submit" class="btn-primary-custom"><i class="bi bi-play-fill"
+                                    aria-hidden="true"></i> Iniciar <span
+                                    th:replace="~{fragments/simulado :: marcaCorta('atencion')}"></span></button>
+                        </form>
+                    </th:block>
+                </section>
                 <section th:if="${salida != null and llegada == null and incidente.idEstado != 6}"
                     class="tecnico-owned-card" aria-labelledby="tituloLlegar">
                     <h3 id="tituloLlegar"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> Llegué al sitio</h3>
+                    <p>Saliste con <strong th:text="${unidadSalida}">Unidad</strong> a las
+                        <span th:text="${salida.hora}">10:30</span> · odómetro
+                        <strong th:text="${#numbers.formatInteger(salida.kilometrajeInicial, 1, 'POINT')} + ' km'">12.345 km</strong></p>
                     <p>Se guardan la fecha y la hora de llegada y el incidente pasa a <strong>En sitio</strong>.</p>
                     <form th:action="@{/tecnico/incidentes/{id}/llegar(id=${incidente.id})}" method="post">
                         <label for="kilometrajeFinal">Kilometraje del odómetro al llegar</label>
@@ -62,41 +134,6 @@
                                 th:replace="~{fragments/simulado :: marcaCorta('atencion')}"></span></button>
                     </form>
                 </section>
-
-                <section th:if="${llegada != null}" class="tecnico-owned-card" aria-labelledby="tituloEnSitio">
-                    <h3 id="tituloEnSitio"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> Llegada al incidente
-                    </h3>
-                    <p th:if="${llegada.simulada}"><span class="alert alert-warning">Acción simulada: no se guardó en
-                            Oracle</span></p>
-                    <p>Llegada: <span
-                            th:text="${#temporals.format(llegada.fecha, 'dd/MM/yyyy')} + ' · ' + ${llegada.hora}">04/12/2026
-                            · 11:00:00</span></p>
-                    <p>Odómetro al llegar: <strong
-                            th:text="${#numbers.formatInteger(llegada.kilometrajeFinal, 1, 'POINT')} + ' km'">12.360
-                            km</strong>
-                        · Recorrido: <strong th:text="${llegada.kmRecorridos} + ' km'">15 km</strong></p>
-                    <p th:if="${llegada.kmAdicionales > 0}">
-                        Km adicionales: <strong th:text="${llegada.kmAdicionales}">5</strong>
-                        (<span
-                            th:text="'₡' + ${#numbers.formatInteger(llegada.montoPendiente, 1, 'POINT')}">₡3.000</span>),
-                        pendiente de aprobación de Despacho.
-                    </p>
-                    <p th:unless="${llegada.kmAdicionales > 0}">Sin kilómetros adicionales: el recorrido está dentro de
-                        los incluidos.</p>
-                </section>
-
-                <!-- ASISTENCIA BASICA: SIN EXPONER EL INVENTARIO DEL TALLER -->
-                <section th:if="${(llegada != null or incidente.idEstado == 6) and finalizacion == null}"
-                    class="tecnico-owned-card" aria-labelledby="tituloAsistenciaBasica">
-                    <h3 id="tituloAsistenciaBasica"><i class="bi bi-wrench" aria-hidden="true"></i> Asistencia básica en
-                        carretera</h3>
-                    <p>Evalúa si es posible solucionar el problema de forma segura en el sitio. Registra el diagnóstico
-                        y los materiales necesarios en los hallazgos. Si requiere una reparación especializada,
-                        selecciona el taller de destino y solicita una grúa.</p>
-                    <p class="campo-nota"><i class="bi bi-info-circle"></i> Para trabajos con costo se requiere
-                        autorización previa del cliente.</p>
-                </section>
-
                 <!-- En sitio sin la llegada en memoria (la aplicación se reinició): Oracle guarda el odómetro al finalizar, se vuelve a pedir. -->
                 <section
                     th:if="${(llegada != null or (incidente.idEstado == 6 and @environment.getProperty('rescatevial.inspecciones.real') == 'true')) and finalizacion == null}"
@@ -132,15 +169,14 @@
                             <select id="idTaller" name="idTaller">
                                 <option value="">Selecciona un taller</option>
                                 <option th:each="taller : ${talleres}" th:value="${taller.id}"
-                                    th:selected="${taller.id == tallerSugerido}"
-                                    th:text="${taller.id == tallerSugerido ? taller.nombreTaller + ' (asignado por Despacho)' : taller.nombreTaller}">
+                                    th:text="${taller.nombreTaller}">
                                     Taller</option>
                             </select>
                         </div>
 
                         <div data-para="D">
-                            <p class="campo-nota"><i class="bi bi-truck"></i> La solicitud se enviará a la cola de grúas
-                                del taller seleccionado, por orden de llegada.</p>
+                            <p class="alert alert-info">Al finalizar, el caso entra a la bolsa de grúa y lo toma el
+                                primer operador disponible.</p>
                         </div>
 
                         <button type="submit" class="btn-primary-custom"><i class="bi bi-check2-all"
@@ -148,7 +184,63 @@
                                 th:replace="~{fragments/simulado :: marcaCorta('atencion')}"></span></button>
                     </form>
                 </section>
-
+                <!-- INVENTARIO REAL DEL TALLER DEL TECNICO -->
+                <p th:if="${mensajeInventario}" class="alert alert-warning" th:text="${mensajeInventario}"></p>
+                <section th:if="${inventarioAutorizado == true}" class="tecnico-owned-card"
+                    aria-labelledby="tituloInventario">
+                    <h3 id="tituloInventario"><i class="bi bi-box-seam" aria-hidden="true"></i> Inventario de repuestos
+                    </h3>
+                    <p>Taller: <strong th:text="${idTallerInventario}"></strong></p>
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Repuesto</th>
+                                    <th>Precio</th>
+                                    <th>Físico</th>
+                                    <th>Reservado</th>
+                                    <th>Disponible</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="r : ${inventario}">
+                                    <td th:text="${r['NOMBRE_REPUESTO']}"></td>
+                                    <td
+                                        th:text="${r['PRECIO_UNITARIO'] != null ? '₡' + #numbers.formatDecimal(r['PRECIO_UNITARIO'], 1, 2) : 'Sin precio'}">
+                                    </td>
+                                    <td th:text="${r['CANTIDAD_FISICA']}"></td>
+                                    <td th:text="${r['CANTIDAD_RESERVADA']}"></td>
+                                    <td th:text="${r['CANTIDAD_DISPONIBLE']}"></td>
+                                    <td th:text="${r['ESTADO_INVENTARIO']}"></td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(inventario)}">
+                                    <td colspan="6">No hay repuestos registrados en este taller.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <th:block th:with="disponibles=${inventario.?[#this['CANTIDAD_DISPONIBLE'] > 0]}">
+                        <p th:if="${#lists.isEmpty(disponibles)}">No hay repuestos disponibles para registrar salidas.
+                        </p>
+                        <form th:unless="${#lists.isEmpty(disponibles)}" method="post"
+                            th:action="@{/tecnico/incidentes/{id}/inventario/salida(id=${incidente.id})}">
+                            <label for="idRepuestoInventario">Repuesto utilizado</label>
+                            <select id="idRepuestoInventario" name="idRepuesto" required>
+                                <option value="">Seleccione un repuesto</option>
+                                <option th:each="r : ${disponibles}" th:value="${r['ID_REPUESTO']}"
+                                    th:text="${r['NOMBRE_REPUESTO'] + ' — ' + r['CANTIDAD_DISPONIBLE'] + ' disponibles'}">
+                                </option>
+                            </select>
+                            <label for="cantidadInventario">Cantidad utilizada</label>
+                            <input id="cantidadInventario" name="cantidad" type="number" min="1" step="1" required>
+                            <label for="observacionesInventario">Observaciones</label>
+                            <textarea id="observacionesInventario" name="observaciones" maxlength="500"
+                                rows="3"></textarea>
+                            <button type="submit" class="btn-primary-custom">Registrar salida de repuesto</button>
+                        </form>
+                    </th:block>
+                </section>
                 <section th:if="${finalizacion != null}" class="tecnico-owned-card" aria-labelledby="tituloFinalizada">
                     <h3 id="tituloFinalizada"><i class="bi bi-clipboard2-check" aria-hidden="true"></i> Inspección
                         finalizada</h3>
@@ -190,45 +282,7 @@
                                 class="bi bi-arrow-clockwise"></i> Actualizar seguimiento</a>
                     </div>
                 </section>
-
-                <section th:if="${incidente.idEstado == 4 and salida == null}" class="tecnico-owned-card"
-                    aria-labelledby="tituloIniciar">
-                    <h3 id="tituloIniciar"><i class="bi bi-play-circle" aria-hidden="true"></i> Iniciar atención</h3>
-                    <p th:if="${bloqueo != null}" class="alert alert-warning" role="status">
-                        <i class="bi bi-lock" aria-hidden="true"></i> <span th:text="${bloqueo}">Termina primero el
-                            incidente en atención.</span>
-                    </p>
-                    <th:block th:if="${bloqueo == null}">
-                        <p>Al iniciar sales hacia el incidente: se guardan la unidad, la fecha, la hora y el odómetro, y
-                            el incidente pasa a <strong>En camino</strong>.</p>
-                        <p th:if="${#lists.isEmpty(unidades)}" class="alert alert-warning" role="status"
-                            th:text="${sinTaller ? 'Tu usuario no tiene taller asignado. Pide al administrador que lo asigne en Personal.' : 'No hay unidades disponibles de tu taller en este momento.'}">
-                            No hay unidades disponibles en este momento.</p>
-                        <form th:unless="${#lists.isEmpty(unidades)}"
-                            th:action="@{/tecnico/incidentes/{id}/salir(id=${incidente.id})}" method="post">
-                            <div class="campo-form-grid">
-                                <div><label for="idUnidad">Unidad con la que sales</label>
-                                    <select id="idUnidad" name="idUnidad" required>
-                                        <option value="" th:selected="${unidadSugerida == null}">Selecciona una unidad
-                                        </option>
-                                        <option th:each="unidad : ${unidades}" th:value="${unidad.id}"
-                                            th:selected="${unidad.id == unidadSugerida}"
-                                            th:text="${unidad.id == unidadSugerida ? unidad.etiqueta + ' (la última que usaste)' : unidad.etiqueta}">
-                                            Unidad 1 · Técnica</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label for="kilometrajeInicial">Kilometraje del odómetro al salir</label>
-                                    <input id="kilometrajeInicial" name="kilometrajeInicial" type="number" min="0"
-                                        step="1" inputmode="numeric" required>
-                                </div>
-                            </div>
-                            <button type="submit" class="btn-primary-custom"><i class="bi bi-play-fill"
-                                    aria-hidden="true"></i> Iniciar atención <span
-                                    th:replace="~{fragments/simulado :: marcaCorta('atencion')}"></span></button>
-                        </form>
-                    </th:block>
-                </section>
+                </div>
 
                 <section class="tecnico-owned-list" aria-label="Datos del incidente">
                     <article class="tecnico-owned-card">
@@ -296,6 +350,43 @@
                             Detalles</p>
                     </article>
                 </section>
+
+                <details th:if="${salida != null or llegada != null}" class="tecnico-registro">
+                    <summary><i class="bi bi-clock-history" aria-hidden="true"></i> Registro de pasos anteriores</summary>
+                <section th:if="${salida != null}" class="tecnico-owned-card" aria-labelledby="tituloEnCamino">
+                    <!-- Tarjeta de salida: se mantiene visible también después de la llegada. -->
+                    <h3 id="tituloEnCamino"><i class="bi bi-truck" aria-hidden="true"></i> En camino</h3>
+                    <p th:if="${salida.simulada}"><span class="alert alert-warning">Acción simulada: no se guardó en
+                            Oracle</span></p>
+                    <p>Unidad: <strong th:text="${unidadSalida}">Unidad técnica 1</strong></p>
+                    <p>Salida: <span
+                            th:text="${#temporals.format(salida.fecha, 'dd/MM/yyyy')} + ' · ' + ${salida.hora}">04/12/2026
+                            · 10:30:00</span></p>
+                    <p>Odómetro al salir: <strong
+                            th:text="${#numbers.formatInteger(salida.kilometrajeInicial, 1, 'POINT')} + ' km'">12.345
+                            km</strong></p>
+                </section>
+                <section th:if="${llegada != null}" class="tecnico-owned-card" aria-labelledby="tituloEnSitio">
+                    <h3 id="tituloEnSitio"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> En sitio</h3>
+                    <p th:if="${llegada.simulada}"><span class="alert alert-warning">Acción simulada: no se guardó en
+                            Oracle</span></p>
+                    <p>Llegada: <span
+                            th:text="${#temporals.format(llegada.fecha, 'dd/MM/yyyy')} + ' · ' + ${llegada.hora}">04/12/2026
+                            · 11:00:00</span></p>
+                    <p>Odómetro al llegar: <strong
+                            th:text="${#numbers.formatInteger(llegada.kilometrajeFinal, 1, 'POINT')} + ' km'">12.360
+                            km</strong>
+                        · Recorrido: <strong th:text="${llegada.kmRecorridos} + ' km'">15 km</strong></p>
+                    <p th:if="${llegada.kmAdicionales > 0}">
+                        Km adicionales: <strong th:text="${llegada.kmAdicionales}">5</strong>
+                        (<span
+                            th:text="'₡' + ${#numbers.formatInteger(llegada.montoPendiente, 1, 'POINT')}">₡3.000</span>),
+                        pendiente de aprobación de Despacho.
+                    </p>
+                    <p th:unless="${llegada.kmAdicionales > 0}">Sin kilómetros adicionales: el recorrido está dentro de
+                        los incluidos.</p>
+                </section>
+                </details>
 
                 <section th:replace="~{fragments/eventos-incidente :: eventos(${eventos})}"></section>
             </main>

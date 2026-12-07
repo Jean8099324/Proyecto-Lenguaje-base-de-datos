@@ -9530,6 +9530,27 @@ body.cliente-inicio.incident-modal-open {
 
 
 
+/* Vehículos e incidentes: columnas de ancho uniforme para que no se vean desfasadas */
+.cliente-inicio #mis-vehiculos table,
+.cliente-inicio #mis-incidentes table {
+    table-layout: fixed;
+    min-width: 720px;
+}
+
+.cliente-inicio #mis-vehiculos table th,
+.cliente-inicio #mis-vehiculos table td,
+.cliente-inicio #mis-incidentes table th,
+.cliente-inicio #mis-incidentes table td {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cliente-inicio #mis-vehiculos table td[colspan],
+.cliente-inicio #mis-incidentes table td[colspan] {
+    white-space: normal;
+}
+
 .cliente-inicio .portal-section table td[colspan] {
     padding: 25px 20px;
     text-align: center;
@@ -16671,3 +16692,163 @@ body.rv-pago-bloqueado {
         min-width: 680px
     }
 }
+/* Aviso cuando el técnico no puede iniciar un incidente */
+.tecnico-bloqueo {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 6px;
+    padding: 16px 18px;
+    border: 1px solid #f3dfa8;
+    border-left: 4px solid #e0a412;
+    border-radius: 12px;
+    background: #fffaeb;
+}
+
+.tecnico-bloqueo-icono {
+    display: grid;
+    place-items: center;
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: #fdecc0;
+    color: #9a6b00;
+    font-size: 18px;
+}
+
+.tecnico-bloqueo-texto {
+    flex: 1;
+    min-width: 0;
+}
+
+.tecnico-bloqueo-texto strong {
+    display: block;
+    color: var(--primary);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.tecnico-bloqueo-texto p {
+    margin: 3px 0 0;
+    color: #6b5a2e;
+    font-size: 14px;
+}
+
+.tecnico-bloqueo-accion {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    padding: 10px 16px;
+    border-radius: 10px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background .15s ease;
+}
+
+.tecnico-bloqueo-accion:hover,
+.tecnico-bloqueo-accion:focus-visible {
+    background: var(--primary-light);
+    color: #fff;
+}
+
+@media (max-width: 640px) {
+    .tecnico-bloqueo {
+        flex-wrap: wrap;
+    }
+
+    .tecnico-bloqueo-accion {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+/* Proceso de atención del técnico (reutiliza .repair-flow-steps) */
+.tecnico-proceso {
+    margin-bottom: 18px;
+}
+
+.tecnico-proceso .content-card-header h3 {
+    margin: 0;
+    color: var(--primary);
+    font-size: 16px;
+}
+
+/* Paso a paso horizontal y compacto: cabe en celular y no empuja el paso actual hacia abajo */
+.tecnico-proceso .repair-flow-steps {
+    grid-template-columns: repeat(4, 1fr);
+    padding: 6px 4px 0;
+}
+
+.tecnico-proceso .repair-flow-steps li {
+    flex-direction: column;
+    gap: 6px;
+    min-height: 0;
+    text-align: center;
+}
+
+.tecnico-proceso .repair-flow-steps li:not(:last-child)::after {
+    top: 12px;
+    left: calc(50% + 15px);
+    width: calc(100% - 30px);
+    height: 2px;
+}
+
+.tecnico-proceso .repair-flow-steps .is-complete:not(:last-child)::after {
+    background: var(--success-dark);
+}
+
+.tecnico-proceso .repair-flow-step-name {
+    font-size: 13px;
+    line-height: 1.25;
+}
+
+.tecnico-proceso .repair-flow-badge {
+    font-size: 10.5px;
+    white-space: nowrap;
+}
+
+/* El paso que toca se distingue del resto de la ficha */
+.tecnico-paso-actual > .tecnico-owned-card {
+    margin-bottom: 18px;
+    border: 2px solid var(--link);
+    box-shadow: 0 6px 18px rgba(20, 60, 110, .08);
+}
+
+.tecnico-registro {
+    margin: 18px 0;
+}
+
+.tecnico-registro > summary {
+    padding: 12px 16px;
+    border: 1px solid #e8edf1;
+    border-radius: 12px;
+    background: #fff;
+    color: var(--primary);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.tecnico-registro[open] > summary {
+    margin-bottom: 12px;
+}
+
+.tecnico-registro > .tecnico-owned-card + .tecnico-owned-card {
+    margin-top: 12px;
+}
+
+@media (max-width: 520px) {
+    .tecnico-proceso .repair-flow-step-name {
+        font-size: 11.5px;
+    }
+
+    .tecnico-proceso .repair-flow-badge {
+        padding: 3px 6px;
+        font-size: 9.5px;
+    }
+}
+
