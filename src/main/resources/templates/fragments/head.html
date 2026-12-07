@@ -17,7 +17,7 @@
         href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
     <link rel="stylesheet" th:href="@{/css/estilos.css(v='20261206-ia3')}">
-    <link th:if="${titulo == 'Mensajes'}" rel="stylesheet" th:href="@{/css/chat.css(v='20261206-avion')}">
+    <link th:if="${titulo == 'Mensajes'}" rel="stylesheet" th:href="@{/css/chat.css(v='20261206-llamar1')}">
     <th:block th:if="${(esAdministrador == true or esDespacho == true or esCliente == true) and _csrf != null}">
         <script defer th:src="@{/js/chat-efectos.js}"></script>
         <th:block th:if="${param.embebido == null and titulo != 'Mensajes'}">
@@ -28,6 +28,12 @@
                 th:data-soporte="@{/soporte}" th:data-soporte-api="@{/api/soporte}"
                 th:data-csrf-header="${_csrf.headerName}" th:data-csrf-token="${_csrf.token}"></script>
         </th:block>
+    </th:block>
+    <!-- Llamadas de voz del chat del equipo: en todas sus páginas, para poder recibirlas (no dentro de la ventana flotante). -->
+    <th:block th:if="${(esAdministrador == true or esDespacho == true) and _csrf != null and param.embebido == null}">
+        <link rel="stylesheet" th:href="@{/css/chat-llamadas.css(v='20261206-llamadas1')}">
+        <script defer th:src="@{/js/chat-llamadas.js(v='20261206-llamadas1')}" th:data-api="@{/api/chat}"
+            th:data-csrf-header="${_csrf.headerName}" th:data-csrf-token="${_csrf.token}"></script>
     </th:block>
     <th:block
         th:if="${(esAdministrador == true or esDespacho == true or esCliente == true) and _csrf != null and param.embebido == null}">

@@ -1,0 +1,35 @@
+/* Panel de llamada de voz del chat del equipo: arriba al centro, encima de todo. */
+.llamada-panel {
+    position: fixed; top: 1rem; left: 50%; z-index: 2147483000; transform: translateX(-50%);
+    display: flex; align-items: center; gap: .85rem; min-width: min(360px, calc(100vw - 2rem)); max-width: calc(100vw - 2rem);
+    padding: .7rem .8rem .7rem 1rem; border-radius: 18px; background: #16324a; color: #fff;
+    box-shadow: 0 12px 32px rgba(10, 30, 50, .35); font-family: inherit;
+}
+.llamada-panel[hidden] { display: none; }
+.llamada-aviso { justify-content: center; min-width: 0; padding: .6rem 1.1rem; }
+.llamada-icono {
+    display: grid; place-items: center; flex: none; width: 2.4rem; height: 2.4rem; border-radius: 50%;
+    background: rgba(255, 255, 255, .14); font-size: 1.05rem;
+}
+.llamada-sonando .llamada-icono { animation: llamada-timbre 1s ease-in-out infinite; background: #1f8a4c; }
+@keyframes llamada-timbre {
+    0%, 100% { transform: rotate(0); } 15% { transform: rotate(-14deg); } 30% { transform: rotate(14deg); }
+    45% { transform: rotate(-10deg); } 60% { transform: rotate(0); }
+}
+.llamada-datos { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.llamada-nombre { overflow: hidden; font-size: .95rem; text-overflow: ellipsis; white-space: nowrap; }
+.llamada-estado { color: #c8d8e6; font-size: .82rem; font-variant-numeric: tabular-nums; }
+.llamada-aviso .llamada-estado { color: #fff; font-size: .9rem; }
+.llamada-acciones { display: flex; flex: none; gap: .45rem; }
+.llamada-boton {
+    display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0; border: 0; border-radius: 50%;
+    color: #fff; font-size: 1.05rem; cursor: pointer; transition: filter .15s;
+}
+.llamada-boton:hover { filter: brightness(1.12); }
+.llamada-boton:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.llamada-contestar { background: #1f9d55; }
+.llamada-colgar { background: #d93646; }
+.llamada-colgar .bi { transform: rotate(0); }
+.llamada-silencio { background: rgba(255, 255, 255, .16); }
+.llamada-silencio[aria-pressed="true"] { background: #fff; color: #16324a; }
+@media (prefers-reduced-motion: reduce) { .llamada-sonando .llamada-icono { animation: none; } }
