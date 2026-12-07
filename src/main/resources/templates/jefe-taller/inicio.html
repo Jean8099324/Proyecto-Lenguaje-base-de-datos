@@ -39,6 +39,13 @@
                         <p>Gestiona la atención de los vehículos de tu sucursal.</p>
                     </div>
                 </section>
+                <!-- RESULTADO DE LA OPERACION -->
+                <div class="alert alert-success" role="status" th:if="${mensajeExito != null}">
+                    <i class="bi bi-check-circle"></i> <span th:text="${mensajeExito}"></span>
+                </div>
+                <div class="alert alert-danger" role="alert" th:if="${mensajeError != null}">
+                    <i class="bi bi-exclamation-triangle"></i> <span th:text="${mensajeError}"></span>
+                </div>
                 <section class="dashboard-card portal-section" id="resumen">
                     <div class="card-header-custom">
                         <div>
@@ -77,7 +84,7 @@
                             <div class="cliente-acceso-icon"><i class="bi bi-file-earmark-text"></i></div>
                             <div>
                                 <h4>Proformas</h4>
-                                <p><strong th:text="${totalProformas}">0</strong> incidentes</p>
+                                <p><strong th:text="${#lists.size(documentosTaller)}">0</strong> proformas</p>
                             </div>
                             <i class="bi bi-chevron-right"></i>
                         </a>
@@ -92,7 +99,7 @@
                         <a class="cliente-acceso-card" href="#entregas">
                             <div class="cliente-acceso-icon"><i class="bi bi-check-circle"></i></div>
                             <div>
-                                <h4>Reparaciones finalizadas</h4>
+                                <h4>Vehículos listos</h4>
                                 <p><strong th:text="${totalListos}">0</strong> incidentes</p>
                             </div>
                             <i class="bi bi-chevron-right"></i>
@@ -114,13 +121,6 @@
                             <p>Vehículos asignados antes de su llegada.</p>
                         </div>
                         <strong th:text="${totalEnCamino}">0</strong>
-                    </div>
-                    <!-- RESULTADO DE LA OPERACION -->
-                    <div class="alert alert-success" role="status" th:if="${mensajeExito != null}">
-                        <i class="bi bi-check-circle"></i> <span th:text="${mensajeExito}"></span>
-                    </div>
-                    <div class="alert alert-danger" role="alert" th:if="${mensajeError != null}">
-                        <i class="bi bi-exclamation-triangle"></i> <span th:text="${mensajeError}"></span>
                     </div>
                     <p class="text-secondary" th:if="${#lists.isEmpty(vehiculosEnCamino)}">No hay incidentes en esta
                         etapa.</p>
@@ -173,13 +173,6 @@
                         </div>
                         <strong th:text="${totalRecibidos}">0</strong>
                     </div>
-                    <!-- RESULTADO DE LA OPERACION -->
-                    <div class="alert alert-success" role="status" th:if="${mensajeExito != null}">
-                        <i class="bi bi-check-circle"></i> <span th:text="${mensajeExito}"></span>
-                    </div>
-                    <div class="alert alert-danger" role="alert" th:if="${mensajeError != null}">
-                        <i class="bi bi-exclamation-triangle"></i> <span th:text="${mensajeError}"></span>
-                    </div>
                     <p class="text-secondary" th:if="${#lists.isEmpty(vehiculosRecibidos)}">No hay incidentes en esta
                         etapa.</p>
                     <div class="table-responsive" th:unless="${#lists.isEmpty(vehiculosRecibidos)}">
@@ -231,13 +224,6 @@
                         </div>
                         <strong th:text="${totalDiagnosticos}">0</strong>
                     </div>
-                    <!-- RESULTADO DE LA OPERACION -->
-                    <div class="alert alert-success" role="status" th:if="${mensajeExito != null}">
-                        <i class="bi bi-check-circle"></i> <span th:text="${mensajeExito}"></span>
-                    </div>
-                    <div class="alert alert-danger" role="alert" th:if="${mensajeError != null}">
-                        <i class="bi bi-exclamation-triangle"></i> <span th:text="${mensajeError}"></span>
-                    </div>
                     <p class="text-secondary" th:if="${#lists.isEmpty(diagnosticos)}">No hay incidentes en esta etapa.
                     </p>
                     <div class="table-responsive" th:unless="${#lists.isEmpty(diagnosticos)}">
@@ -250,6 +236,7 @@
                                     <th>HORA</th>
                                     <th>ESTADO</th>
                                     <th>DETALLE</th>
+                                    <th>ACCIONES</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -262,6 +249,9 @@
                                     <td
                                         th:text="${i.detallesIncidente() == null ? 'Sin detalle' : i.detallesIncidente()}">
                                     </td>
+                                    <td><a class="btn-primary-custom"
+                                            th:href="@{/jefe-taller/incidentes/{idIncidente}/diagnostico(idIncidente=${i.idIncidente()})}"><i
+                                                class="bi bi-clipboard-check"></i> Realizar diagnóstico</a></td>
                                 </tr>
                             </tbody>
                         </table>
@@ -271,46 +261,53 @@
                     <div class="card-header-custom">
                         <div>
                             <h3><i class="bi bi-file-earmark-text"></i> Proformas</h3>
-                            <p>Incidentes en etapa de cotización.</p>
+                            <p>Cotizaciones con IVA incluido y estado de aprobación del cliente.</p>
                         </div>
-                        <strong th:text="${totalProformas}">0</strong>
+                        <strong th:text="${#lists.size(documentosTaller)}">0</strong>
                     </div>
-                    <p class="text-secondary" th:if="${#lists.isEmpty(proformas)}">No hay incidentes en esta etapa.</p>
-                    <div class="table-responsive" th:unless="${#lists.isEmpty(proformas)}">
+                    <p class="text-secondary" th:if="${#lists.isEmpty(documentosTaller)}">No hay proformas registradas.
+                    </p>
+                    <div class="table-responsive" th:unless="${#lists.isEmpty(documentosTaller)}">
                         <table>
                             <thead>
                                 <tr>
+                                    <th>PROFORMA</th>
                                     <th>INCIDENTE</th>
                                     <th>PLACA</th>
-                                    <th>FECHA</th>
-                                    <th>HORA</th>
-                                    <th>ESTADO</th>
-                                    <th>DETALLE</th>
+                                    <th>TOTAL CON IVA</th>
+                                    <th>APROBACIÓN</th>
+                                    <th>ACCIONES</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr th:each="i : ${proformas}">
-                                    <td th:text="${i.idIncidente()}"></td>
-                                    <td><strong th:text="${i.placa()}"></strong></td>
-                                    <td th:text="${i.fechaReporte()}"></td>
-                                    <td th:text="${i.horaReporte()}"></td>
-                                    <td th:text="${i.nombreEstado()}"></td>
-                                    <td
-                                        th:text="${i.detallesIncidente() == null ? 'Sin detalle' : i.detallesIncidente()}">
+                                <tr th:each="p : ${documentosTaller}">
+                                    <td th:text="${p['ID_PROFORMA']}"></td>
+                                    <td th:text="${p['ID_INCIDENTE']}"></td>
+                                    <td th:text="${p['PLACA']}"></td>
+                                    <td>₡<span
+                                            th:text="${#numbers.formatDecimal(p['TOTAL_CON_IVA'],1,'POINT',2,'COMMA')}"></span>
+                                    </td>
+                                    <td th:text="${p['ESTADO_PROFORMA']}"></td>
+                                    <td>
+                                        <a class="btn-primary-custom" target="_blank" rel="noopener"
+                                            th:href="@{/jefe-taller/proformas/{id}/pdf(id=${p['ID_PROFORMA']})}"><i
+                                                class="bi bi-eye"></i> Ver proforma</a>
+                                        <a class="btn-primary-custom"
+                                            th:href="@{/jefe-taller/proformas/{id}/pdf(id=${p['ID_PROFORMA']},descargar=true)}"><i
+                                                class="bi bi-download"></i> Descargar PDF</a>
+                                        <form th:if="${p['PUEDE_INICIAR'] == 1}"
+                                            th:action="@{/jefe-taller/incidentes/{idIncidente}/iniciar-reparacion(idIncidente=${p['ID_INCIDENTE']})}"
+                                            method="post" style="display:inline-block">
+                                            <button class="btn-primary-custom" type="submit">
+                                                <i class="bi bi-wrench"></i> Iniciar reparación
+                                            </button>
+                                        </form>
                                     </td>
                                 </tr>
                             </tbody>
                         </table>
                     </div>
-                </section>
-                <section class="dashboard-card portal-section" id="facturacion">
-                    <div class="card-header-custom">
-                        <div>
-                            <h3><i class="bi bi-receipt"></i> Pagos y facturas</h3>
-                            <p>Verificación del pago completo antes de reparar.</p>
-                        </div>
-                    </div>
-                    <p class="text-secondary">Consulta de facturación pendiente de integración.</p>
+                    <p class="text-secondary">El cliente consulta sus proformas desde su propio portal.</p>
                 </section>
                 <section class="dashboard-card portal-section" id="reparaciones">
                     <div class="card-header-custom">
@@ -332,6 +329,7 @@
                                     <th>HORA</th>
                                     <th>ESTADO</th>
                                     <th>DETALLE</th>
+                                    <th>GESTIÓN</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -344,6 +342,13 @@
                                     <td
                                         th:text="${i.detallesIncidente() == null ? 'Sin detalle' : i.detallesIncidente()}">
                                     </td>
+                                    <td>
+                                        <button th:if="${!#lists.isEmpty(gestionReparaciones[i.idIncidente()])}"
+                                            type="button" class="btn-primary-custom"
+                                            th:attr="data-reparacion=${i.idIncidente()}"
+                                            onclick="document.getElementById('reparacion-'+this.dataset.reparacion).showModal()"><i
+                                                class="bi bi-wrench"></i> Gestionar reparación</button>
+                                    </td>
                                 </tr>
                             </tbody>
                         </table>
@@ -352,8 +357,8 @@
                 <section class="dashboard-card portal-section" id="entregas">
                     <div class="card-header-custom">
                         <div>
-                            <h3><i class="bi bi-check-circle"></i> Reparaciones finalizadas</h3>
-                            <p>Vehículos con reparación finalizada; entrega pendiente de validación.</p>
+                            <h3><i class="bi bi-check-circle"></i> Vehículos listos</h3>
+                            <p>Vehículos reparados, listos para revisión y retiro por el cliente.</p>
                         </div>
                         <strong th:text="${totalListos}">0</strong>
                     </div>
@@ -425,6 +430,166 @@
             </main>
         </div>
     </div>
+
+    <!-- VENTANAS DE GESTION FUERA DE LA TABLA -->
+    <dialog th:each="i : ${reparaciones}" th:if="${!#lists.isEmpty(gestionReparaciones[i.idIncidente()])}"
+        th:id="${'reparacion-'+i.idIncidente()}" class="rv-reparacion-dialog" aria-label="Gestionar reparación">
+        <div class="rv-reparacion-cabecera">
+            <div><small>GESTIÓN DE TALLER</small>
+                <h2>Gestionar reparación</h2>
+                <p>Incidente #<span th:text="${i.idIncidente()}"></span> · <strong th:text="${i.placa()}"></strong></p>
+            </div>
+            <button type="button" class="rv-reparacion-cerrar" aria-label="Cerrar"
+                onclick="this.closest('dialog').close()">×</button>
+        </div>
+        <div class="rv-reparacion-contenido">
+            <div class="rv-reparacion-fechas">
+                <div><small>INICIO DE REPARACIÓN</small><strong
+                        th:text="${gestionReparaciones[i.idIncidente()][0]['INICIO']}"></strong></div>
+                <div><small>ENTREGA ESTIMADA</small><strong
+                        th:text="${gestionReparaciones[i.idIncidente()][0]['ENTREGA']}"></strong></div>
+            </div>
+            <h3>Repuestos reservados</h3>
+            <div class="rv-reparacion-item" th:each="r : ${gestionReparaciones[i.idIncidente()]}"
+                th:if="${r['ID_RESERVA'] != null}">
+                <strong th:text="${r['NOMBRE_REPUESTO']}"></strong>
+                <p>Cantidad: <span th:text="${r['CANTIDAD_RESERVADA']}"></span></p>
+                <form th:if="${r['ESTADO_RESERVA'] == 30}" method="post"
+                    th:action="@{/jefe-taller/incidentes/{id}/consumir-repuesto(id=${i.idIncidente()})}">
+                    <label><input type="checkbox" required> Confirmo que se utilizó este repuesto.</label>
+                    <button class="btn-primary-custom" type="submit">Confirmar consumo</button>
+                </form>
+                <strong class="rv-reparacion-ok" th:if="${r['ESTADO_RESERVA'] == 31}">Consumido</strong>
+                <span th:if="${r['ESTADO_RESERVA'] == 32}">Liberado</span>
+            </div>
+            <p th:if="${gestionReparaciones[i.idIncidente()][0]['ID_RESERVA'] == null}">No hay repuestos reservados.</p>
+            <div class="rv-reparacion-final">
+                <h3>Finalizar trabajo</h3>
+                <p>El vehículo quedará listo para revisión del cliente. Resuelve todas las reservas pendientes antes de
+                    finalizar.</p>
+                <form method="post"
+                    th:action="@{/jefe-taller/incidentes/{id}/finalizar-reparacion(id=${i.idIncidente()})}">
+                    <label><input type="checkbox" required> Confirmo que el trabajo está terminado.</label>
+                    <button class="btn-primary-custom" type="submit">Finalizar reparación</button>
+                </form>
+            </div>
+        </div>
+    </dialog>
+    <style>
+        .rv-reparacion-dialog {
+            width: min(680px, 92vw);
+            max-height: 88vh;
+            margin: auto;
+            padding: 0;
+            border: 0;
+            border-radius: 16px;
+            background: #fff;
+            color: #15354c;
+            text-align: left;
+            box-shadow: 0 20px 70px #0004;
+            overflow: auto;
+        }
+
+        .rv-reparacion-dialog::backdrop {
+            background: #0a1b2caa;
+        }
+
+        .rv-reparacion-cabecera {
+            background: #123954;
+            color: white;
+            padding: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+        }
+
+        .rv-reparacion-cabecera h2 {
+            margin: 6px 0;
+            font-size: 24px;
+            color: white;
+        }
+
+        .rv-reparacion-cabecera p {
+            margin: 0;
+            color: white;
+        }
+
+        .rv-reparacion-cerrar {
+            border: 1px solid #ffffff66;
+            background: transparent;
+            color: white;
+            border-radius: 8px;
+            font-size: 24px;
+            width: 36px;
+            height: 36px;
+            cursor: pointer;
+        }
+
+        .rv-reparacion-contenido {
+            padding: 24px;
+            display: grid;
+            gap: 16px;
+        }
+
+        .rv-reparacion-contenido h3 {
+            margin: 0;
+            font-size: 17px;
+        }
+
+        .rv-reparacion-fechas {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+        }
+
+        .rv-reparacion-fechas div,
+        .rv-reparacion-item,
+        .rv-reparacion-final {
+            padding: 16px;
+            border: 1px solid #dce4ea;
+            border-radius: 10px;
+            background: #f5f8fa;
+        }
+
+        .rv-reparacion-fechas small,
+        .rv-reparacion-fechas strong {
+            display: block;
+        }
+
+        .rv-reparacion-fechas strong {
+            margin-top: 6px;
+        }
+
+        .rv-reparacion-item p,
+        .rv-reparacion-final p {
+            margin: 8px 0;
+        }
+
+        .rv-reparacion-dialog form {
+            display: grid;
+            gap: 12px;
+            justify-items: start;
+            margin-top: 12px;
+        }
+
+        .rv-reparacion-dialog label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .rv-reparacion-dialog input[type=checkbox] {
+            width: 17px;
+            height: 17px;
+            flex-shrink: 0;
+        }
+
+        .rv-reparacion-ok {
+            color: #18734c;
+        }
+    </style>
     <script th:src="@{/js/sidebar.js}"></script>
 </body>
 

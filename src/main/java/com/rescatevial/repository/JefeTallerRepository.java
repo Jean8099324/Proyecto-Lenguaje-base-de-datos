@@ -2,6 +2,7 @@ package com.rescatevial.repository;
 
 import com.rescatevial.domain.JefeTaller;
 import com.rescatevial.domain.IncidenteTaller;
+import com.rescatevial.domain.RepuestoDiagnostico;
 import java.sql.Types;
 import java.util.List;
 import java.util.Optional;
@@ -15,208 +16,313 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class JefeTallerRepository {
 
-    private final SimpleJdbcCall obtenerJefeTaller;
-    private final SimpleJdbcCall consultarIncidentesTaller;
-    private final SimpleJdbcCall recibirVehiculoTaller;
-    private final SimpleJdbcCall iniciarDiagnosticoTaller;
+        private final JdbcTemplate jdbc;
+        private final SimpleJdbcCall consumirReserva;
+        private final SimpleJdbcCall finalizarReparacion;
+        private final SimpleJdbcCall obtenerJefeTaller;
+        private final SimpleJdbcCall consultarIncidentesTaller;
+        private final SimpleJdbcCall recibirVehiculoTaller;
+        private final SimpleJdbcCall iniciarDiagnosticoTaller;
+        private final SimpleJdbcCall iniciarReparacionTaller;
+        private final SimpleJdbcCall obtenerRepuestosDiagnostico;
 
-    public JefeTallerRepository(JdbcTemplate jdbc) {
+        private final SimpleJdbcCall registrarDiagnostico;
+        private final SimpleJdbcCall registrarRepuesto;
+        private final SimpleJdbcCall finalizarDiagnostico;
 
-        // CONFIGURAR PROCEDIMIENTO ALMACENADO PARA OBTENER JEFE DE TALLER
+        public JefeTallerRepository(JdbcTemplate jdbc) {
+                this.jdbc = jdbc;
+                this.consumirReserva = new SimpleJdbcCall(jdbc)
+                                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
+                                .withProcedureName("FIDE_CONSUMIR_RESERVA_SP")
+                                .withoutProcedureColumnMetaDataAccess()
+                                .declareParameters(new SqlParameter("P_ID_RESERVA", Types.NUMERIC),
+                                                new SqlParameter("P_OBSERVACIONES", Types.VARCHAR));
+                this.finalizarReparacion = new SimpleJdbcCall(jdbc)
+                                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
+                                .withProcedureName("FIDE_FINALIZAR_REPARACION_SP")
+                                .withoutProcedureColumnMetaDataAccess()
+                                .declareParameters(new SqlParameter("P_ID_INCIDENTE", Types.NUMERIC),
+                                                new SqlParameter("P_ID_USUARIO", Types.NUMERIC));
 
-        this.obtenerJefeTaller = new SimpleJdbcCall(jdbc)
-                .withCatalogName(
-                        OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
-                .withProcedureName(
-                        "FIDE_OBTENER_JEFE_TALLER_SP")
-                .withoutProcedureColumnMetaDataAccess()
-                .declareParameters(
-                        new SqlParameter(
-                                "P_ID_USUARIO", Types.NUMERIC),
-                        new SqlOutParameter(
-                                "P_RESULTADO", Types.REF_CURSOR,
-                                (rs, row) -> new JefeTaller(
-                                        rs.getLong("ID_TALLER"),
-                                        rs.getString("NOMBRE_TALLER"),
-                                        rs.getLong("ID_USUARIO"),
-                                        rs.getString("NOMBRE"),
-                                        rs.getString("PRIMER_APELLIDO"),
-                                        rs.getString("SEGUNDO_APELLIDO"),
-                                        rs.getString("USERNAME"))));
+                // CONFIGURAR FIDE_OBTENER_JEFE_TALLER_SP
+                this.obtenerJefeTaller = new SimpleJdbcCall(jdbc)
+                                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
+                                .withProcedureName("FIDE_OBTENER_JEFE_TALLER_SP")
+                                .withoutProcedureColumnMetaDataAccess()
+                                .declareParameters(
+                                                new SqlParameter("P_ID_USUARIO", Types.NUMERIC),
+                                                new SqlOutParameter("P_RESULTADO", Types.REF_CURSOR,
+                                                                (rs, row) -> new JefeTaller(rs.getLong("ID_TALLER"),
+                                                                                rs.getString("NOMBRE_TALLER"),
+                                                                                rs.getLong("ID_USUARIO"),
+                                                                                rs.getString("NOMBRE"),
+                                                                                rs.getString("PRIMER_APELLIDO"),
+                                                                                rs.getString("SEGUNDO_APELLIDO"),
+                                                                                rs.getString("USERNAME"))));
 
-        // CONFIGURAR PROCEDIMIENTO ALMACENADO PARA CONSULTAR INCIDENTES
+                // CONFIGURAR FIDE_CONSULTAR_INCIDENTES_TALLER_SP
+                this.consultarIncidentesTaller = new SimpleJdbcCall(jdbc)
+                                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
+                                .withProcedureName("FIDE_CONSULTAR_INCIDENTES_TALLER_SP")
+                                .withoutProcedureColumnMetaDataAccess()
+                                .declareParameters(
+                                                new SqlParameter("P_ID_USUARIO", Types.NUMERIC),
+                                                new SqlOutParameter("P_RESULTADO", Types.REF_CURSOR,
+                                                                (rs, row) -> new IncidenteTaller(
+                                                                                rs.getLong("ID_INCIDENTE"),
+                                                                                rs.getLong("ID_VEHICULO"),
+                                                                                rs.getString("PLACA"),
+                                                                                rs.getDate("FECHA_REPORTE") == null
+                                                                                                ? null
+                                                                                                : rs.getDate("FECHA_REPORTE")
+                                                                                                                .toLocalDate(),
+                                                                                rs.getString("HORA_REPORTE"),
+                                                                                rs.getString("DETALLES_INCIDENTE"),
+                                                                                rs.getLong("ID_TALLER"),
+                                                                                rs.getString("NOMBRE_TALLER"),
+                                                                                rs.getLong("ID_MECANICO_RESPONSABLE"),
+                                                                                rs.getLong("ID_ESTADO"),
+                                                                                rs.getString("NOMBRE_ESTADO"))));
 
-        this.consultarIncidentesTaller = new SimpleJdbcCall(jdbc)
-                .withCatalogName(
-                        OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
-                .withProcedureName(
-                        "FIDE_CONSULTAR_INCIDENTES_TALLER_SP")
-                .withoutProcedureColumnMetaDataAccess()
-                .declareParameters(
-                        new SqlParameter(
-                                "P_ID_USUARIO", Types.NUMERIC),
-                        new SqlOutParameter(
-                                "P_RESULTADO", Types.REF_CURSOR,
-                                (rs, row) -> new IncidenteTaller(
-                                        rs.getLong("ID_INCIDENTE"),
-                                        rs.getLong("ID_VEHICULO"),
-                                        rs.getString("PLACA"),
-                                        rs.getDate("FECHA_REPORTE") == null
-                                                ? null
-                                                : rs.getDate("FECHA_REPORTE").toLocalDate(),
-                                        rs.getString("HORA_REPORTE"),
-                                        rs.getString("DETALLES_INCIDENTE"),
-                                        rs.getLong("ID_TALLER"),
-                                        rs.getString("NOMBRE_TALLER"),
-                                        rs.getLong("ID_MECANICO_RESPONSABLE"),
-                                        rs.getLong("ID_ESTADO"),
-                                        rs.getString("NOMBRE_ESTADO"))));
+                // CONFIGURAR FIDE_RECIBIR_VEHICULO_TALLER_SP
+                this.recibirVehiculoTaller = new SimpleJdbcCall(jdbc)
+                                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
+                                .withProcedureName("FIDE_RECIBIR_VEHICULO_TALLER_SP")
+                                .withoutProcedureColumnMetaDataAccess()
+                                .declareParameters(
+                                                new SqlParameter("P_ID_INCIDENTE", Types.NUMERIC),
+                                                new SqlParameter("P_ID_USUARIO", Types.NUMERIC));
 
-        // CONFIGURAR PROCEDIMIENTO ALMACENADO PARA RECIBIR VEHICULO
+                // CONFIGURAR FIDE_INICIAR_DIAGNOSTICO_TALLER_SP
+                this.iniciarDiagnosticoTaller = new SimpleJdbcCall(jdbc)
+                                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
+                                .withProcedureName("FIDE_INICIAR_DIAGNOSTICO_TALLER_SP")
+                                .withoutProcedureColumnMetaDataAccess()
+                                .declareParameters(
+                                                new SqlParameter("P_ID_INCIDENTE", Types.NUMERIC),
+                                                new SqlParameter("P_ID_USUARIO", Types.NUMERIC));
 
-        this.recibirVehiculoTaller = new SimpleJdbcCall(jdbc)
-                .withCatalogName(
-                        OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
-                .withProcedureName(
-                        "FIDE_RECIBIR_VEHICULO_TALLER_SP")
-                .withoutProcedureColumnMetaDataAccess()
-                .declareParameters(
-                        new SqlParameter(
-                                "P_ID_INCIDENTE", Types.NUMERIC),
-                        new SqlParameter(
-                                "P_ID_USUARIO", Types.NUMERIC));
+                // CONFIGURAR FIDE_INICIAR_REPARACION_SP
+                this.iniciarReparacionTaller = new SimpleJdbcCall(jdbc)
+                                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
+                                .withProcedureName("FIDE_INICIAR_REPARACION_SP")
+                                .withoutProcedureColumnMetaDataAccess()
+                                .declareParameters(
+                                                new SqlParameter("P_ID_INCIDENTE", Types.NUMERIC),
+                                                new SqlParameter("P_ID_USUARIO", Types.NUMERIC));
 
-        // CONFIGURAR PROCEDIMIENTO ALMACENADO PARA INICIAR DIAGNOSTICO
+                // CONFIGURAR FIDE_OBTENER_REPUESTOS_DIAGNOSTICO_SP
+                this.obtenerRepuestosDiagnostico = new SimpleJdbcCall(jdbc)
+                                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
+                                .withProcedureName("FIDE_OBTENER_REPUESTOS_DIAGNOSTICO_SP")
+                                .withoutProcedureColumnMetaDataAccess()
+                                .declareParameters(
+                                                new SqlParameter("P_ID_INCIDENTE", Types.NUMERIC),
+                                                new SqlParameter("P_ID_USUARIO", Types.NUMERIC),
+                                                new SqlOutParameter("P_RESULTADO", Types.REF_CURSOR,
+                                                                (rs, row) -> new RepuestoDiagnostico(
+                                                                                rs.getLong("ID_INVENTARIO"),
+                                                                                rs.getLong("ID_TALLER"),
+                                                                                rs.getLong("ID_REPUESTO"),
+                                                                                rs.getString("NOMBRE_REPUESTO"),
+                                                                                rs.getString("DESCRIPCION_REPUESTO"),
+                                                                                rs.getBigDecimal("PRECIO_UNITARIO"),
+                                                                                rs.getLong("CANTIDAD_FISICA"),
+                                                                                rs.getLong("CANTIDAD_RESERVADA"),
+                                                                                rs.getLong("CANTIDAD_DISPONIBLE"),
+                                                                                rs.getLong("STOCK_MINIMO"),
+                                                                                rs.getString("ESTADO_INVENTARIO"))));
+                // CONFIGURAR FIDE_REGISTRAR_DIAGNOSTICO_TALLER_SP
+                this.registrarDiagnostico = new SimpleJdbcCall(jdbc)
+                                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
+                                .withProcedureName("FIDE_REGISTRAR_DIAGNOSTICO_TALLER_SP")
+                                .withoutProcedureColumnMetaDataAccess()
+                                .declareParameters(
+                                                new SqlParameter("P_ID_INCIDENTE", Types.NUMERIC),
+                                                new SqlParameter("P_ID_USUARIO", Types.NUMERIC),
+                                                new SqlParameter("P_DESCRIPCION_DIAGNOSTICO", Types.VARCHAR),
+                                                new SqlParameter("P_HORAS_ESTIMADAS", Types.NUMERIC),
+                                                new SqlParameter("P_FECHA_ENTREGA_ESTIMADA", Types.DATE),
+                                                new SqlOutParameter("P_ID_PROFORMA", Types.NUMERIC));
 
-        this.iniciarDiagnosticoTaller = new SimpleJdbcCall(jdbc)
-                .withCatalogName(
-                        OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
-                .withProcedureName(
-                        "FIDE_INICIAR_DIAGNOSTICO_TALLER_SP")
-                .withoutProcedureColumnMetaDataAccess()
-                .declareParameters(
-                        new SqlParameter(
-                                "P_ID_INCIDENTE", Types.NUMERIC),
-                        new SqlParameter(
-                                "P_ID_USUARIO", Types.NUMERIC));
-    }
+                // CONFIGURAR FIDE_REGISTRAR_REPUESTO_DIAGNOSTICO_SP
+                this.registrarRepuesto = new SimpleJdbcCall(jdbc)
+                                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
+                                .withProcedureName("FIDE_REGISTRAR_REPUESTO_DIAGNOSTICO_SP")
+                                .withoutProcedureColumnMetaDataAccess()
+                                .declareParameters(
+                                                new SqlParameter("P_ID_INCIDENTE", Types.NUMERIC),
+                                                new SqlParameter("P_ID_USUARIO", Types.NUMERIC),
+                                                new SqlParameter("P_ID_PROFORMA", Types.NUMERIC),
+                                                new SqlParameter("P_ID_REPUESTO", Types.NUMERIC),
+                                                new SqlParameter("P_CANTIDAD", Types.NUMERIC));
 
-    // CONSULTAR JEFE DE TALLER POR ID DE USUARIO
+                // CONFIGURAR FIDE_FINALIZAR_DIAGNOSTICO_TALLER_SP
+                this.finalizarDiagnostico = new SimpleJdbcCall(jdbc)
+                                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
+                                .withProcedureName("FIDE_FINALIZAR_DIAGNOSTICO_TALLER_SP")
+                                .withoutProcedureColumnMetaDataAccess()
+                                .declareParameters(
+                                                new SqlParameter("P_ID_INCIDENTE", Types.NUMERIC),
+                                                new SqlParameter("P_ID_USUARIO", Types.NUMERIC),
+                                                new SqlParameter("P_ID_PROFORMA", Types.NUMERIC));
 
-    @SuppressWarnings("unchecked")
-    public Optional<JefeTaller> obtenerPorUsuario(Long idUsuario) {
-
-        if (idUsuario == null || idUsuario <= 0) {
-            return Optional.empty();
         }
 
-        List<JefeTaller> resultado = (List<JefeTaller>) obtenerJefeTaller.execute(
-                new MapSqlParameterSource(
-                        "P_ID_USUARIO", idUsuario))
-                .get("P_RESULTADO");
-
-        if (resultado == null || resultado.isEmpty()) {
-            return Optional.empty();
+        @SuppressWarnings("unchecked")
+        public Optional<JefeTaller> obtenerPorUsuario(Long idUsuario) {
+                if (idUsuario == null || idUsuario <= 0)
+                        return Optional.empty();
+                List<JefeTaller> resultado = (List<JefeTaller>) obtenerJefeTaller.execute(
+                                new MapSqlParameterSource("P_ID_USUARIO", idUsuario)).get("P_RESULTADO");
+                if (resultado == null || resultado.isEmpty())
+                        return Optional.empty();
+                if (resultado.size() != 1)
+                        throw new IllegalStateException("El usuario tiene una asignacion de taller ambigua.");
+                return Optional.of(resultado.get(0));
         }
 
-        // EVITAR ASIGNACIONES AMBIGUAS DE TALLERES
-
-        if (resultado.size() != 1) {
-            throw new IllegalStateException(
-                    "El usuario tiene una asignacion de taller ambigua.");
+        @SuppressWarnings("unchecked")
+        public List<IncidenteTaller> consultarIncidentes(Long idUsuario) {
+                validarIdentificadores(1L, idUsuario);
+                List<IncidenteTaller> resultado = (List<IncidenteTaller>) consultarIncidentesTaller.execute(
+                                new MapSqlParameterSource("P_ID_USUARIO", idUsuario)).get("P_RESULTADO");
+                return resultado == null ? List.of() : resultado;
         }
 
-        return Optional.of(resultado.get(0));
-    }
-
-    // CONSULTAR INCIDENTES ASIGNADOS AL JEFE DE TALLER
-
-    @SuppressWarnings("unchecked")
-    public List<IncidenteTaller> consultarIncidentes(Long idUsuario) {
-
-        // VALIDAR IDENTIFICADOR DEL USUARIO
-
-        if (idUsuario == null || idUsuario <= 0) {
-            throw new IllegalArgumentException(
-                    "El identificador del usuario no es valido.");
+        private void validarIdentificadores(Long idIncidente, Long idUsuario) {
+                if (idIncidente == null || idIncidente <= 0)
+                        throw new IllegalArgumentException("El identificador del incidente no es valido.");
+                if (idUsuario == null || idUsuario <= 0)
+                        throw new IllegalArgumentException("El identificador del usuario no es valido.");
         }
 
-        // EJECUTAR PROCEDIMIENTO ALMACENADO
-
-        List<IncidenteTaller> resultado = (List<IncidenteTaller>) consultarIncidentesTaller.execute(
-                new MapSqlParameterSource(
-                        "P_ID_USUARIO", idUsuario))
-                .get("P_RESULTADO");
-
-        // VALIDAR RESULTADO DE LA CONSULTA
-
-        if (resultado == null || resultado.isEmpty()) {
-            return List.of();
+        public void recibirVehiculo(Long idIncidente, Long idUsuario) {
+                validarIdentificadores(idIncidente, idUsuario);
+                recibirVehiculoTaller.execute(new MapSqlParameterSource().addValue("P_ID_INCIDENTE", idIncidente)
+                                .addValue("P_ID_USUARIO", idUsuario));
         }
 
-        // RETORNAR INCIDENTES EN EL ORDEN ESTABLECIDO POR ORACLE
-
-        return resultado;
-    }
-
-    // VALIDAR IDENTIFICADORES PARA LAS OPERACIONES DEL TALLER
-
-    private void validarIdentificadores(
-            Long idIncidente,
-            Long idUsuario) {
-
-        if (idIncidente == null || idIncidente <= 0) {
-
-            throw new IllegalArgumentException(
-                    "El identificador del incidente no es valido.");
+        public void iniciarDiagnostico(Long idIncidente, Long idUsuario) {
+                validarIdentificadores(idIncidente, idUsuario);
+                iniciarDiagnosticoTaller.execute(new MapSqlParameterSource().addValue("P_ID_INCIDENTE", idIncidente)
+                                .addValue("P_ID_USUARIO", idUsuario));
         }
 
-        if (idUsuario == null || idUsuario <= 0) {
-
-            throw new IllegalArgumentException(
-                    "El identificador del usuario no es valido.");
+        // INICIAR REPARACION AUTORIZADA
+        public void iniciarReparacion(Long idIncidente, Long idUsuario) {
+                validarIdentificadores(idIncidente, idUsuario);
+                iniciarReparacionTaller.execute(new MapSqlParameterSource()
+                                .addValue("P_ID_INCIDENTE", idIncidente)
+                                .addValue("P_ID_USUARIO", idUsuario));
         }
-    }
 
-    // REGISTRAR RECEPCION DEL VEHICULO EN EL TALLER
+        // CONSULTAR REPARACION Y RESERVAS DEL JEFE AUTORIZADO
+        public List<java.util.Map<String, Object>> consultarGestion(Long idIncidente, Long idUsuario) {
+                return jdbc.queryForList("""
+                                SELECT R.ID_REPARACION, TO_CHAR(R.FECHA_ENTREGA_ESTIMADA,'DD/MM/YYYY') AS ENTREGA,
+                                       TO_CHAR(R.FECHA_INICIO_REPARACION,'DD/MM/YYYY HH24:MI') AS INICIO,
+                                       S.ID_RESERVA, S.CANTIDAD_RESERVADA, S.ID_ESTADO AS ESTADO_RESERVA,
+                                       P.NOMBRE_REPUESTO
+                                FROM FIDE_INCIDENTES_TB I
+                                JOIN FIDE_TALLERES_TB T ON T.ID_TALLER=I.ID_TALLER
+                                JOIN FIDE_REPARACIONES_TB R ON R.ID_INCIDENTE=I.ID_INCIDENTE
+                                LEFT JOIN FIDE_RESERVAS_REPUESTOS_TB S ON S.ID_REPARACION=R.ID_REPARACION
+                                LEFT JOIN FIDE_INVENTARIOS_TB N ON N.ID_INVENTARIO=S.ID_INVENTARIO
+                                LEFT JOIN FIDE_REPUESTOS_TB P ON P.ID_REPUESTO=N.ID_REPUESTO
+                                WHERE I.ID_INCIDENTE=? AND I.ID_MECANICO_RESPONSABLE=?
+                                  AND T.ID_MECANICO_RESPONSABLE=? AND T.ID_ESTADO=1
+                                  AND I.ID_ESTADO=25 AND R.ID_ESTADO<>2
+                                ORDER BY S.ID_RESERVA
+                                """, idIncidente, idUsuario, idUsuario);
+        }
 
-    public void recibirVehiculo(
-            Long idIncidente,
-            Long idUsuario) {
+        // BLOQUEAR JEFE E INCIDENTE ANTES DE CONSUMIR UNA RESERVA
+        public void consumirRepuesto(Long idIncidente, Long idUsuario, Long idReserva) {
+                validarIdentificadores(idIncidente, idUsuario);
+                var talleres = jdbc.queryForList(
+                                """
+                                                SELECT T.ID_TALLER FROM FIDE_TALLERES_TB T
+                                                JOIN FIDE_PERSONAL_TB P ON P.ID_TALLER=T.ID_TALLER AND P.ID_USUARIO=T.ID_MECANICO_RESPONSABLE
+                                                JOIN FIDE_USUARIOS_TB U ON U.ID_USUARIO=P.ID_USUARIO
+                                                WHERE U.ID_USUARIO=? AND U.ID_TIPO_USUARIO=4 AND U.ID_ESTADO=1
+                                                  AND P.ID_ESTADO=1 AND T.ID_ESTADO=1
+                                                FOR UPDATE OF T.ID_MECANICO_RESPONSABLE,P.ID_ESTADO,U.ID_ESTADO
+                                                """,
+                                idUsuario);
+                if (talleres.size() != 1)
+                        throw new IllegalArgumentException("Jefe de taller no autorizado.");
+                var incidentes = jdbc.queryForList("""
+                                SELECT ID_INCIDENTE FROM FIDE_INCIDENTES_TB
+                                WHERE ID_INCIDENTE=? AND ID_TALLER=? AND ID_MECANICO_RESPONSABLE=? AND ID_ESTADO=25
+                                FOR UPDATE
+                                """, idIncidente, talleres.get(0).get("ID_TALLER"), idUsuario);
+                if (incidentes.size() != 1)
+                        throw new IllegalArgumentException("Reparacion no autorizada.");
+                var reservas = jdbc.queryForList("""
+                                SELECT S.ID_RESERVA FROM FIDE_RESERVAS_REPUESTOS_TB S
+                                JOIN FIDE_REPARACIONES_TB R ON R.ID_REPARACION=S.ID_REPARACION
+                                JOIN FIDE_INVENTARIOS_TB N ON N.ID_INVENTARIO=S.ID_INVENTARIO
+                                WHERE R.ID_INCIDENTE=? AND R.ID_ESTADO<>2 AND S.ID_RESERVA=?
+                                  AND S.ID_ESTADO=30 AND N.ID_TALLER=?
+                                """, idIncidente, idReserva, talleres.get(0).get("ID_TALLER"));
+                if (reservas.size() != 1)
+                        throw new IllegalArgumentException("Reserva no disponible para esta reparacion.");
+                consumirReserva.execute(new MapSqlParameterSource().addValue("P_ID_RESERVA", idReserva)
+                                .addValue("P_OBSERVACIONES", "REPUESTO UTILIZADO EN REPARACION. JEFE: " + idUsuario));
+        }
 
-        // VALIDAR IDENTIFICADORES
+        public void finalizarReparacion(Long idIncidente, Long idUsuario) {
+                validarIdentificadores(idIncidente, idUsuario);
+                finalizarReparacion.execute(new MapSqlParameterSource().addValue("P_ID_INCIDENTE", idIncidente)
+                                .addValue("P_ID_USUARIO", idUsuario));
+        }
 
-        validarIdentificadores(idIncidente, idUsuario);
+        // CONSULTAR REPUESTOS COMPATIBLES DEL TALLER ASIGNADO
+        @SuppressWarnings("unchecked")
+        public List<RepuestoDiagnostico> consultarRepuestos(Long idIncidente, Long idUsuario) {
+                validarIdentificadores(idIncidente, idUsuario);
+                List<RepuestoDiagnostico> resultado = (List<RepuestoDiagnostico>) obtenerRepuestosDiagnostico.execute(
+                                new MapSqlParameterSource().addValue("P_ID_INCIDENTE", idIncidente)
+                                                .addValue("P_ID_USUARIO", idUsuario))
+                                .get("P_RESULTADO");
+                return resultado == null ? List.of() : resultado;
+        }
 
-        // CONFIGURAR PARAMETROS DEL PROCEDIMIENTO ALMACENADO
+        // REGISTRAR DIAGNOSTICO Y OBTENER LA PROFORMA GENERADA
+        public Long registrarDiagnostico(Long idIncidente, Long idUsuario, String descripcion,
+                        java.math.BigDecimal horas, java.time.LocalDate fechaEntrega) {
+                validarIdentificadores(idIncidente, idUsuario);
+                Object resultado = registrarDiagnostico.execute(new MapSqlParameterSource()
+                                .addValue("P_ID_INCIDENTE", idIncidente)
+                                .addValue("P_ID_USUARIO", idUsuario)
+                                .addValue("P_DESCRIPCION_DIAGNOSTICO", descripcion)
+                                .addValue("P_HORAS_ESTIMADAS", horas)
+                                .addValue("P_FECHA_ENTREGA_ESTIMADA", java.sql.Date.valueOf(fechaEntrega)))
+                                .get("P_ID_PROFORMA");
+                if (!(resultado instanceof Number numero) || numero.longValue() <= 0) {
+                        throw new IllegalStateException("Oracle no devolvio una proforma valida.");
+                }
+                return numero.longValue();
+        }
 
-        MapSqlParameterSource parametros = new MapSqlParameterSource()
-                .addValue("P_ID_INCIDENTE", idIncidente)
-                .addValue("P_ID_USUARIO", idUsuario);
+        // REGISTRAR UN REPUESTO Y SU RESERVA
+        public void registrarRepuesto(Long idIncidente, Long idUsuario, Long idProforma,
+                        Long idRepuesto, Long cantidad) {
+                registrarRepuesto.execute(new MapSqlParameterSource()
+                                .addValue("P_ID_INCIDENTE", idIncidente)
+                                .addValue("P_ID_USUARIO", idUsuario)
+                                .addValue("P_ID_PROFORMA", idProforma)
+                                .addValue("P_ID_REPUESTO", idRepuesto)
+                                .addValue("P_CANTIDAD", cantidad));
+        }
 
-        // EJECUTAR PROCEDIMIENTO ALMACENADO
-
-        recibirVehiculoTaller.execute(parametros);
-    }
-
-    // INICIAR DIAGNOSTICO DEL VEHICULO RESPETANDO EL ORDEN FIFO
-
-    public void iniciarDiagnostico(
-            Long idIncidente,
-            Long idUsuario) {
-
-        // VALIDAR IDENTIFICADORES
-
-        validarIdentificadores(idIncidente, idUsuario);
-
-        // CONFIGURAR PARAMETROS DEL PROCEDIMIENTO ALMACENADO
-
-        MapSqlParameterSource parametros = new MapSqlParameterSource()
-                .addValue("P_ID_INCIDENTE", idIncidente)
-                .addValue("P_ID_USUARIO", idUsuario);
-
-        // EJECUTAR PROCEDIMIENTO ALMACENADO
-
-        iniciarDiagnosticoTaller.execute(parametros);
-    }
+        // FINALIZAR DIAGNOSTICO
+        public void finalizarDiagnostico(Long idIncidente, Long idUsuario, Long idProforma) {
+                finalizarDiagnostico.execute(new MapSqlParameterSource()
+                                .addValue("P_ID_INCIDENTE", idIncidente)
+                                .addValue("P_ID_USUARIO", idUsuario)
+                                .addValue("P_ID_PROFORMA", idProforma));
+        }
 }

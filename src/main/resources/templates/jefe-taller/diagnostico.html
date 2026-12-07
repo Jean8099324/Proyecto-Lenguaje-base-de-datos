@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{fragments/head :: head('Diagnóstico de taller', true)}"></head>
+
+<body class="cliente-inicio">
+    <div class="app-layout">
+        <aside th:replace="~{jefe-taller/sidebar :: sidebar}"></aside>
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+        <div class="main-content">
+            <!-- BARRA SUPERIOR -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button class="menu-button" id="menuButton" type="button" aria-label="Abrir menú"><i
+                            class="bi bi-list"></i></button>
+                    <strong th:text="${nombreTaller}">Taller asignado</strong>
+                </div>
+                <div class="topbar-right">
+                    <div class="user-profile">
+                        <div class="user-avatar">
+                            <span th:unless="${#strings.isEmpty(session.inicialesUsuario)}"
+                                th:text="${session.inicialesUsuario}">U</span>
+                            <i th:if="${#strings.isEmpty(session.inicialesUsuario)}" class="bi bi-person-fill"></i>
+                        </div>
+                        <div class="user-info"><strong th:text="${nombreJefe}">Responsable</strong><span>Jefe de
+                                taller</span></div>
+                    </div>
+                    <div class="user-divider"></div>
+                    <form th:action="@{/logout}" method="post">
+                        <button class="topbar-action" type="submit" aria-label="Cerrar sesión" title="Cerrar sesión"><i
+                                class="bi bi-box-arrow-right"></i></button>
+                    </form>
+                </div>
+            </header>
+            <main class="dashboard-content">
+                <section class="welcome-section">
+                    <div>
+                        <h2>Diagnóstico del vehículo</h2>
+                        <p>Consulta del inventario real de tu sucursal.</p>
+                    </div>
+                </section>
+                <section class="dashboard-card portal-section">
+                    <div class="card-header-custom">
+                        <div>
+                            <h3><i class="bi bi-car-front"></i> Incidente #<span
+                                    th:text="${incidente.idIncidente()}"></span></h3>
+                            <p>Placa: <strong th:text="${incidente.placa()}"></strong> · <span
+                                    th:text="${incidente.nombreEstado()}"></span></p>
+                        </div><a class="btn-primary-custom" th:href="@{/jefe-taller/inicio#diagnosticos}"><i
+                                class="bi bi-arrow-left"></i> Volver</a>
+                    </div>
+                    <p class="p-3" th:text="${incidente.detallesIncidente()}"></p>
+                </section>
+                <div class="alert alert-danger" role="alert" th:if="${mensajeError != null}" th:text="${mensajeError}">
+                </div>
+                <form id="formDiagnostico" method="post"
+                    th:action="@{/jefe-taller/incidentes/{id}/diagnostico(id=${incidente.idIncidente()})}">
+                    <section class="dashboard-card portal-section">
+                        <div class="card-header-custom">
+                            <div>
+                                <h3><i class="bi bi-clipboard-check"></i> Diagnóstico técnico</h3>
+                                <p>Describa los trabajos necesarios.</p>
+                            </div>
+                        </div>
+                        <div class="p-3">
+                            <label for="descripcion">Descripción del diagnóstico</label>
+                            <textarea class="form-control" id="descripcion" name="descripcion" rows="4" maxlength="500"
+                                required th:text="${descripcionAnterior}"></textarea>
+                            <div class="row mt-3">
+                                <div class="col-md-6"><label for="horas">Horas estimadas</label><input
+                                        class="form-control" id="horas" name="horas" type="number" min="0.5" step="0.5"
+                                        required th:value="${horasAnteriores}"></div>
+                                <div class="col-md-6"><label for="fechaEntrega">Fecha estimada de entrega</label><input
+                                        class="form-control" id="fechaEntrega" name="fechaEntrega" type="date" required
+                                        th:value="${fechaAnterior}"></div>
+                            </div>
+                        </div>
+                    </section>
+                    <section class="dashboard-card portal-section">
+                        <div class="card-header-custom">
+                            <div>
+                                <h3><i class="bi bi-box-seam"></i> Repuestos compatibles</h3>
+                                <p>Indique la cantidad necesaria. Cero significa no seleccionar.</p>
+                            </div><strong th:text="${#lists.size(repuestos)}">0</strong>
+                        </div>
+                        <div class="alert alert-warning" th:if="${#lists.isEmpty(repuestos)}">No hay repuestos
+                            compatibles con inventario activo. Puede cotizar únicamente mano de obra si corresponde.
+                        </div>
+                        <div class="table-responsive" th:unless="${#lists.isEmpty(repuestos)}">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>REPUESTO</th>
+                                        <th>PRECIO UNITARIO</th>
+                                        <th>FÍSICA</th>
+                                        <th>RESERVADA</th>
+                                        <th>DISPONIBLE</th>
+                                        <th>ESTADO</th>
+                                        <th>CANTIDAD</th>
+                                        <th>SUBTOTAL</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="r : ${repuestos}">
+                                        <td><strong th:text="${r.nombre()}"></strong>
+                                            <p class="text-secondary" th:text="${r.descripcion()}"></p>
+                                        </td>
+                                        <td>₡<span
+                                                th:text="${#numbers.formatDecimal(r.precio(),1,'POINT',2,'COMMA')}"></span>
+                                        </td>
+                                        <td th:text="${r.cantidadFisica()}"></td>
+                                        <td th:text="${r.cantidadReservada()}"></td>
+                                        <td th:text="${r.cantidadDisponible()}"></td>
+                                        <td th:text="${r.estado()}"
+                                            th:classappend="${r.cantidadDisponible() <= 0 ? 'text-danger' : (r.cantidadDisponible() <= r.stockMinimo() ? 'text-warning' : 'text-success')}">
+                                        </td>
+                                        <td><input type="hidden" name="idRepuesto" th:value="${r.idRepuesto()}"><input
+                                                class="form-control cantidad-repuesto" type="number" name="cantidad"
+                                                min="0" step="1"
+                                                th:max="${r.cantidadDisponible() > 0 ? r.cantidadDisponible() : 0}"
+                                                value="0" required
+                                                th:attr="data-precio=${r.precio()},aria-label=${r.nombre()}"></td>
+                                        <td class="subtotal-repuesto">₡0,00</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="p-3"><strong>Total estimado de repuestos: <span
+                                    id="totalRepuestos">₡0,00</span></strong>
+                            <p class="text-secondary">Oracle calculará la mano de obra, los servicios anteriores y el
+                                total definitivo. Las reservas se registran al finalizar.</p>
+                        </div>
+                    </section>
+                    <section class="dashboard-card portal-section">
+                        <div class="p-3"><button class="btn-primary-custom" type="submit"><i
+                                    class="bi bi-check-circle"></i> Finalizar diagnóstico y generar proforma</button>
+                        </div>
+                    </section>
+                </form>
+            </main>
+        </div>
+    </div>
+    <script th:src="@{/js/sidebar.js}"></script>
+    <script th:src="@{/js/diagnostico-taller.js}"></script>
+</body>
+
+</html>

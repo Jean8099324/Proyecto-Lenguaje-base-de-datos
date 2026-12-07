@@ -37,7 +37,8 @@
 
                 <div class="topbar-right">
 
-                    <a th:href="@{/soporte}" class="topbar-action topbar-mensajes" data-acceso-chat title="Mensajes" aria-label="Mensajes"><i class="bi bi-chat-text" aria-hidden="true"></i></a>
+                    <a th:href="@{/soporte}" class="topbar-action topbar-mensajes" data-acceso-chat title="Mensajes"
+                        aria-label="Mensajes"><i class="bi bi-chat-text" aria-hidden="true"></i></a>
                     <a class="topbar-action" th:href="@{/cliente/inicio#mis-proformas}" title="Mis proformas"
                         aria-label="Mis proformas">
 
@@ -733,7 +734,7 @@
 
                                             El monto corresponde a los conceptos
                                             registrados en esta cotización, más el
-                                            IVA del 13 % que se aplicará en la factura.
+                                            IVA del 13 % incluido en el total estimado.
 
                                         </p>
 
@@ -775,9 +776,13 @@
                                         <small th:if="${totalProforma != null and ivaProforma != null}">
 
                                             Subtotal
-                                            <b th:text="'₡ ' + ${#numbers.formatDecimal(totalProforma, 1, 'POINT', 2, 'COMMA')}">₡ 0,00</b>
+                                            <b
+                                                th:text="'₡ ' + ${#numbers.formatDecimal(totalProforma, 1, 'POINT', 2, 'COMMA')}">₡
+                                                0,00</b>
                                             · IVA 13 %
-                                            <b th:text="'₡ ' + ${#numbers.formatDecimal(ivaProforma, 1, 'POINT', 2, 'COMMA')}">₡ 0,00</b>
+                                            <b
+                                                th:text="'₡ ' + ${#numbers.formatDecimal(ivaProforma, 1, 'POINT', 2, 'COMMA')}">₡
+                                                0,00</b>
 
                                         </small>
 
@@ -833,12 +838,9 @@
 
                                     <p>
 
-                                        Al aprobar esta cotización, se generará
-                                        automáticamente la factura correspondiente.
-                                        Podrás consultarla y seleccionar tu método
-                                        de pago desde el portal.
-
-                                        La aprobación no realiza ningún cobro automático.
+                                        Al aprobar esta cotización, autorizas al taller a comenzar la reparación.
+                                        No se generará una factura ni se solicitará un pago en este momento.
+                                        El pago se realizará después de finalizar la reparación y revisar el vehículo.
 
                                     </p>
 
@@ -909,7 +911,7 @@
 
                                         <i class="bi bi-check-circle"></i>
 
-                                        Aprobar y generar factura
+                                        Aprobar cotización
 
                                     </button>
 
@@ -965,8 +967,7 @@
 
                             <div class="rv-documento-acciones">
 
-                                <a class="rv-documento-boton rv-boton-principal"
-                                    th:href="@{/cliente/facturas}">
+                                <a class="rv-documento-boton rv-boton-principal" th:href="@{/cliente/facturas}">
 
                                     <i class="bi bi-receipt"></i>
 
@@ -994,9 +995,8 @@
 
                                     <p>
 
-                                        Esta cotización se encuentra aprobada.
-                                        Consulta con administración si la factura
-                                        todavía no aparece en tu portal.
+                                        Esta cotización se encuentra aprobada. El taller podrá comenzar la reparación.
+                                        No debes realizar ningún pago en este momento.
 
                                     </p>
 
@@ -1007,11 +1007,11 @@
                             <div class="rv-documento-acciones">
 
                                 <a class="rv-documento-boton rv-boton-principal"
-                                    th:href="@{/cliente/facturas}">
+                                    th:href="@{/cliente/inicio#mis-proformas}">
 
-                                    <i class="bi bi-receipt"></i>
+                                    <i class="bi bi-arrow-left"></i>
 
-                                    Consultar mis facturas
+                                    Volver a mis proformas
 
                                 </a>
 
@@ -1179,6 +1179,8 @@
 
                             Este documento corresponde a una cotización de servicios.
                             No constituye una factura ni un comprobante de pago.
+                            Esta cotización tiene una vigencia de 15 días.
+                            El servicio técnico tiene una garantía de 30 días.
 
                         </span>
 

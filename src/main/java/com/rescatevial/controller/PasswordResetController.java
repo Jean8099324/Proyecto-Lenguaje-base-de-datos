@@ -17,7 +17,7 @@ public class PasswordResetController {
     private final String publicUrl;
 
     public PasswordResetController(PasswordResetService passwordResetService,
-                                   @Value("${app.public-url}") String publicUrl) {
+            @Value("${app.public-url}") String publicUrl) {
         this.passwordResetService = passwordResetService;
         this.publicUrl = publicUrl;
     }
@@ -34,7 +34,8 @@ public class PasswordResetController {
         } catch (Exception exception) {
             log.error("No se pudo enviar el correo de restablecimiento", exception);
         }
-        // La respuesta es igual aunque el correo no exista para proteger las cuentas registradas.
+        // La respuesta es igual aunque el correo no exista para proteger las cuentas
+        // registradas.
         return "redirect:/recuperar-contrasena?sent=true";
     }
 
@@ -48,7 +49,7 @@ public class PasswordResetController {
 
     @PostMapping("/restablecer-contrasena")
     public String restablecer(@RequestParam String token, @RequestParam String password,
-                              @RequestParam String confirmacion, Model model) {
+            @RequestParam String confirmacion, Model model) {
         try {
             passwordResetService.restablecerContrasena(token, password, confirmacion);
             return "redirect:/login?passwordChanged=true";
@@ -61,8 +62,10 @@ public class PasswordResetController {
     }
 
     /**
-     * El enlace se arma solo con la URL configurada. Usar el encabezado Host de la petición
-     * permitiría que un atacante enviara a la víctima un enlace válido hacia otro dominio.
+     * El enlace se arma solo con la URL configurada. Usar el encabezado Host de la
+     * petición
+     * permitiría que un atacante enviara a la víctima un enlace válido hacia otro
+     * dominio.
      */
     private String urlPublica() {
         return publicUrl.replaceAll("/+$", "");

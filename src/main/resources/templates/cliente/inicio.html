@@ -64,7 +64,8 @@
 
                     <!-- NOTIFICACIONES DE PROFORMAS -->
 
-                    <a th:href="@{/soporte}" class="topbar-action topbar-mensajes" data-acceso-chat title="Mensajes" aria-label="Mensajes"><i class="bi bi-chat-text" aria-hidden="true"></i></a>
+                    <a th:href="@{/soporte}" class="topbar-action topbar-mensajes" data-acceso-chat title="Mensajes"
+                        aria-label="Mensajes"><i class="bi bi-chat-text" aria-hidden="true"></i></a>
                     <a class="topbar-action" href="#mis-proformas" title="Notificaciones de proformas"
                         aria-label="Consultar proformas">
 
@@ -172,6 +173,238 @@
 
                     </div>
 
+                </section>
+
+                <!-- CONFORMIDAD DE REPARACIONES FINALIZADAS -->
+                <style>
+                    #revision-reparaciones .rv-revision-grid {
+                        display: grid;
+                        grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+                        gap: 16px;
+                        padding: 18px;
+                    }
+
+                    #revision-reparaciones .rv-revision-card {
+                        border: 1px solid #dce5eb;
+                        border-radius: 12px;
+                        padding: 18px;
+                        display: flex;
+                        flex-direction: column;
+                        gap: 12px;
+                        background: #fff;
+                        color: #10283c;
+                    }
+
+                    #revision-reparaciones .rv-revision-head {
+                        display: flex;
+                        align-items: center;
+                        gap: 12px;
+                    }
+
+                    #revision-reparaciones .rv-car {
+                        display: grid;
+                        place-items: center;
+                        width: 46px;
+                        height: 46px;
+                        border-radius: 12px;
+                        background: #edf3f7;
+                        color: #173b55;
+                        font-size: 23px;
+                        flex-shrink: 0;
+                    }
+
+                    #revision-reparaciones h4 {
+                        margin: 0;
+                        font-size: 18px;
+                        font-weight: 700;
+                    }
+
+                    #revision-reparaciones p {
+                        margin: 0;
+                        font-size: 13px;
+                        line-height: 1.5;
+                    }
+
+                    #revision-reparaciones .rv-ready {
+                        align-self: flex-start;
+                        background: #e8f5ed;
+                        color: #17653a;
+                        border-radius: 20px;
+                        padding: 5px 10px;
+                        font-size: 12px;
+                        font-weight: 600;
+                    }
+
+                    #revision-reparaciones .rv-actions {
+                        display: flex;
+                        gap: 8px;
+                        flex-wrap: wrap;
+                        margin-top: auto;
+                        align-items: center;
+                    }
+
+                    #revision-reparaciones dialog {
+                        position: fixed;
+                        inset: 0;
+                        margin: auto;
+                        width: min(92vw, 510px);
+                        max-height: 85vh;
+                        overflow: auto;
+                        border: 1px solid #dce5eb;
+                        border-radius: 16px;
+                        padding: 24px;
+                        background: white;
+                        color: #10283c;
+                        box-shadow: 0 20px 70px #10283c40;
+                    }
+
+                    #revision-reparaciones dialog::backdrop {
+                        background: #0b1d2db3;
+                    }
+
+                    #revision-reparaciones dialog form {
+                        display: grid;
+                        gap: 14px;
+                        margin-top: 18px;
+                    }
+
+                    #revision-reparaciones textarea {
+                        display: block;
+                        width: 100%;
+                        box-sizing: border-box;
+                        border: 1px solid #c8d5df;
+                        border-radius: 8px;
+                        padding: 12px;
+                        margin-top: 6px;
+                        font: inherit;
+                        resize: vertical;
+                        background: #fff;
+                        color: #10283c;
+                        pointer-events: auto;
+                    }
+
+                    #revision-reparaciones textarea:focus {
+                        outline: 2px solid #477b9b;
+                        outline-offset: 2px;
+                    }
+
+                    #revision-reparaciones .rv-check {
+                        display: flex;
+                        align-items: flex-start;
+                        gap: 8px;
+                        font-size: 13px;
+                    }
+
+                    #revision-reparaciones .rv-accept {
+                        background: #17653a;
+                        color: white;
+                        border: 0;
+                        border-radius: 8px;
+                        padding: 10px 14px;
+                        font-weight: 600;
+                        cursor: pointer;
+                    }
+
+                    #revision-reparaciones .rv-reject {
+                        background: white;
+                        color: #a62432;
+                        border: 1px solid #d9a3a9;
+                        border-radius: 8px;
+                        padding: 10px 14px;
+                        font-weight: 600;
+                        cursor: pointer;
+                    }
+
+                    #revision-reparaciones .rv-modal-head {
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        gap: 12px;
+                    }
+
+                    #revision-reparaciones .rv-close {
+                        background: transparent;
+                        border: 0;
+                        color: inherit;
+                        font-size: 22px;
+                        cursor: pointer;
+                    }
+                </style>
+                <div th:if="${mensajeErrorConformidad}" class="alert alert-danger" role="alert"
+                    th:text="${mensajeErrorConformidad}"></div>
+                <section id="revision-reparaciones" class="dashboard-card portal-section"
+                    th:if="${conformidades != null and !conformidades.isEmpty()}">
+                    <div class="card-header-custom">
+                        <div>
+                            <h3><i class="bi bi-tools"></i> Revisión de reparaciones</h3>
+                            <p>Revisa tu vehículo y confirma el resultado del trabajo realizado.</p>
+                        </div>
+                    </div>
+                    <div class="rv-revision-grid">
+                        <div th:each="i : ${incidentes}" th:if="${conformidades.containsKey(i.id)}"
+                            class="rv-revision-card">
+                            <div class="rv-revision-head">
+                                <span class="rv-car"><i class="bi bi-car-front"></i></span>
+                                <div>
+                                    <h4 th:text="${i.placaVehiculo}"></h4>
+                                    <p th:text="${'Incidente #' + i.id}"></p>
+                                </div>
+                            </div>
+                            <span class="rv-ready"><i class="bi bi-check-circle"></i> Reparación finalizada</span>
+                            <div th:if="${conformidades[i.id] != 22}">
+                                <p th:if="${conformidades[i.id] != 23}">Tu vehículo está listo para revisión.</p>
+                                <p th:if="${conformidades[i.id] == 23}" role="status">Inconformidad registrada. Coordina
+                                    una revisión adicional con soporte.</p>
+                            </div>
+                            <div class="rv-actions" th:if="${conformidades[i.id] != 22}">
+                                <button class="btn-primary-custom" type="button"
+                                    onclick="this.parentElement.querySelector('dialog').showModal()"><i
+                                        class="bi bi-clipboard-check"></i> Revisar reparación</button>
+                                <dialog th:attr="aria-label=${'Revisar reparación del vehículo ' + i.placaVehiculo}">
+                                    <div class="rv-modal-head">
+                                        <h4>Confirmar reparación</h4><button type="button" class="rv-close"
+                                            aria-label="Cerrar"
+                                            onclick="this.closest('dialog').close()">&times;</button>
+                                    </div>
+                                    <p th:text="${i.placaVehiculo + ' · Incidente #' + i.id}"></p>
+                                    <form th:action="@{/cliente/incidentes/{id}/conformidad(id=${i.id})}" method="post">
+                                        <p>Indica si estás satisfecho con la reparación después de revisar el vehículo.
+                                        </p>
+                                        <label>Observaciones (obligatorias si no estás conforme)
+                                            <textarea name="observaciones" maxlength="350" rows="4"
+                                                placeholder="Describe el resultado de tu revisión..."></textarea>
+                                        </label>
+                                        <label class="rv-check"><input type="checkbox" required> Confirmo que he
+                                            revisado el vehículo.</label>
+                                        <div class="rv-actions">
+                                            <button class="rv-accept" type="submit" name="conforme" value="1"
+                                                onclick="this.form.elements.observaciones.required=false"><i
+                                                    class="bi bi-check-circle"></i> Conforme</button>
+                                            <button class="rv-reject" type="submit" name="conforme" value="0"
+                                                onclick="this.form.elements.observaciones.required=true">No
+                                                conforme</button>
+                                        </div>
+                                    </form>
+                                </dialog>
+                                <a class="portal-secondary" th:href="@{/cliente/incidentes/{id}(id=${i.id})}">Ver
+                                    detalle</a>
+                            </div>
+                            <div th:if="${conformidades[i.id] == 22}">
+                                <p role="status">Conformidad registrada correctamente.</p>
+                                <div class="rv-actions">
+                                    <div th:each="p : ${proformas}"
+                                        th:if="${p.idIncidente == i.id and p.idEstado == 24}">
+                                        <form
+                                            th:action="@{/cliente/proformas/{id}/facturar-reparacion(id=${p.idProforma})}"
+                                            method="post">
+                                            <button class="btn-primary-custom" type="submit">Generar factura</button>
+                                        </form>
+                                    </div>
+                                    <a class="portal-secondary" href="#mis-facturas">Consultar mis facturas</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </section>
 
                 <!-- NOTIFICACION DE PROFORMAS PENDIENTES -->
@@ -836,14 +1069,48 @@
 
                                             <!-- APROBAR O RECHAZAR PROFORMA -->
 
-                                            <a class="btn-primary-custom" th:if="${p.idEstado == 27}" th:href="@{/cliente/proformas/{id}
-                                                        (id=${p.idProforma})}" title="Autorizar o rechazar proforma">
-
-                                                <i class="bi bi-check-circle"></i>
-
-                                                Autorizar
-
-                                            </a>
+                                            <div th:if="${p.idEstado == 27}">
+                                                <button class="btn-primary-custom" type="button"
+                                                    onclick="this.parentElement.querySelector('dialog').showModal()">
+                                                    <i class="bi bi-check-circle"></i> Autorizar / rechazar
+                                                </button>
+                                                <dialog th:attr="aria-label=${'Responder cotización #' + p.idProforma}"
+                                                    style="width:min(92vw,480px);border:1px solid #dce3e9;border-radius:14px;padding:24px;color:#10283c;">
+                                                    <h3 th:text="${'Responder cotización #' + p.idProforma}"></h3>
+                                                    <p th:if="${totalesProformas[p.idProforma] != null}">
+                                                        Total con IVA: <strong
+                                                            th:text="${'₡ ' + #numbers.formatDecimal(totalesProformas[p.idProforma],1,'POINT',2,'COMMA')}"></strong>
+                                                    </p>
+                                                    <p>Revisa el PDF antes de responder. Al autorizar, el taller podrá
+                                                        iniciar la reparación. No se realizará ningún cobro en este
+                                                        momento.</p>
+                                                    <p>Vigencia de la cotización: 15 días.<br>Garantía del servicio
+                                                        técnico: 30 días.</p>
+                                                    <form
+                                                        th:action="@{/cliente/proformas/{id}/autorizar(id=${p.idProforma})}"
+                                                        method="post">
+                                                        <label style="display:block;margin:12px 0;">Observaciones
+                                                            (opcional)
+                                                            <textarea name="observaciones" maxlength="500" rows="2"
+                                                                style="width:100%;"></textarea>
+                                                        </label>
+                                                        <label style="display:block;margin:12px 0;">
+                                                            <input type="checkbox" required> Confirmo que he revisado la
+                                                            cotización PDF.
+                                                        </label>
+                                                        <div class="cliente-tabla-acciones"
+                                                            style="flex-wrap:wrap;gap:8px;">
+                                                            <button type="button" class="portal-secondary"
+                                                                onclick="this.closest('dialog').close()">Cancelar</button>
+                                                            <button type="submit" class="portal-secondary"
+                                                                name="decision" value="RECHAZADA">Rechazar</button>
+                                                            <button type="submit" class="btn-primary-custom"
+                                                                name="decision" value="APROBADA">Confirmar
+                                                                autorización</button>
+                                                        </div>
+                                                    </form>
+                                                </dialog>
+                                            </div>
 
                                         </div>
 
@@ -909,8 +1176,8 @@
 
                         <p>
 
-                            Tus facturas aparecerán después de
-                            aprobar una cotización válida.
+                            Tus facturas aparecerán cuando corresponda facturar
+                            los servicios realizados.
 
                         </p>
 
@@ -1834,8 +2101,9 @@
 
                         <p>
 
-                            Una vez aprobada la cotización,
-                            se generará la factura correspondiente.
+                            La aprobación de la cotización no genera un cobro inmediato.
+                            En el taller, el pago se realizará cuando el vehículo esté listo
+                            y se confirme la conformidad del cliente.
 
                             Podrás visualizarla en formato PDF
                             y consultar sus opciones de pago.

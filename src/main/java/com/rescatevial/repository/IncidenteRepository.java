@@ -54,6 +54,49 @@ public class IncidenteRepository {
 
         private final JdbcTemplate jdbc;
 
+        // CONSULTAR REPARACIONES FINALIZADAS DEL CLIENTE Y SU CONFORMIDAD.
+        // 0: PENDIENTE, 22: CONFORME, 23: INCONFORME.
+        public Map<Long, Integer> consultarConformidades(Long idUsuario) {
+                return jdbc.query("""
+                                SELECT I.ID_INCIDENTE,
+                                       CASE WHEN EXISTS (SELECT 1 FROM FIDE_HISTORIALES_INCIDENTES_TB H
+                                            WHERE H.ID_INCIDENTE=I.ID_INCIDENTE AND H.ID_ESTADO=1
+                                            AND H.ID_TIPO_EVENTO=22) THEN 22
+                                            WHEN EXISTS (SELECT 1 FROM FIDE_HISTORIALES_INCIDENTES_TB H
+                                            WHERE H.ID_INCIDENTE=I.ID_INCIDENTE AND H.ID_ESTADO=1
+                                            AND H.ID_TIPO_EVENTO=23) THEN 23 ELSE 0 END AS CONFORMIDAD
+                                FROM FIDE_INCIDENTES_TB I
+                                WHERE I.ID_USUARIO=? AND I.ID_ESTADO=26
+                                AND EXISTS (SELECT 1 FROM FIDE_REPARACIONES_TB R
+                                    WHERE R.ID_INCIDENTE=I.ID_INCIDENTE AND R.ID_ESTADO=1
+                                    AND R.FECHA_FIN_REPARACION IS NOT NULL)
+                                """, rs -> {
+                        Map<Long, Integer> resultado = new HashMap<>();
+                        while (rs.next()) {
+                                resultado.put(rs.getLong("ID_INCIDENTE"), rs.getInt("CONFORMIDAD"));
+                        }
+                        return resultado;
+                }, idUsuario);
+        }
+
+        @org.springframework.transaction.annotation.Transactional(rollbackFor = Exception.class)
+        public void registrarConformidad(Long idIncidente, Long idUsuario, int conforme, String observaciones) {
+                new SimpleJdbcCall(jdbc)
+                                .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
+                                .withProcedureName("FIDE_REGISTRAR_CONFORMIDAD_REPARACION_SP")
+                                .withoutProcedureColumnMetaDataAccess()
+                                .declareParameters(
+                                                new SqlParameter("P_ID_INCIDENTE", Types.NUMERIC),
+                                                new SqlParameter("P_ID_USUARIO", Types.NUMERIC),
+                                                new SqlParameter("P_CONFORME", Types.NUMERIC),
+                                                new SqlParameter("P_OBSERVACIONES", Types.VARCHAR))
+                                .execute(new MapSqlParameterSource()
+                                                .addValue("P_ID_INCIDENTE", idIncidente, Types.NUMERIC)
+                                                .addValue("P_ID_USUARIO", idUsuario, Types.NUMERIC)
+                                                .addValue("P_CONFORME", conforme, Types.NUMERIC)
+                                                .addValue("P_OBSERVACIONES", observaciones, Types.VARCHAR));
+        }
+
         public IncidenteRepository(JdbcTemplate jdbc) {
 
                 this.jdbc = jdbc;

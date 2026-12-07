@@ -21,6 +21,35 @@ document.addEventListener("DOMContentLoaded", () => {
      * ==================================================
      */
 
+    /* ==================================================
+     * RESPUESTA DE COTIZACIONES: FOCO Y OBSERVACIONES
+     * ================================================== */
+    document.querySelectorAll('dialog').forEach(ventana => {
+        const campo = ventana.querySelector('textarea[name="observaciones"]');
+        const formularioRespuesta = ventana.querySelector('form[action*="/proformas/"]');
+        if (!campo || !formularioRespuesta) return;
+
+        const contenedor = ventana.parentElement;
+        const boton = contenedor.querySelector('button[type="button"]');
+        if (!boton) return;
+        ventana.classList.add('rv-respuesta-cotizacion');
+
+        boton.addEventListener('click', evento => {
+            evento.preventDefault();
+            evento.stopImmediatePropagation();
+            if (ventana.open) return;
+            // EVITAR QUE LA TABLA INTERFIERA CON EL DIALOGO.
+            document.body.appendChild(ventana);
+            ventana.showModal();
+            campo.focus();
+        }, true);
+
+        ventana.addEventListener('close', () => {
+            contenedor.appendChild(ventana);
+            boton.focus();
+        });
+    });
+
     const sidebar = document.getElementById("sidebar");
 
     const sidebarOverlay =
