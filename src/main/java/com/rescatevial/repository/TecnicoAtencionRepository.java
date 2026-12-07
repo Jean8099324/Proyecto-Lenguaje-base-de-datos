@@ -27,14 +27,20 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Acciones del técnico sobre su inspección, con los procedimientos del paquete Oracle:
- * Iniciar = FIDE_ESCOGER_UNIDAD_INSPECCION_SP + FIDE_INICIAR_DESPLAZAMIENTO_SP (incidente 4 → 5, unidad 9 → 11);
- * Llegué = FIDE_CONFIRMAR_LLEGADA_INCIDENTE_SP + FIDE_INICIAR_INSPECCION_SP (5 → 6);
- * Finalizar = FIDE_FINALIZAR_INSPECCION_SP (6 → 13, unidad → 9, odómetro final).
+ * Acciones del técnico sobre su inspección, con los procedimientos del paquete
+ * Oracle:
+ * Iniciar = FIDE_ESCOGER_UNIDAD_INSPECCION_SP + FIDE_INICIAR_DESPLAZAMIENTO_SP
+ * (incidente 4 → 5, unidad 9 → 11);
+ * Llegué = FIDE_CONFIRMAR_LLEGADA_INCIDENTE_SP + FIDE_INICIAR_INSPECCION_SP (5
+ * → 6);
+ * Finalizar = FIDE_FINALIZAR_INSPECCION_SP (6 → 13, unidad → 9, odómetro
+ * final).
  * Se activa con rescatevial.inspecciones.real=true.
  *
- * Oracle guarda el odómetro final al finalizar; el de llegada se conserva en memoria hasta entonces (si la aplicación
- * se reinicia, el formulario de finalizar lo vuelve a pedir). El taller de destino (C y D) no tiene columna en Oracle:
+ * Oracle guarda el odómetro final al finalizar; el de llegada se conserva en
+ * memoria hasta entonces (si la aplicación
+ * se reinicia, el formulario de finalizar lo vuelve a pedir). El taller de
+ * destino (C y D) no tiene columna en Oracle:
  * queda en memoria para la bolsa de grúa, que sigue simulada.
  */
 @Repository
@@ -42,7 +48,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class TecnicoAtencionRepository implements TecnicoAtencion {
     private static final ZoneId COSTA_RICA = ZoneId.of("America/Costa_Rica");
     private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm:ss");
-    /* Resultado A/B/C/D de la aplicación → NOMBRE_RESULTADO de FIDE_RESULTADOS_INSPECCIONES_TB. */
+    /*
+     * Resultado A/B/C/D de la aplicación → NOMBRE_RESULTADO de
+     * FIDE_RESULTADOS_INSPECCIONES_TB.
+     */
     private static final Map<String, String> RESULTADOS = Map.of(
             "A", "RESUELTO_EN_SITIO", "B", "SOLO_INSPECCION", "C", "CLIENTE_LLEVA_AL_TALLER", "D", "REQUIERE_GRUA");
 
@@ -85,7 +94,8 @@ public class TecnicoAtencionRepository implements TecnicoAtencion {
                                 .addValue("P_ID_INSPECCION", inspeccion.id())
                                 .addValue("P_ID_UNIDAD", unidad));
             } else if (!inspeccion.unidad().equals(unidad)) {
-                throw new IllegalArgumentException("Esta inspección ya tiene la unidad " + nombreUnidad(inspeccion.unidad()) + ".");
+                throw new IllegalArgumentException(
+                        "Esta inspección ya tiene la unidad " + nombreUnidad(inspeccion.unidad()) + ".");
             }
             OraclePackageSupport.call(jdbc, "FIDE_INICIAR_DESPLAZAMIENTO_SP",
                     new SqlParameter("P_ID_INCIDENTE", Types.NUMERIC),
@@ -112,7 +122,8 @@ public class TecnicoAtencionRepository implements TecnicoAtencion {
     public void registrarLlegada(Long incidente, Long responsable, Long kilometrajeFinal) {
         var inspeccion = inspeccionDe(incidente, responsable);
         SalidaUnidad salida = salida(incidente)
-                .orElseThrow(() -> new IllegalArgumentException("No hay una salida pendiente de llegada para este responsable."));
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "No hay una salida pendiente de llegada para este responsable."));
         if (kilometrajeFinal == null || kilometrajeFinal < salida.kilometrajeInicial()) {
             throw new IllegalArgumentException(
                     "El kilometraje final debe ser mayor o igual al inicial (" + salida.kilometrajeInicial() + ").");
@@ -146,7 +157,10 @@ public class TecnicoAtencionRepository implements TecnicoAtencion {
         return Optional.ofNullable(llegadas.get(incidente));
     }
 
-    /* Salida guardada en el viaje de la unidad (FIDE_OBTENER_HISTORIAL_UNIDAD_POR_ID_SP); en memoria si ya finalizó. */
+    /*
+     * Salida guardada en el viaje de la unidad
+     * (FIDE_OBTENER_HISTORIAL_UNIDAD_POR_ID_SP); en memoria si ya finalizó.
+     */
     @Override
     public Optional<SalidaUnidad> salida(Long incidente) {
         var inspeccion = asignaciones.inspeccion(incidente).orElse(null);
@@ -154,9 +168,9 @@ public class TecnicoAtencionRepository implements TecnicoAtencion {
             return Optional.ofNullable(salidas.get(incidente));
         }
         var filas = OraclePackageSupport.rows(OraclePackageSupport.call(jdbc, "FIDE_OBTENER_HISTORIAL_UNIDAD_POR_ID_SP",
-                        new SqlParameter("P_ID_UNIDAD", Types.NUMERIC),
-                        new SqlParameter("P_ID_HISTORIAL", Types.NUMERIC),
-                        OraclePackageSupport.cursor())
+                new SqlParameter("P_ID_UNIDAD", Types.NUMERIC),
+                new SqlParameter("P_ID_HISTORIAL", Types.NUMERIC),
+                OraclePackageSupport.cursor())
                 .execute(new MapSqlParameterSource()
                         .addValue("P_ID_UNIDAD", inspeccion.unidad())
                         .addValue("P_ID_HISTORIAL", inspeccion.historial())));
@@ -175,7 +189,8 @@ public class TecnicoAtencionRepository implements TecnicoAtencion {
 
     @Override
     public Optional<Long> ultimaUnidad(Long responsable) {
-        if (responsable == null) return Optional.empty();
+        if (responsable == null)
+            return Optional.empty();
         Object unidad = new SimpleJdbcCall(jdbc)
                 .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withFunctionName("FIDE_OBTENER_ULTIMA_UNIDAD_INSPECTOR_FN")
@@ -186,7 +201,10 @@ public class TecnicoAtencionRepository implements TecnicoAtencion {
         return unidad instanceof Number n ? Optional.of(n.longValue()) : Optional.empty();
     }
 
-    /* Oracle ya saca las unidades ocupadas de DISPONIBLE (9); las grúas siguen en la simulación de grúa. */
+    /*
+     * Oracle ya saca las unidades ocupadas de DISPONIBLE (9); las grúas siguen en
+     * la simulación de grúa.
+     */
     @Override
     public Set<Long> unidadesEnUso() {
         return servicioGrua.gruasEnUso();
@@ -206,10 +224,12 @@ public class TecnicoAtencionRepository implements TecnicoAtencion {
         }
         boolean llevaTaller = Set.of("C", "D").contains(resultado);
         Long taller = llevaTaller ? datos.taller() : null;
-        if (llevaTaller && (taller == null || talleres.disponibles(null).stream().noneMatch(t -> taller.equals(t.getId())))) {
+        if (llevaTaller
+                && (taller == null || talleres.disponibles(null).stream().noneMatch(t -> taller.equals(t.getId())))) {
             throw new IllegalArgumentException("Selecciona un taller activo.");
         }
-        Long kilometrajeFinal = llegada(incidente).map(item -> item.kilometrajeFinal()).orElse(datos.kilometrajeFinal());
+        Long kilometrajeFinal = llegada(incidente).map(item -> item.kilometrajeFinal())
+                .orElse(datos.kilometrajeFinal());
         if (kilometrajeFinal == null) {
             throw new IllegalArgumentException("Indica el kilometraje del odómetro al llegar.");
         }
@@ -218,12 +238,14 @@ public class TecnicoAtencionRepository implements TecnicoAtencion {
                     new SqlParameter("P_ID_INSPECCION", Types.NUMERIC),
                     new SqlParameter("P_HALLAZGOS", Types.VARCHAR),
                     new SqlParameter("P_ID_RESULTADO", Types.NUMERIC),
-                    new SqlParameter("P_KILOMETRAJE_FINAL", Types.NUMERIC))
+                    new SqlParameter("P_KILOMETRAJE_FINAL", Types.NUMERIC),
+                    new SqlParameter("P_ID_TALLER", Types.NUMERIC))
                     .execute(new MapSqlParameterSource()
                             .addValue("P_ID_INSPECCION", inspeccion.id())
                             .addValue("P_HALLAZGOS", hallazgos)
                             .addValue("P_ID_RESULTADO", idResultado(resultado))
-                            .addValue("P_KILOMETRAJE_FINAL", kilometrajeFinal));
+                            .addValue("P_KILOMETRAJE_FINAL", kilometrajeFinal)
+                            .addValue("P_ID_TALLER", taller, Types.NUMERIC));
         } catch (DataAccessException error) {
             throw OraclePackageSupport.errorDeNegocio(error);
         } finally {
@@ -234,7 +256,8 @@ public class TecnicoAtencionRepository implements TecnicoAtencion {
                 ahora.format(HORA), false);
         finalizadas.put(incidente, finalizada);
         historial.registrar(incidente, "FINALIZADO", "Resultado " + finalizada.etiquetaResultado()
-                + (taller == null ? "" : ". Taller: " + talleres.buscar(taller).map(t -> t.getNombreTaller()).orElse("#" + taller))
+                + (taller == null ? ""
+                        : ". Taller: " + talleres.buscar(taller).map(t -> t.getNombreTaller()).orElse("#" + taller))
                 + ". Hallazgos: " + hallazgos);
         if ("D".equals(resultado)) {
             servicioGrua.solicitar(incidente, taller);
@@ -246,7 +269,10 @@ public class TecnicoAtencionRepository implements TecnicoAtencion {
         return Optional.ofNullable(finalizadas.get(incidente));
     }
 
-    /* La inspección vigente del incidente, de este técnico. Los incidentes del flujo anterior no tienen inspección. */
+    /*
+     * La inspección vigente del incidente, de este técnico. Los incidentes del
+     * flujo anterior no tienen inspección.
+     */
     private AsignacionTecnicoRepository.Inspeccion inspeccionDe(Long incidente, Long responsable) {
         asignaciones.olvidar();
         return asignaciones.inspeccion(incidente)
@@ -258,7 +284,7 @@ public class TecnicoAtencionRepository implements TecnicoAtencion {
     private long idResultado(String resultado) {
         Map<String, Long> porNombre = new HashMap<>();
         OraclePackageSupport.rows(OraclePackageSupport.call(jdbc, "FIDE_OBTENER_RESULTADOS_INSPECCION_ACTIVAS_SP",
-                        OraclePackageSupport.cursor())
+                OraclePackageSupport.cursor())
                 .execute(OraclePackageSupport.parameters()))
                 .forEach(fila -> {
                     if (fila.get("ID_RESULTADO") instanceof Number id && fila.get("NOMBRE_RESULTADO") != null) {
@@ -267,7 +293,8 @@ public class TecnicoAtencionRepository implements TecnicoAtencion {
                 });
         Long id = porNombre.get(RESULTADOS.get(resultado));
         if (id == null) {
-            throw new IllegalArgumentException("El resultado " + RESULTADOS.get(resultado) + " no está activo en Oracle.");
+            throw new IllegalArgumentException(
+                    "El resultado " + RESULTADOS.get(resultado) + " no está activo en Oracle.");
         }
         return id;
     }

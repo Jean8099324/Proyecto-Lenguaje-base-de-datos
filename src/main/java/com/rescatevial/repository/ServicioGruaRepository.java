@@ -25,16 +25,22 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Servicios de grúa en Oracle (FIDE_SERVICIOS_GRUAS_TB y sus procedimientos del paquete principal).
- * Sin turnos: la grúa se escoge al tomar el servicio entre las DISPONIBLES (9) del taller del operador.
- * Flujo: solicitar → tomar (13/3 → 14) → salir con odómetro (15) → llegar (16) → cargar (7) → entregar con odómetro.
+ * Servicios de grúa en Oracle (FIDE_SERVICIOS_GRUAS_TB y sus procedimientos del
+ * paquete principal).
+ * Sin turnos: la grúa se escoge al tomar el servicio entre las DISPONIBLES (9)
+ * del taller del operador.
+ * Flujo: solicitar → tomar (13/3 → 14) → salir con odómetro (15) → llegar (16)
+ * → cargar (7) → entregar con odómetro.
  */
 @Repository
 @ConditionalOnProperty(name = "rescatevial.grua.real", havingValue = "true")
 public class ServicioGruaRepository implements ServicioGrua {
     private static final Logger LOGGER = LoggerFactory.getLogger(ServicioGruaRepository.class);
     private static final ZoneId COSTA_RICA = ZoneId.of("America/Costa_Rica");
-    /* Igual que la simulación: los primeros 10 km van incluidos y cada adicional queda pendiente de aprobación. */
+    /*
+     * Igual que la simulación: los primeros 10 km van incluidos y cada adicional
+     * queda pendiente de aprobación.
+     */
     private static final long KM_INCLUIDOS = 10;
     private static final long PRECIO_KILOMETRO = 800;
 
@@ -56,30 +62,40 @@ public class ServicioGruaRepository implements ServicioGrua {
         return false;
     }
 
-    /* La inspección con resultado D pide la grúa. El taller de la bolsa es el del incidente en Oracle. */
+    /*
+     * La inspección con resultado D pide la grúa. El taller de la bolsa es el del
+     * incidente en Oracle.
+     */
     @Override
     @Transactional
     public void solicitar(Long incidente, Long taller) {
         ejecutar(() -> OraclePackageSupport.call(jdbc, "FIDE_SOLICITAR_SERVICIO_GRUA_SP",
                 new SqlParameter("P_ID_INCIDENTE", Types.NUMERIC),
-                new SqlParameter("P_OBSERVACIONES_DESPACHO", Types.VARCHAR))
+                new SqlParameter("P_OBSERVACIONES_DESPACHO", Types.VARCHAR),
+                new SqlParameter("P_ID_TALLER", Types.NUMERIC))
                 .execute(new MapSqlParameterSource()
                         .addValue("P_ID_INCIDENTE", incidente)
-                        .addValue("P_OBSERVACIONES_DESPACHO", null, Types.VARCHAR)));
+                        .addValue("P_OBSERVACIONES_DESPACHO", null, Types.VARCHAR)
+                        .addValue("P_ID_TALLER", taller, Types.NUMERIC)));
         historial.registrar(incidente, "SOLICITUD_GRUA",
                 "Requiere grúa: el caso queda en la bolsa del taller para el primer operador disponible.");
     }
 
-    /* Bolsa de todos los talleres (Despacho). Requiere FIDE_OBTENER_SERVICIOS_GRUA_PENDIENTES_SP. */
+    /*
+     * Bolsa de todos los talleres (Despacho). Requiere
+     * FIDE_OBTENER_SERVICIOS_GRUA_PENDIENTES_SP.
+     */
     @Override
     public List<Servicio> porTomar() {
         try {
-            return OraclePackageSupport.rows(OraclePackageSupport.call(jdbc, "FIDE_OBTENER_SERVICIOS_GRUA_PENDIENTES_SP",
-                    OraclePackageSupport.cursor()).execute(new MapSqlParameterSource()))
+            return OraclePackageSupport
+                    .rows(OraclePackageSupport.call(jdbc, "FIDE_OBTENER_SERVICIOS_GRUA_PENDIENTES_SP",
+                            OraclePackageSupport.cursor()).execute(new MapSqlParameterSource()))
                     .stream().map(fila -> servicio(fila)).toList();
         } catch (DataAccessException error) {
             LOGGER.warn("No se pudo leer la bolsa de grúa de todos los talleres "
-                    + "(¿falta FIDE_OBTENER_SERVICIOS_GRUA_PENDIENTES_SP en el paquete?): {}", error.getMostSpecificCause().getMessage());
+                    + "(¿falta FIDE_OBTENER_SERVICIOS_GRUA_PENDIENTES_SP en el paquete?): {}",
+                    error.getMostSpecificCause().getMessage());
             return List.of();
         }
     }
@@ -87,7 +103,8 @@ public class ServicioGruaRepository implements ServicioGrua {
     /* Bolsa del taller del operador, la solicitud más antigua primero. */
     @Override
     public List<Servicio> bolsaDe(Long operador, Long taller) {
-        if (operador == null) return List.of();
+        if (operador == null)
+            return List.of();
         return OraclePackageSupport.rows(OraclePackageSupport.call(jdbc, "FIDE_OBTENER_SERVICIOS_POR_TOMAR_SP",
                 new SqlParameter("P_ID_OPERADOR", Types.NUMERIC), OraclePackageSupport.cursor())
                 .execute(new MapSqlParameterSource("P_ID_OPERADOR", operador)))
@@ -97,7 +114,8 @@ public class ServicioGruaRepository implements ServicioGrua {
     /* Servicio vigente del incidente (el más reciente). */
     @Override
     public Optional<Servicio> servicio(Long incidente) {
-        if (incidente == null) return Optional.empty();
+        if (incidente == null)
+            return Optional.empty();
         return OraclePackageSupport.rows(OraclePackageSupport.call(jdbc, "FIDE_OBTENER_SERVICIO_GRUA_SP",
                 new SqlParameter("P_ID_INCIDENTE", Types.NUMERIC), OraclePackageSupport.cursor())
                 .execute(new MapSqlParameterSource("P_ID_INCIDENTE", incidente)))
@@ -107,7 +125,8 @@ public class ServicioGruaRepository implements ServicioGrua {
     /* Servicio tomado y sin entregar del operador. */
     @Override
     public Optional<Servicio> enCurso(Long operador) {
-        if (operador == null) return Optional.empty();
+        if (operador == null)
+            return Optional.empty();
         return OraclePackageSupport.rows(OraclePackageSupport.call(jdbc, "FIDE_OBTENER_SERVICIOS_OPERADOR_SP",
                 new SqlParameter("P_ID_OPERADOR", Types.NUMERIC), OraclePackageSupport.cursor())
                 .execute(new MapSqlParameterSource("P_ID_OPERADOR", operador)))
@@ -115,7 +134,10 @@ public class ServicioGruaRepository implements ServicioGrua {
                 .flatMap(fila -> servicio(numero(fila.get("ID_INCIDENTE"))));
     }
 
-    /* No hay procedimiento de servicios entregados del operador: la lista queda vacía. */
+    /*
+     * No hay procedimiento de servicios entregados del operador: la lista queda
+     * vacía.
+     */
     @Override
     public List<Servicio> entregadosDe(Long operador) {
         return List.of();
@@ -128,7 +150,8 @@ public class ServicioGruaRepository implements ServicioGrua {
 
     @Override
     public List<Grua> gruasParaTomar(Long operador) {
-        if (operador == null) return List.of();
+        if (operador == null)
+            return List.of();
         return OraclePackageSupport.rows(OraclePackageSupport.call(jdbc, "FIDE_OBTENER_GRUAS_DISPONIBLES_SP",
                 new SqlParameter("P_ID_OPERADOR", Types.NUMERIC), OraclePackageSupport.cursor())
                 .execute(new MapSqlParameterSource("P_ID_OPERADOR", operador)))
@@ -140,7 +163,8 @@ public class ServicioGruaRepository implements ServicioGrua {
 
     @Override
     public Optional<Long> ultimaGrua(Long operador) {
-        if (operador == null) return Optional.empty();
+        if (operador == null)
+            return Optional.empty();
         Object grua = new SimpleJdbcCall(jdbc)
                 .withCatalogName(OraclePackageSupport.PAQUETE_ORACLE_RESCATE_VIAL)
                 .withFunctionName("FIDE_OBTENER_ULTIMA_GRUA_OPERADOR_FN")
@@ -229,7 +253,8 @@ public class ServicioGruaRepository implements ServicioGrua {
         historial.registrar(incidente, "ENTREGA_TALLER", "Vehículo entregado en el taller, odómetro "
                 + kilometrajeFinal + " km (" + f.kmRecorridos() + " km recorridos"
                 + (f.kmAdicionales() > 0 ? ", " + f.kmAdicionales() + " adicionales: ₡" + f.montoPendiente()
-                        + " pendientes de aprobación" : "") + "). El operador queda disponible.");
+                        + " pendientes de aprobación" : "")
+                + "). El operador queda disponible.");
     }
 
     /* En Oracle no hay turnos. */
@@ -253,13 +278,18 @@ public class ServicioGruaRepository implements ServicioGrua {
         return List.of();
     }
 
-    /* Oracle ya saca de DISPONIBLE (9) las grúas que están atendiendo un servicio. */
+    /*
+     * Oracle ya saca de DISPONIBLE (9) las grúas que están atendiendo un servicio.
+     */
     @Override
     public Set<Long> gruasEnUso() {
         return Set.of();
     }
 
-    /* El servicio del incidente, solo si lo tiene este operador (los procedimientos no revisan quién llama). */
+    /*
+     * El servicio del incidente, solo si lo tiene este operador (los procedimientos
+     * no revisan quién llama).
+     */
     private Servicio propio(Long incidente, Long operador) {
         return servicio(incidente)
                 .filter(item -> operador != null && operador.equals(item.operador()))
@@ -272,7 +302,10 @@ public class ServicioGruaRepository implements ServicioGrua {
                 .execute(new MapSqlParameterSource("P_ID_SERVICIO_GRUA", servicio)));
     }
 
-    /* Los errores de regla del paquete (ORA-20xxx) llegan a la pantalla como mensaje para la persona. */
+    /*
+     * Los errores de regla del paquete (ORA-20xxx) llegan a la pantalla como
+     * mensaje para la persona.
+     */
     private static void ejecutar(Runnable llamada) {
         try {
             llamada.run();
@@ -289,7 +322,8 @@ public class ServicioGruaRepository implements ServicioGrua {
         long recorridos = kmInicial == null || kmFinal == null ? 0 : kmFinal - kmInicial;
         long adicionales = Math.max(0, recorridos - KM_INCLUIDOS);
         Long numero = numero(fila.get("ID_SERVICIO_GRUA"));
-        return new Servicio(numero == null ? 0 : numero, numero(fila.get("ID_INCIDENTE")), numero(fila.get("ID_TALLER")),
+        return new Servicio(numero == null ? 0 : numero, numero(fila.get("ID_INCIDENTE")),
+                numero(fila.get("ID_TALLER")),
                 fecha(fila.get("FECHA_SOLICITUD")), operador, operador == null ? null : nombre(operador),
                 grua, grua == null ? null : etiquetaUnidad(grua), fecha(fila.get("FECHA_ASIGNACION")),
                 fecha(fila.get("FECHA_SALIDA")), fecha(fila.get("FECHA_LLEGADA")), kmInicial,
@@ -309,8 +343,10 @@ public class ServicioGruaRepository implements ServicioGrua {
 
     private static String etiqueta(Object nombre, Object placa, Object tipo) {
         String texto = String.valueOf(nombre == null ? "Grúa" : nombre);
-        if (placa != null && !String.valueOf(placa).isBlank()) texto += " · " + placa;
-        if (tipo != null) texto += " (" + tipo.toString().toLowerCase(java.util.Locale.ROOT) + ")";
+        if (placa != null && !String.valueOf(placa).isBlank())
+            texto += " · " + placa;
+        if (tipo != null)
+            texto += " (" + tipo.toString().toLowerCase(java.util.Locale.ROOT) + ")";
         return texto;
     }
 
@@ -319,9 +355,12 @@ public class ServicioGruaRepository implements ServicioGrua {
     }
 
     private static LocalDateTime fecha(Object valor) {
-        if (valor instanceof Timestamp t) return LocalDateTime.ofInstant(t.toInstant(), COSTA_RICA);
-        if (valor instanceof java.time.OffsetDateTime o) return o.atZoneSameInstant(COSTA_RICA).toLocalDateTime();
-        if (valor instanceof LocalDateTime l) return l;
+        if (valor instanceof Timestamp t)
+            return LocalDateTime.ofInstant(t.toInstant(), COSTA_RICA);
+        if (valor instanceof java.time.OffsetDateTime o)
+            return o.atZoneSameInstant(COSTA_RICA).toLocalDateTime();
+        if (valor instanceof LocalDateTime l)
+            return l;
         return null;
     }
 }
