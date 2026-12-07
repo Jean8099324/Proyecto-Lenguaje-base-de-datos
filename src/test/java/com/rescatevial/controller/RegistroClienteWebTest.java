@@ -77,6 +77,20 @@ class RegistroClienteWebTest {
         assertNull(session.getAttribute(RegistroClienteController.PENDIENTE));
     }
 
+    @Test void muestraElMotivoCuandoElRegistroEsRechazado() throws Exception {
+        when(usuarios.prepararRegistroPublico(any()))
+                .thenThrow(new IllegalArgumentException("El usuario ya existe."));
+        String html = mvc.perform(post("/registro").session(session)
+                        .param(csrf.getParameterName(), csrf.getToken())
+                        .param("nombre", "Ana").param("primerApellido", "Mora").param("username", "ana")
+                        .param("correo", "ana@example.com").param("password", "clave-segura-1")
+                        .param("confirmacion", "clave-segura-1"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(html.contains("El usuario ya existe."));
+        verifyNoInteractions(correo);
+    }
+
     @Test void sinRegistroPendienteVuelveAlFormulario() throws Exception {
         mvc.perform(get("/registro/verificar").session(session)).andExpect(redirectedUrl("/registro"));
         mvc.perform(post("/registro/verificar").session(session).param(csrf.getParameterName(), csrf.getToken())
