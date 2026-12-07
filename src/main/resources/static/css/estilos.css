@@ -16402,3 +16402,272 @@ body.rv-pago-bloqueado {
     align-items: center;
     text-decoration: none;
 }
+
+/* Ventana de reparación del taller */
+
+.rv-reparacion-dialog {
+    width: min(680px, 92vw);
+    max-height: 88vh;
+    margin: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 16px;
+    background: #fff;
+    color: #15354c;
+    text-align: left;
+    box-shadow: 0 20px 70px #0004;
+    overflow: auto;
+}
+
+.rv-reparacion-dialog::backdrop {
+    background: #0a1b2caa;
+}
+
+.rv-reparacion-cabecera {
+    background: #123954;
+    color: white;
+    padding: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.rv-reparacion-cabecera h2 {
+    margin: 6px 0;
+    font-size: 24px;
+    color: white;
+}
+
+.rv-reparacion-cabecera p {
+    margin: 0;
+    color: white;
+}
+
+.rv-reparacion-cerrar {
+    border: 1px solid #ffffff66;
+    background: transparent;
+    color: white;
+    border-radius: 8px;
+    font-size: 24px;
+    width: 36px;
+    height: 36px;
+    cursor: pointer;
+}
+
+.rv-reparacion-contenido {
+    padding: 24px;
+    display: grid;
+    gap: 16px;
+}
+
+.rv-reparacion-contenido h3 {
+    margin: 0;
+    font-size: 17px;
+}
+
+.rv-reparacion-fechas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+}
+
+.rv-reparacion-fechas div,
+.rv-reparacion-item,
+.rv-reparacion-final {
+    padding: 16px;
+    border: 1px solid #dce4ea;
+    border-radius: 10px;
+    background: #f5f8fa;
+}
+
+.rv-reparacion-fechas small,
+.rv-reparacion-fechas strong {
+    display: block;
+}
+
+.rv-reparacion-fechas strong {
+    margin-top: 6px;
+}
+
+.rv-reparacion-item p,
+.rv-reparacion-final p {
+    margin: 8px 0;
+}
+
+.rv-reparacion-dialog form {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+    margin-top: 12px;
+}
+
+.rv-reparacion-dialog label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.rv-reparacion-dialog input[type=checkbox] {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+}
+
+.rv-reparacion-ok {
+    color: #18734c;
+}
+
+/* PORTAL JEFE DE TALLER — estilos exclusivos */
+.taller-page .taller-hero {
+    background: var(--primary);
+    color: white;
+    border-left: 5px solid var(--accent);
+    border-radius: 16px;
+    padding: 30px 34px;
+    margin-bottom: 22px;
+    box-shadow: 0 8px 24px #0b1f3310
+}
+
+.taller-page .taller-hero h2,
+.taller-page .taller-hero p {
+    color: white;
+    margin: 8px 0 0
+}
+
+.taller-page .taller-hero small {
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: #ffb1b8
+}
+
+.taller-page .taller-panel {
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 5px 18px #0b1f3308;
+    margin-bottom: 22px
+}
+
+.taller-page .taller-panel[hidden] {
+    display: none !important
+}
+
+.taller-page .card-header-custom {
+    padding: 22px 24px;
+    gap: 14px;
+    flex-wrap: wrap
+}
+
+.taller-page .card-header-custom h3 {
+    font-size: 18px;
+    color: var(--primary)
+}
+
+.taller-page .card-header-custom h3 i {
+    color: var(--accent);
+    margin-right: 6px
+}
+
+.taller-page .card-header-custom p {
+    font-size: 13px;
+    margin-top: 6px
+}
+
+.taller-page .cliente-accesos-grid {
+    padding: 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 14px
+}
+
+.taller-page .cliente-acceso-card {
+    padding: 20px;
+    min-height: 100px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    transition: background .2s, border-color .2s
+}
+
+.taller-page .cliente-acceso-card:hover {
+    background: var(--surface-cool);
+    border-color: var(--primary-light)
+}
+
+.taller-page .cliente-acceso-card p strong {
+    font-size: 24px;
+    color: var(--primary)
+}
+
+.taller-page table td {
+    font-size: 13px;
+    padding: 16px 12px;
+    vertical-align: middle
+}
+
+.taller-page table th {
+    padding: 14px 12px;
+    font-size: 12px
+}
+
+.taller-page .taller-id {
+    font-weight: 700;
+    color: var(--primary)
+}
+
+.taller-page .taller-status {
+    display: inline-block;
+    padding: 6px 10px;
+    border-radius: 7px;
+    background: var(--info-soft);
+    color: var(--primary-light);
+    font-size: 12px;
+    font-weight: 600
+}
+
+.taller-page .taller-empty {
+    padding: 44px 20px;
+    text-align: center;
+    color: var(--muted);
+    display: grid;
+    justify-items: center;
+    gap: 10px
+}
+
+.taller-page .taller-empty i {
+    font-size: 32px;
+    color: var(--icon-muted)
+}
+
+.taller-page .taller-empty p {
+    margin: 0
+}
+
+.taller-page td .btn-primary-custom {
+    margin: 3px;
+    white-space: normal
+}
+
+.taller-page .btn-primary-custom:disabled {
+    opacity: .55;
+    cursor: not-allowed
+}
+
+@media(max-width:600px) {
+    .taller-page .taller-hero {
+        padding: 22px
+    }
+
+    .taller-page .cliente-accesos-grid {
+        grid-template-columns: 1fr;
+        padding: 12px
+    }
+
+    .taller-page .card-header-custom {
+        padding: 16px
+    }
+
+    .taller-page table {
+        min-width: 680px
+    }
+}

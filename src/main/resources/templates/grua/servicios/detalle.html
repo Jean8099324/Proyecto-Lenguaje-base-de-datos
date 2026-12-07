@@ -1,131 +1,557 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
+
 <head th:replace="~{fragments/head :: head('Servicio de grúa', true)}"></head>
+
 <body>
-<div class="app-layout">
-    <aside th:replace="~{tecnico/sidebar :: sidebar}"></aside>
-    <div class="sidebar-overlay" id="sidebarOverlay"></div>
-    <div class="main-content">
-        <header class="topbar">
-            <div class="topbar-left">
-                <button class="menu-button" id="menuButton" type="button" aria-label="Abrir menú"><i class="bi bi-list"></i></button>
-            </div>
-            <div th:replace="~{fragments/perfil-topbar :: perfil}"></div>
-        </header>
+    <style>
+        .rv-grua {
+            --g-navy: #10263b;
+            --g-red: #df233f;
+            --g-muted: #52677a;
+            --g-line: #dbe4eb;
+            --g-soft: #f2f6f9;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            min-width: 0
+        }
 
-        <main class="page-content tecnico-incidents-page">
-            <section class="page-heading tecnico-incidents-heading">
-                <div>
-                    <p class="tecnico-eyebrow"><a th:href="@{/grua/servicios}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Servicios de grúa</a></p>
-                    <h2 th:text="|Incidencia #${incidente.id}|">Incidencia #1</h2>
-                    <p class="tecnico-heading-description">
-                        <span th:text="${incidente.tipoEtiqueta}">Asistencia vial</span> ·
-                        <span th:text="|${servicio.etiquetaEstado()}${servicio.simulado ? ' (simulado)' : ''}|">GRÚA ASIGNADA</span>
-                    </p>
+        .rv-grua .tecnico-incidents-heading {
+            background: var(--g-navy);
+            color: white;
+            border-radius: 16px;
+            border-left: 5px solid var(--g-red);
+            padding: 28px 32px;
+            margin: 0;
+            box-shadow: 0 8px 24px #10263b12
+        }
+
+        .rv-grua .tecnico-incidents-heading h2,
+        .rv-grua .tecnico-incidents-heading p,
+        .rv-grua .tecnico-incidents-heading a,
+        .rv-grua .tecnico-incidents-heading span {
+            color: white !important
+        }
+
+        .rv-grua .tecnico-eyebrow {
+            letter-spacing: .08em;
+            font-size: 12px;
+            text-transform: uppercase
+        }
+
+        .rv-grua .tecnico-incidents-heading h2 {
+            font-size: clamp(24px, 3vw, 36px);
+            margin: 10px 0
+        }
+
+        .rv-grua .tecnico-owned-card,
+        .rv-grua .rv-progress,
+        .rv-grua .tecnico-owned-incidents {
+            background: white;
+            border: 1px solid var(--g-line);
+            border-radius: 16px;
+            padding: 24px;
+            margin: 0;
+            box-shadow: 0 4px 16px #10263b08;
+            min-width: 0
+        }
+
+        .rv-grua h3 {
+            color: var(--g-navy);
+            font-size: 18px;
+            margin: 0 0 16px;
+            font-weight: 750
+        }
+
+        .rv-grua h3>i {
+            color: var(--g-red);
+            margin-right: 6px
+        }
+
+        .rv-grua p {
+            line-height: 1.6
+        }
+
+        .rv-grua .alert {
+            border-radius: 10px;
+            margin: 0;
+            padding: 14px 18px
+        }
+
+        .rv-grua .rv-data {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+            gap: 12px;
+            margin: 16px 0
+        }
+
+        .rv-grua .rv-data>div,
+        .rv-grua .campo-dato {
+            background: var(--g-soft);
+            border: 1px solid var(--g-line);
+            border-radius: 10px;
+            padding: 16px;
+            min-width: 0;
+            overflow-wrap: anywhere
+        }
+
+        .rv-grua .rv-data small,
+        .rv-grua .campo-dato small {
+            display: block;
+            color: var(--g-muted);
+            font-weight: 600;
+            margin-bottom: 7px
+        }
+
+        .rv-grua .rv-data strong {
+            display: block;
+            color: var(--g-navy);
+            font-size: 16px
+        }
+
+        .rv-grua .rv-note {
+            background: var(--g-soft);
+            border-radius: 10px;
+            padding: 16px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere
+        }
+
+        .rv-grua .rv-steps {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 10px;
+            list-style: none;
+            padding: 0;
+            margin: 18px 0 0
+        }
+
+        .rv-grua .rv-steps li {
+            border-top: 4px solid #d3dce4;
+            padding-top: 12px;
+            color: var(--g-muted);
+            font-size: 13px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px
+        }
+
+        .rv-grua .rv-steps li.done {
+            border-color: var(--g-red);
+            color: var(--g-navy);
+            font-weight: 700
+        }
+
+        .rv-grua .rv-steps i {
+            font-size: 20px
+        }
+
+        .rv-grua .rv-steps .done i {
+            color: var(--g-red)
+        }
+
+        .rv-grua .tecnico-owned-card form {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 12px;
+            max-width: 760px;
+            margin-top: 16px
+        }
+
+        .rv-grua label {
+            font-weight: 700;
+            color: var(--g-navy);
+            font-size: 14px
+        }
+
+        .rv-grua input:not([type=hidden]),
+        .rv-grua select,
+        .rv-grua textarea {
+            box-sizing: border-box;
+            width: 100%;
+            min-height: 46px;
+            padding: 12px 14px;
+            border: 1px solid #bac9d5;
+            border-radius: 9px;
+            background: white;
+            color: var(--g-navy);
+            font: inherit
+        }
+
+        .rv-grua textarea {
+            min-height: 96px;
+            resize: vertical
+        }
+
+        .rv-grua :is(input, select, textarea, button, a):focus-visible {
+            outline: 3px solid #4386bd;
+            outline-offset: 3px
+        }
+
+        .rv-grua .btn-primary-custom,
+        .rv-grua .btn-secondary-custom {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 44px;
+            padding: 11px 18px;
+            border-radius: 9px;
+            align-self: flex-start;
+            text-decoration: none;
+            white-space: normal
+        }
+
+        .rv-grua .btn-primary-custom {
+            background: var(--g-red);
+            color: white;
+            border: 1px solid var(--g-red)
+        }
+
+        .rv-grua .btn-primary-custom:hover {
+            background: #b91c34
+        }
+
+        .rv-grua .rv-action {
+            border-top: 4px solid var(--g-red)
+        }
+
+        .rv-grua .tecnico-owned-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+            gap: 16px
+        }
+
+        .rv-grua .tecnico-owned-list .tecnico-owned-card {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 20px;
+            background: var(--g-soft)
+        }
+
+        .rv-grua .tecnico-owned-card-top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px
+        }
+
+        .rv-grua .tecnico-owned-state {
+            background: #e1eaf2;
+            color: var(--g-navy);
+            border-radius: 20px;
+            padding: 6px 10px;
+            font-size: 11px;
+            font-weight: 700
+        }
+
+        .rv-grua .tecnico-owned-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            color: var(--g-muted);
+            margin: 0
+        }
+
+        .rv-grua .tecnico-owned-location {
+            overflow-wrap: anywhere
+        }
+
+        .rv-grua .campo-situacion {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+            gap: 12px
+        }
+
+        .rv-grua .campo-vacio {
+            text-align: center;
+            padding: 30px;
+            background: var(--g-soft);
+            border-radius: 12px
+        }
+
+        .rv-grua .campo-vacio>i {
+            display: block;
+            font-size: 32px;
+            color: var(--g-muted);
+            margin-bottom: 10px
+        }
+
+        .rv-grua .campo-acciones {
+            margin-top: auto
+        }
+
+        .rv-grua .rv-first {
+            border-left: 4px solid var(--g-red) !important
+        }
+
+        .rv-grua .rv-count {
+            font-size: 13px;
+            color: var(--g-muted);
+            margin: 0 0 16px
+        }
+
+        .rv-grua .rv-history {
+            min-width: 0
+        }
+
+        .rv-grua .rv-history>section {
+            border: 1px solid var(--g-line);
+            border-radius: 16px;
+            padding: 24px;
+            background: white
+        }
+
+        .rv-grua .rv-summary {
+            border-left: 4px solid var(--g-red);
+            padding: 16px;
+            background: var(--g-soft);
+            border-radius: 10px
+        }
+
+        .rv-grua .rv-summary strong {
+            color: var(--g-navy)
+        }
+
+        @media(max-width:760px) {
+            .rv-grua .rv-steps {
+                grid-template-columns: repeat(3, minmax(0, 1fr))
+            }
+
+            .rv-grua .tecnico-owned-card,
+            .rv-grua .tecnico-owned-incidents,
+            .rv-grua .rv-progress {
+                padding: 16px
+            }
+
+            .rv-grua .tecnico-incidents-heading {
+                padding: 22px
+            }
+
+            .rv-grua .btn-primary-custom,
+            .rv-grua .btn-secondary-custom {
+                width: 100%;
+                box-sizing: border-box
+            }
+
+            .rv-grua .rv-history>section {
+                padding: 16px
+            }
+        }
+    </style>
+    <div class="app-layout">
+        <aside th:replace="~{tecnico/sidebar :: sidebar}"></aside>
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+        <div class="main-content">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button class="menu-button" id="menuButton" type="button" aria-label="Abrir menú"><i
+                            class="bi bi-list"></i></button>
                 </div>
-            </section>
+                <div th:replace="~{fragments/perfil-topbar :: perfil}"></div>
+            </header>
 
-            <div th:if="${mensajeExito}" class="alert alert-success" role="status" th:text="${mensajeExito}"></div>
-            <div th:if="${mensajeError}" class="alert alert-danger" role="alert" th:text="${mensajeError}"></div>
-            <p th:if="${servicio.simulado}"><span class="alert alert-warning">Acción simulada: no se guarda en Oracle</span></p>
+            <main class="page-content tecnico-incidents-page rv-grua">
+                <section class="page-heading tecnico-incidents-heading">
+                    <div>
+                        <p class="tecnico-eyebrow"><a th:href="@{/grua/servicios}"><i class="bi bi-arrow-left"
+                                    aria-hidden="true"></i> Servicios de grúa</a></p>
+                        <h2 th:text="|Incidencia #${incidente.id}|">Incidencia #1</h2>
+                        <p class="tecnico-heading-description">
+                            <span th:text="${incidente.tipoEtiqueta}">Asistencia vial</span> ·
+                            <span th:text="|${servicio.etiquetaEstado()}${servicio.simulado ? ' (simulado)' : ''}|">GRÚA
+                                ASIGNADA</span>
+                        </p>
+                    </div>
+                </section>
 
-            <section class="tecnico-owned-card" aria-labelledby="tituloTraslado">
-                <h3 id="tituloTraslado"><i class="bi bi-signpost-split" aria-hidden="true"></i> Traslado</h3>
-                <p>Recoger en: <strong th:text="${#strings.isEmpty(incidente.ubicacionEtiqueta) ? 'Ubicación no disponible' : incidente.ubicacionEtiqueta}">San José</strong></p>
-                <p>Llevar a: <strong th:text="${taller != null ? taller : 'Taller no indicado'}">Taller</strong></p>
-                <p>Vehículo: <strong th:text="${incidente.placaVehiculo}">ABC123</strong></p>
-                <th:block th:if="${inspeccion != null}">
-                    <p>Hallazgos del inspector:</p>
-                    <p class="inspeccion-hallazgos" th:text="${inspeccion.hallazgos}">Hallazgos</p>
-                </th:block>
-                <p th:text="|En la bolsa desde ${#temporals.format(servicio.solicitud, 'dd/MM/yyyy HH:mm')}|">Solicitud</p>
-                <p th:unless="${servicio.porTomar()}">Tomado por <strong th:text="${servicio.operadorNombre}">Operador</strong>
-                    con la grúa <strong th:text="${servicio.gruaEtiqueta}">GRUA 05</strong>
-                    a las <span th:text="${#temporals.format(servicio.toma, 'HH:mm')}">10:00</span></p>
-            </section>
+                <div th:if="${mensajeExito}" class="alert alert-success" role="status" th:text="${mensajeExito}"></div>
+                <div th:if="${mensajeError}" class="alert alert-danger" role="alert" th:text="${mensajeError}"></div>
+                <p th:if="${servicio.simulado}"><span class="alert alert-warning">Acción simulada: no se guarda en
+                        Oracle</span></p>
 
-            <section th:if="${servicio.porTomar()}" class="tecnico-owned-card" aria-labelledby="tituloTomar">
-                <h3 id="tituloTomar"><i class="bi bi-hand-index" aria-hidden="true"></i> Tomar servicio</h3>
-                <p th:if="${bloqueo != null}" class="alert alert-warning" role="status"><i class="bi bi-lock" aria-hidden="true"></i> <span th:text="${bloqueo}">Bloqueado</span></p>
-                <p th:if="${bloqueo == null and !conTurnos and #lists.isEmpty(gruas)}" class="alert alert-warning" role="status">No hay grúas disponibles en tu taller en este momento.</p>
-                <form th:if="${bloqueo == null and (conTurnos or !#lists.isEmpty(gruas))}" th:action="@{/grua/servicios/{id}/tomar(id=${incidente.id})}" method="post">
-                    <th:block th:unless="${conTurnos}">
-                        <label for="idGrua">Grúa con la que atenderás el servicio</label>
-                        <select id="idGrua" name="idGrua" required>
-                            <option value="" th:selected="${gruaPropuesta == null}">Selecciona una grúa</option>
-                            <option th:each="g : ${gruas}" th:value="${g.id}" th:text="${g.etiqueta}" th:selected="${g.id == gruaPropuesta}">GRUA 05</option>
-                        </select>
-                        <p th:if="${gruaPropuesta != null}" class="tecnico-owned-meta">Se propone la última grúa que usaste; puedes cambiarla.</p>
+                <section class="rv-progress" aria-labelledby="rvSeguimiento">
+                    <h3 id="rvSeguimiento"><i class="bi bi-truck"></i> Seguimiento del traslado</h3>
+                    <ol class="rv-steps">
+                        <li th:classappend="${servicio.solicitud != null} ? 'done' : ''"><i class="bi bi-inbox"
+                                aria-hidden="true"></i><span>Solicitud registrada</span><small
+                                th:text="${servicio.solicitud != null} ? 'Registrado' : 'Pendiente'"></small></li>
+                        <li th:classappend="${servicio.toma != null} ? 'done' : ''"><i class="bi bi-person-check"
+                                aria-hidden="true"></i><span>Operador asignado</span><small
+                                th:text="${servicio.toma != null} ? 'Registrado' : 'Pendiente'"></small></li>
+                        <li th:classappend="${servicio.salida != null} ? 'done' : ''"><i class="bi bi-truck"
+                                aria-hidden="true"></i><span>Salida de grúa</span><small
+                                th:text="${servicio.salida != null} ? 'Registrado' : 'Pendiente'"></small></li>
+                        <li th:classappend="${servicio.llegada != null} ? 'done' : ''"><i class="bi bi-geo-alt"
+                                aria-hidden="true"></i><span>Llegada al sitio</span><small
+                                th:text="${servicio.llegada != null} ? 'Registrado' : 'Pendiente'"></small></li>
+                        <li th:classappend="${servicio.carga != null} ? 'done' : ''"><i class="bi bi-car-front"
+                                aria-hidden="true"></i><span>Vehículo cargado</span><small
+                                th:text="${servicio.carga != null} ? 'Registrado' : 'Pendiente'"></small></li>
+                        <li th:classappend="${servicio.entrega != null} ? 'done' : ''"><i class="bi bi-flag"
+                                aria-hidden="true"></i><span>Entrega al taller</span><small
+                                th:text="${servicio.entrega != null} ? 'Registrado' : 'Pendiente'"></small></li>
+                    </ol>
+                </section>
+                <section class="tecnico-owned-card" aria-labelledby="tituloTraslado">
+                    <h3 id="tituloTraslado"><i class="bi bi-signpost-split" aria-hidden="true"></i> Traslado</h3>
+                    <div class="rv-data">
+                        <div><small><i class="bi bi-geo-alt"></i> Lugar de recogida</small><strong
+                                th:text="${#strings.isEmpty(incidente.ubicacionEtiqueta) ? 'Ubicación no disponible' : incidente.ubicacionEtiqueta}">San
+                                José</strong></div>
+                        <div><small><i class="bi bi-building"></i> Taller de destino</small><strong
+                                th:text="${taller != null ? taller : 'Taller no indicado'}">Taller</strong></div>
+                        <div><small><i class="bi bi-car-front"></i> Vehículo</small><strong
+                                th:text="${incidente.placaVehiculo}">ABC123</strong></div>
+                        <div><small>Solicitud registrada</small><strong
+                                th:text="${#temporals.format(servicio.solicitud, 'dd/MM/yyyy HH:mm')}">Solicitud</strong>
+                        </div>
+                        <div><small>Operador responsable</small><strong
+                                th:text="${servicio.porTomar() ? 'Pendiente de asignación' : servicio.operadorNombre}">Operador</strong>
+                        </div>
+                        <div><small>Unidad asignada</small><strong
+                                th:text="${servicio.porTomar() ? 'Pendiente de asignación' : servicio.gruaEtiqueta}">Grúa</strong>
+                        </div>
+                        <div th:unless="${servicio.porTomar()}"><small>Hora de asignación</small><strong
+                                th:text="${#temporals.format(servicio.toma, 'HH:mm')}">10:00</strong></div>
+                    </div>
+                    <th:block th:if="${inspeccion != null}">
+                        <h3>Diagnóstico y hallazgos</h3>
+                        <p class="rv-note" th:text="${inspeccion.hallazgos}">Hallazgos</p>
                     </th:block>
-                    <button type="submit" class="btn-primary-custom"><i class="bi bi-hand-index" aria-hidden="true"></i> Tomar servicio <span th:replace="~{fragments/simulado :: marcaCorta('grua')}"></span></button>
-                </form>
-            </section>
+                </section>
 
-            <section th:if="${servicio.estado() == 14}" class="tecnico-owned-card" aria-labelledby="tituloSalir">
-                <h3 id="tituloSalir"><i class="bi bi-play-circle" aria-hidden="true"></i> Salir</h3>
-                <p th:text="${conTurnos ? 'Sales con tu grúa del turno: se guardan la fecha y la hora y el incidente pasa a Grúa en camino.' : 'Sales con la grúa ' + servicio.gruaEtiqueta + ': se guardan la fecha, la hora y el odómetro, y el incidente pasa a Grúa en camino.'}">Sales con tu grúa.</p>
-                <form th:action="@{/grua/servicios/{id}/salir(id=${incidente.id})}" method="post">
-                    <th:block th:unless="${conTurnos}">
-                        <label for="kilometrajeSalida">Odómetro de la grúa al salir</label>
-                        <input id="kilometrajeSalida" name="kilometrajeInicial" type="number" min="0" step="1" inputmode="numeric" required>
+                <section th:if="${servicio.porTomar()}" class="tecnico-owned-card rv-action"
+                    aria-labelledby="tituloTomar">
+                    <h3 id="tituloTomar"><i class="bi bi-hand-index" aria-hidden="true"></i> Tomar servicio</h3>
+                    <p th:if="${bloqueo != null}" class="alert alert-warning" role="status"><i class="bi bi-lock"
+                            aria-hidden="true"></i> <span th:text="${bloqueo}">Bloqueado</span></p>
+                    <p th:if="${bloqueo == null and !conTurnos and #lists.isEmpty(gruas)}" class="alert alert-warning"
+                        role="status">No hay grúas disponibles en tu taller en este momento.</p>
+                    <form th:if="${bloqueo == null and (conTurnos or !#lists.isEmpty(gruas))}"
+                        th:action="@{/grua/servicios/{id}/tomar(id=${incidente.id})}" method="post">
+                        <th:block th:unless="${conTurnos}">
+                            <label for="idGrua">Grúa con la que atenderás el servicio</label>
+                            <select id="idGrua" name="idGrua" required>
+                                <option value="" th:selected="${gruaPropuesta == null}">Selecciona una grúa</option>
+                                <option th:each="g : ${gruas}" th:value="${g.id}" th:text="${g.etiqueta}"
+                                    th:selected="${g.id == gruaPropuesta}">GRUA 05</option>
+                            </select>
+                            <p th:if="${gruaPropuesta != null}" class="tecnico-owned-meta">Se propone la última grúa que
+                                usaste; puedes cambiarla.</p>
+                        </th:block>
+                        <button type="submit" class="btn-primary-custom"><i class="bi bi-hand-index"
+                                aria-hidden="true"></i> Tomar servicio <span
+                                th:replace="~{fragments/simulado :: marcaCorta('grua')}"></span></button>
+                    </form>
+                </section>
+
+                <section th:if="${servicio.estado() == 14}" class="tecnico-owned-card rv-action"
+                    aria-labelledby="tituloSalir">
+                    <h3 id="tituloSalir"><i class="bi bi-play-circle" aria-hidden="true"></i> Salir</h3>
+                    <p
+                        th:text="${conTurnos ? 'Sales con tu grúa del turno: se guardan la fecha y la hora y el incidente pasa a Grúa en camino.' : 'Sales con la grúa ' + servicio.gruaEtiqueta + ': se guardan la fecha, la hora y el odómetro, y el incidente pasa a Grúa en camino.'}">
+                        Sales con tu grúa.</p>
+                    <form th:action="@{/grua/servicios/{id}/salir(id=${incidente.id})}" method="post">
+                        <th:block th:unless="${conTurnos}">
+                            <label for="kilometrajeSalida">Odómetro de la grúa al salir</label>
+                            <input id="kilometrajeSalida" name="kilometrajeInicial" type="number" min="0" step="1"
+                                inputmode="numeric" required>
+                        </th:block>
+                        <button type="submit" class="btn-primary-custom"><i class="bi bi-play-fill"
+                                aria-hidden="true"></i> Salir <span
+                                th:replace="~{fragments/simulado :: marcaCorta('grua')}"></span></button>
+                    </form>
+                </section>
+
+                <section th:if="${servicio.salida != null}" class="tecnico-owned-card"
+                    aria-labelledby="tituloRecorrido">
+                    <h3 id="tituloRecorrido"><i class="bi bi-truck-flatbed" aria-hidden="true"></i> Recorrido</h3>
+                    <p>Salida: <span
+                            th:text="${#temporals.format(servicio.salida, 'dd/MM/yyyy · HH:mm:ss')}">10:00</span>
+                        <th:block th:if="${!conTurnos and servicio.kilometrajeInicial != null}">· odómetro <strong
+                                th:text="${#numbers.formatInteger(servicio.kilometrajeInicial, 1, 'POINT')} + ' km'">1.000
+                                km</strong></th:block>
+                    </p>
+                    <p th:if="${servicio.llegada != null}">Llegada al sitio: <span
+                            th:text="${#temporals.format(servicio.llegada, 'dd/MM/yyyy · HH:mm:ss')}">10:30</span></p>
+                    <p th:if="${servicio.carga != null}">Cargado: <span
+                            th:text="${#temporals.format(servicio.carga, 'dd/MM/yyyy · HH:mm:ss')}">10:45</span>
+                        <th:block th:if="${conTurnos}">· odómetro</th:block> <strong th:if="${conTurnos}"
+                            th:text="${#numbers.formatInteger(servicio.kilometrajeInicial, 1, 'POINT')} + ' km'">1.000
+                            km</strong>
+                    </p>
+                    <th:block th:if="${servicio.entrega != null}">
+                        <p>Entregado en el taller: <span
+                                th:text="${#temporals.format(servicio.entrega, 'dd/MM/yyyy · HH:mm:ss')}">11:30</span>
+                            · odómetro <strong
+                                th:text="${#numbers.formatInteger(servicio.kilometrajeFinal, 1, 'POINT')} + ' km'">1.020
+                                km</strong>
+                            · recorrido <strong th:text="${servicio.kmRecorridos} + ' km'">20 km</strong></p>
+                        <p th:if="${servicio.kmAdicionales > 0}">Km adicionales: <strong
+                                th:text="${servicio.kmAdicionales}">10</strong>
+                            (<span
+                                th:text="'₡' + ${#numbers.formatInteger(servicio.montoPendiente, 1, 'POINT')}">₡8.000</span>),
+                            pendiente de aprobación.</p>
+                        <p th:unless="${servicio.kmAdicionales > 0}">Sin kilómetros adicionales: el traslado está dentro
+                            de los incluidos.</p>
                     </th:block>
-                    <button type="submit" class="btn-primary-custom"><i class="bi bi-play-fill" aria-hidden="true"></i> Salir <span th:replace="~{fragments/simulado :: marcaCorta('grua')}"></span></button>
-                </form>
-            </section>
+                </section>
 
-            <section th:if="${servicio.salida != null}" class="tecnico-owned-card" aria-labelledby="tituloRecorrido">
-                <h3 id="tituloRecorrido"><i class="bi bi-truck-flatbed" aria-hidden="true"></i> Recorrido</h3>
-                <p>Salida: <span th:text="${#temporals.format(servicio.salida, 'dd/MM/yyyy · HH:mm:ss')}">10:00</span>
-                    <th:block th:if="${!conTurnos and servicio.kilometrajeInicial != null}">· odómetro <strong th:text="${#numbers.formatInteger(servicio.kilometrajeInicial, 1, 'POINT')} + ' km'">1.000 km</strong></th:block></p>
-                <p th:if="${servicio.llegada != null}">Llegada al sitio: <span th:text="${#temporals.format(servicio.llegada, 'dd/MM/yyyy · HH:mm:ss')}">10:30</span></p>
-                <p th:if="${servicio.carga != null}">Cargado: <span th:text="${#temporals.format(servicio.carga, 'dd/MM/yyyy · HH:mm:ss')}">10:45</span>
-                    <th:block th:if="${conTurnos}">· odómetro</th:block> <strong th:if="${conTurnos}" th:text="${#numbers.formatInteger(servicio.kilometrajeInicial, 1, 'POINT')} + ' km'">1.000 km</strong></p>
-                <th:block th:if="${servicio.entrega != null}">
-                    <p>Entregado en el taller: <span th:text="${#temporals.format(servicio.entrega, 'dd/MM/yyyy · HH:mm:ss')}">11:30</span>
-                        · odómetro <strong th:text="${#numbers.formatInteger(servicio.kilometrajeFinal, 1, 'POINT')} + ' km'">1.020 km</strong>
-                        · recorrido <strong th:text="${servicio.kmRecorridos} + ' km'">20 km</strong></p>
-                    <p th:if="${servicio.kmAdicionales > 0}">Km adicionales: <strong th:text="${servicio.kmAdicionales}">10</strong>
-                        (<span th:text="'₡' + ${#numbers.formatInteger(servicio.montoPendiente, 1, 'POINT')}">₡8.000</span>), pendiente de aprobación.</p>
-                    <p th:unless="${servicio.kmAdicionales > 0}">Sin kilómetros adicionales: el traslado está dentro de los incluidos.</p>
-                </th:block>
-            </section>
+                <section th:if="${servicio.estado() == 15}" class="tecnico-owned-card rv-action"
+                    aria-labelledby="tituloLlegar">
+                    <h3 id="tituloLlegar"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> Llegué al sitio</h3>
+                    <form th:action="@{/grua/servicios/{id}/llegar(id=${incidente.id})}" method="post">
+                        <button type="submit" class="btn-primary-custom"><i class="bi bi-check2-circle"
+                                aria-hidden="true"></i> Llegué <span
+                                th:replace="~{fragments/simulado :: marcaCorta('grua')}"></span></button>
+                    </form>
+                </section>
 
-            <section th:if="${servicio.estado() == 15}" class="tecnico-owned-card" aria-labelledby="tituloLlegar">
-                <h3 id="tituloLlegar"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> Llegué al sitio</h3>
-                <form th:action="@{/grua/servicios/{id}/llegar(id=${incidente.id})}" method="post">
-                    <button type="submit" class="btn-primary-custom"><i class="bi bi-check2-circle" aria-hidden="true"></i> Llegué <span th:replace="~{fragments/simulado :: marcaCorta('grua')}"></span></button>
-                </form>
-            </section>
+                <section th:if="${servicio.estado() == 16}" class="tecnico-owned-card rv-action"
+                    aria-labelledby="tituloCargar">
+                    <h3 id="tituloCargar"><i class="bi bi-box-arrow-in-up" aria-hidden="true"></i> Vehículo cargado</h3>
+                    <form th:action="@{/grua/servicios/{id}/cargar(id=${incidente.id})}" method="post">
+                        <th:block th:if="${conTurnos}">
+                            <label for="kilometrajeInicial">Odómetro de la grúa al cargar</label>
+                            <input id="kilometrajeInicial" name="kilometrajeInicial" type="number" min="0" step="1"
+                                inputmode="numeric" required>
+                        </th:block>
+                        <button type="submit" class="btn-primary-custom"><i class="bi bi-check2-all"
+                                aria-hidden="true"></i> Vehículo cargado <span
+                                th:replace="~{fragments/simulado :: marcaCorta('grua')}"></span></button>
+                    </form>
+                </section>
 
-            <section th:if="${servicio.estado() == 16}" class="tecnico-owned-card" aria-labelledby="tituloCargar">
-                <h3 id="tituloCargar"><i class="bi bi-box-arrow-in-up" aria-hidden="true"></i> Vehículo cargado</h3>
-                <form th:action="@{/grua/servicios/{id}/cargar(id=${incidente.id})}" method="post">
-                    <th:block th:if="${conTurnos}">
-                        <label for="kilometrajeInicial">Odómetro de la grúa al cargar</label>
-                        <input id="kilometrajeInicial" name="kilometrajeInicial" type="number" min="0" step="1" inputmode="numeric" required>
-                    </th:block>
-                    <button type="submit" class="btn-primary-custom"><i class="bi bi-check2-all" aria-hidden="true"></i> Vehículo cargado <span th:replace="~{fragments/simulado :: marcaCorta('grua')}"></span></button>
-                </form>
-            </section>
+                <section th:if="${servicio.estado() == 7}" class="tecnico-owned-card rv-action"
+                    aria-labelledby="tituloEntregar">
+                    <h3 id="tituloEntregar"><i class="bi bi-tools" aria-hidden="true"></i> Entrega en taller</h3>
+                    <p class="rv-summary">Los primeros 10 km están incluidos; el resto se cobra a ₡800/km, pendiente de
+                        aprobación.</p>
+                    <form th:action="@{/grua/servicios/{id}/entregar(id=${incidente.id})}" method="post">
+                        <label for="kilometrajeFinal">Odómetro de la grúa al entregar</label>
+                        <input id="kilometrajeFinal" name="kilometrajeFinal" type="number" step="1" inputmode="numeric"
+                            th:min="${servicio.kilometrajeInicial}" required>
+                        <th:block th:unless="${conTurnos}">
+                            <label for="observaciones">Observaciones (opcional)</label>
+                            <textarea id="observaciones" name="observaciones" rows="2" maxlength="500"></textarea>
+                        </th:block>
+                        <button type="submit" class="btn-primary-custom"><i class="bi bi-flag" aria-hidden="true"></i>
+                            Entregado <span th:replace="~{fragments/simulado :: marcaCorta('grua')}"></span></button>
+                    </form>
+                </section>
 
-            <section th:if="${servicio.estado() == 7}" class="tecnico-owned-card" aria-labelledby="tituloEntregar">
-                <h3 id="tituloEntregar"><i class="bi bi-tools" aria-hidden="true"></i> Entrega en taller</h3>
-                <p>Los primeros 10 km están incluidos; el resto se cobra a ₡800/km, pendiente de aprobación.</p>
-                <form th:action="@{/grua/servicios/{id}/entregar(id=${incidente.id})}" method="post">
-                    <label for="kilometrajeFinal">Odómetro de la grúa al entregar</label>
-                    <input id="kilometrajeFinal" name="kilometrajeFinal" type="number" step="1" inputmode="numeric" th:min="${servicio.kilometrajeInicial}" required>
-                    <th:block th:unless="${conTurnos}">
-                        <label for="observaciones">Observaciones (opcional)</label>
-                        <textarea id="observaciones" name="observaciones" rows="2" maxlength="500"></textarea>
-                    </th:block>
-                    <button type="submit" class="btn-primary-custom"><i class="bi bi-flag" aria-hidden="true"></i> Entregado <span th:replace="~{fragments/simulado :: marcaCorta('grua')}"></span></button>
-                </form>
-            </section>
-
-            <th:block th:replace="~{fragments/eventos-incidente :: eventos(${eventos})}"></th:block>
-        </main>
+                <div class="rv-history">
+                    <th:block th:replace="~{fragments/eventos-incidente :: eventos(${eventos})}"></th:block>
+                </div>
+            </main>
+        </div>
     </div>
-</div>
-<script th:src="@{/js/sidebar.js}"></script>
+    <script th:src="@{/js/sidebar.js}"></script>
 </body>
+
 </html>

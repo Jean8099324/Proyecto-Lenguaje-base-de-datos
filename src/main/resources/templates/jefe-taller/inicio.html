@@ -3,7 +3,7 @@
 
 <head th:replace="~{fragments/head :: head('Jefe de taller', true)}"></head>
 
-<body class="cliente-inicio">
+<body class="cliente-inicio taller-page">
     <div class="app-layout">
         <aside th:replace="~{jefe-taller/sidebar :: sidebar}"></aside>
         <div class="sidebar-overlay" id="sidebarOverlay"></div>
@@ -33,8 +33,9 @@
                 </div>
             </header>
             <main class="dashboard-content">
-                <section class="welcome-section">
+                <section class="welcome-section taller-hero">
                     <div>
+                        <small>GESTIÓN DE TALLERES</small>
                         <h2>Hola, <span th:text="${nombreJefe}">Responsable</span></h2>
                         <p>Gestiona la atención de los vehículos de tu sucursal.</p>
                     </div>
@@ -46,7 +47,7 @@
                 <div class="alert alert-danger" role="alert" th:if="${mensajeError != null}">
                     <i class="bi bi-exclamation-triangle"></i> <span th:text="${mensajeError}"></span>
                 </div>
-                <section class="dashboard-card portal-section" id="resumen">
+                <section class="dashboard-card portal-section taller-panel" id="resumen">
                     <div class="card-header-custom">
                         <div>
                             <h3><i class="bi bi-building"></i> <span th:text="${nombreTaller}">Sucursal</span></h3>
@@ -114,16 +115,18 @@
                         </a>
                     </div>
                 </section>
-                <section class="dashboard-card portal-section" id="en-camino">
+                <section class="dashboard-card portal-section taller-panel" id="en-camino">
                     <div class="card-header-custom">
                         <div>
                             <h3><i class="bi bi-truck"></i> Vehículos pendientes de llegada</h3>
-                            <p>Vehículos asignados antes de su llegada.</p>
+                            <p>Seguimiento de traslados y confirmación de recepción física.</p>
                         </div>
                         <strong th:text="${totalEnCamino}">0</strong>
                     </div>
-                    <p class="text-secondary" th:if="${#lists.isEmpty(vehiculosEnCamino)}">No hay incidentes en esta
-                        etapa.</p>
+                    <div class="taller-empty" th:if="${#lists.isEmpty(vehiculosEnCamino)}"><i class="bi bi-inbox"></i>
+                        <p>No hay incidentes en esta
+                            etapa.</p>
+                    </div>
                     <div class="table-responsive" th:unless="${#lists.isEmpty(vehiculosEnCamino)}">
                         <table>
                             <thead>
@@ -139,11 +142,11 @@
                             </thead>
                             <tbody>
                                 <tr th:each="i : ${vehiculosEnCamino}">
-                                    <td th:text="${i.idIncidente()}"></td>
+                                    <td class="taller-id" th:text="${i.idIncidente()}"></td>
                                     <td><strong th:text="${i.placa()}"></strong></td>
                                     <td th:text="${i.fechaReporte()}"></td>
                                     <td th:text="${i.horaReporte()}"></td>
-                                    <td th:text="${i.nombreEstado()}"></td>
+                                    <td><span class="taller-status" th:text="${i.nombreEstado()}"></span></td>
                                     <td
                                         th:text="${i.detallesIncidente() == null ? 'Sin detalle' : i.detallesIncidente()}">
                                     </td>
@@ -152,7 +155,7 @@
                                             th:action="@{/jefe-taller/incidentes/{idIncidente}/recibir(idIncidente=${i.idIncidente()})}"
                                             method="post">
                                             <button class="btn-primary-custom" type="submit">
-                                                <i class="bi bi-truck"></i> Recibir vehículo
+                                                <i class="bi bi-car-front"></i> Recibir vehículo
                                             </button>
                                         </form>
                                         <button th:unless="${i.idEstado() == 7 or i.idEstado() == 17}"
@@ -165,7 +168,7 @@
                         </table>
                     </div>
                 </section>
-                <section class="dashboard-card portal-section" id="recepcion">
+                <section class="dashboard-card portal-section taller-panel" id="recepcion">
                     <div class="card-header-custom">
                         <div>
                             <h3><i class="bi bi-car-front"></i> Recepción de vehículos</h3>
@@ -173,8 +176,10 @@
                         </div>
                         <strong th:text="${totalRecibidos}">0</strong>
                     </div>
-                    <p class="text-secondary" th:if="${#lists.isEmpty(vehiculosRecibidos)}">No hay incidentes en esta
-                        etapa.</p>
+                    <div class="taller-empty" th:if="${#lists.isEmpty(vehiculosRecibidos)}"><i class="bi bi-inbox"></i>
+                        <p>No hay incidentes en esta
+                            etapa.</p>
+                    </div>
                     <div class="table-responsive" th:unless="${#lists.isEmpty(vehiculosRecibidos)}">
                         <table>
                             <thead>
@@ -190,11 +195,11 @@
                             </thead>
                             <tbody>
                                 <tr th:each="i : ${vehiculosRecibidos}">
-                                    <td th:text="${i.idIncidente()}"></td>
+                                    <td class="taller-id" th:text="${i.idIncidente()}"></td>
                                     <td><strong th:text="${i.placa()}"></strong></td>
                                     <td th:text="${i.fechaReporte()}"></td>
                                     <td th:text="${i.horaReporte()}"></td>
-                                    <td th:text="${i.nombreEstado()}"></td>
+                                    <td><span class="taller-status" th:text="${i.nombreEstado()}"></span></td>
                                     <td
                                         th:text="${i.detallesIncidente() == null ? 'Sin detalle' : i.detallesIncidente()}">
                                     </td>
@@ -216,7 +221,7 @@
                         </table>
                     </div>
                 </section>
-                <section class="dashboard-card portal-section" id="diagnosticos">
+                <section class="dashboard-card portal-section taller-panel" id="diagnosticos">
                     <div class="card-header-custom">
                         <div>
                             <h3><i class="bi bi-clipboard-check"></i> Diagnósticos</h3>
@@ -224,8 +229,10 @@
                         </div>
                         <strong th:text="${totalDiagnosticos}">0</strong>
                     </div>
-                    <p class="text-secondary" th:if="${#lists.isEmpty(diagnosticos)}">No hay incidentes en esta etapa.
-                    </p>
+                    <div class="taller-empty" th:if="${#lists.isEmpty(diagnosticos)}"><i class="bi bi-inbox"></i>
+                        <p>No hay incidentes en esta etapa.
+                        </p>
+                    </div>
                     <div class="table-responsive" th:unless="${#lists.isEmpty(diagnosticos)}">
                         <table>
                             <thead>
@@ -241,11 +248,11 @@
                             </thead>
                             <tbody>
                                 <tr th:each="i : ${diagnosticos}">
-                                    <td th:text="${i.idIncidente()}"></td>
+                                    <td class="taller-id" th:text="${i.idIncidente()}"></td>
                                     <td><strong th:text="${i.placa()}"></strong></td>
                                     <td th:text="${i.fechaReporte()}"></td>
                                     <td th:text="${i.horaReporte()}"></td>
-                                    <td th:text="${i.nombreEstado()}"></td>
+                                    <td><span class="taller-status" th:text="${i.nombreEstado()}"></span></td>
                                     <td
                                         th:text="${i.detallesIncidente() == null ? 'Sin detalle' : i.detallesIncidente()}">
                                     </td>
@@ -257,7 +264,7 @@
                         </table>
                     </div>
                 </section>
-                <section class="dashboard-card portal-section" id="proformas">
+                <section class="dashboard-card portal-section taller-panel" id="proformas">
                     <div class="card-header-custom">
                         <div>
                             <h3><i class="bi bi-file-earmark-text"></i> Proformas</h3>
@@ -265,8 +272,10 @@
                         </div>
                         <strong th:text="${#lists.size(documentosTaller)}">0</strong>
                     </div>
-                    <p class="text-secondary" th:if="${#lists.isEmpty(documentosTaller)}">No hay proformas registradas.
-                    </p>
+                    <div class="taller-empty" th:if="${#lists.isEmpty(documentosTaller)}"><i class="bi bi-inbox"></i>
+                        <p>No hay proformas registradas.
+                        </p>
+                    </div>
                     <div class="table-responsive" th:unless="${#lists.isEmpty(documentosTaller)}">
                         <table>
                             <thead>
@@ -287,7 +296,7 @@
                                     <td>₡<span
                                             th:text="${#numbers.formatDecimal(p['TOTAL_CON_IVA'],1,'POINT',2,'COMMA')}"></span>
                                     </td>
-                                    <td th:text="${p['ESTADO_PROFORMA']}"></td>
+                                    <td><span class="taller-status" th:text="${p['ESTADO_PROFORMA']}"></span></td>
                                     <td>
                                         <a class="btn-primary-custom" target="_blank" rel="noopener"
                                             th:href="@{/jefe-taller/proformas/{id}/pdf(id=${p['ID_PROFORMA']})}"><i
@@ -309,7 +318,7 @@
                     </div>
                     <p class="text-secondary">El cliente consulta sus proformas desde su propio portal.</p>
                 </section>
-                <section class="dashboard-card portal-section" id="reparaciones">
+                <section class="dashboard-card portal-section taller-panel" id="reparaciones">
                     <div class="card-header-custom">
                         <div>
                             <h3><i class="bi bi-wrench"></i> Reparaciones</h3>
@@ -317,8 +326,10 @@
                         </div>
                         <strong th:text="${totalReparaciones}">0</strong>
                     </div>
-                    <p class="text-secondary" th:if="${#lists.isEmpty(reparaciones)}">No hay incidentes en esta etapa.
-                    </p>
+                    <div class="taller-empty" th:if="${#lists.isEmpty(reparaciones)}"><i class="bi bi-inbox"></i>
+                        <p>No hay incidentes en esta etapa.
+                        </p>
+                    </div>
                     <div class="table-responsive" th:unless="${#lists.isEmpty(reparaciones)}">
                         <table>
                             <thead>
@@ -334,11 +345,11 @@
                             </thead>
                             <tbody>
                                 <tr th:each="i : ${reparaciones}">
-                                    <td th:text="${i.idIncidente()}"></td>
+                                    <td class="taller-id" th:text="${i.idIncidente()}"></td>
                                     <td><strong th:text="${i.placa()}"></strong></td>
                                     <td th:text="${i.fechaReporte()}"></td>
                                     <td th:text="${i.horaReporte()}"></td>
-                                    <td th:text="${i.nombreEstado()}"></td>
+                                    <td><span class="taller-status" th:text="${i.nombreEstado()}"></span></td>
                                     <td
                                         th:text="${i.detallesIncidente() == null ? 'Sin detalle' : i.detallesIncidente()}">
                                     </td>
@@ -354,7 +365,7 @@
                         </table>
                     </div>
                 </section>
-                <section class="dashboard-card portal-section" id="entregas">
+                <section class="dashboard-card portal-section taller-panel" id="entregas">
                     <div class="card-header-custom">
                         <div>
                             <h3><i class="bi bi-check-circle"></i> Vehículos listos</h3>
@@ -362,8 +373,10 @@
                         </div>
                         <strong th:text="${totalListos}">0</strong>
                     </div>
-                    <p class="text-secondary" th:if="${#lists.isEmpty(vehiculosListos)}">No hay incidentes en esta
-                        etapa.</p>
+                    <div class="taller-empty" th:if="${#lists.isEmpty(vehiculosListos)}"><i class="bi bi-inbox"></i>
+                        <p>No hay incidentes en esta
+                            etapa.</p>
+                    </div>
                     <div class="table-responsive" th:unless="${#lists.isEmpty(vehiculosListos)}">
                         <table>
                             <thead>
@@ -379,11 +392,11 @@
                             </thead>
                             <tbody>
                                 <tr th:each="i : ${vehiculosListos}">
-                                    <td th:text="${i.idIncidente()}"></td>
+                                    <td class="taller-id" th:text="${i.idIncidente()}"></td>
                                     <td><strong th:text="${i.placa()}"></strong></td>
                                     <td th:text="${i.fechaReporte()}"></td>
                                     <td th:text="${i.horaReporte()}"></td>
-                                    <td th:text="${i.nombreEstado()}"></td>
+                                    <td><span class="taller-status" th:text="${i.nombreEstado()}"></span></td>
                                     <td
                                         th:text="${i.detallesIncidente() == null ? 'Sin detalle' : i.detallesIncidente()}">
                                     </td>
@@ -403,15 +416,18 @@
                         </table>
                     </div>
                 </section>
-                <section class="dashboard-card portal-section" id="historial">
+                <section class="dashboard-card portal-section taller-panel" id="historial">
                     <div class="card-header-custom">
                         <div>
                             <h3><i class="bi bi-clock-history"></i> Historial de reparaciones</h3>
                             <p>Vehículos entregados. Solo consulta técnica.</p>
                         </div><strong th:text="${totalHistorial}">0</strong>
                     </div>
-                    <p class="text-secondary" th:if="${#lists.isEmpty(historialReparaciones)}">No hay reparaciones
-                        entregadas.</p>
+                    <div class="taller-empty" th:if="${#lists.isEmpty(historialReparaciones)}"><i
+                            class="bi bi-inbox"></i>
+                        <p>No hay reparaciones
+                            entregadas.</p>
+                    </div>
                     <div class="table-responsive" th:unless="${#lists.isEmpty(historialReparaciones)}">
                         <table>
                             <thead>
@@ -491,121 +507,7 @@
             </div>
         </div>
     </dialog>
-    <style>
-        .rv-reparacion-dialog {
-            width: min(680px, 92vw);
-            max-height: 88vh;
-            margin: auto;
-            padding: 0;
-            border: 0;
-            border-radius: 16px;
-            background: #fff;
-            color: #15354c;
-            text-align: left;
-            box-shadow: 0 20px 70px #0004;
-            overflow: auto;
-        }
 
-        .rv-reparacion-dialog::backdrop {
-            background: #0a1b2caa;
-        }
-
-        .rv-reparacion-cabecera {
-            background: #123954;
-            color: white;
-            padding: 24px;
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            gap: 16px;
-        }
-
-        .rv-reparacion-cabecera h2 {
-            margin: 6px 0;
-            font-size: 24px;
-            color: white;
-        }
-
-        .rv-reparacion-cabecera p {
-            margin: 0;
-            color: white;
-        }
-
-        .rv-reparacion-cerrar {
-            border: 1px solid #ffffff66;
-            background: transparent;
-            color: white;
-            border-radius: 8px;
-            font-size: 24px;
-            width: 36px;
-            height: 36px;
-            cursor: pointer;
-        }
-
-        .rv-reparacion-contenido {
-            padding: 24px;
-            display: grid;
-            gap: 16px;
-        }
-
-        .rv-reparacion-contenido h3 {
-            margin: 0;
-            font-size: 17px;
-        }
-
-        .rv-reparacion-fechas {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-            gap: 12px;
-        }
-
-        .rv-reparacion-fechas div,
-        .rv-reparacion-item,
-        .rv-reparacion-final {
-            padding: 16px;
-            border: 1px solid #dce4ea;
-            border-radius: 10px;
-            background: #f5f8fa;
-        }
-
-        .rv-reparacion-fechas small,
-        .rv-reparacion-fechas strong {
-            display: block;
-        }
-
-        .rv-reparacion-fechas strong {
-            margin-top: 6px;
-        }
-
-        .rv-reparacion-item p,
-        .rv-reparacion-final p {
-            margin: 8px 0;
-        }
-
-        .rv-reparacion-dialog form {
-            display: grid;
-            gap: 12px;
-            justify-items: start;
-            margin-top: 12px;
-        }
-
-        .rv-reparacion-dialog label {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            cursor: pointer;
-        }
-
-        .rv-reparacion-dialog input[type=checkbox] {
-            width: 17px;
-            height: 17px;
-            flex-shrink: 0;
-        }
-
-        .rv-reparacion-ok {
-            color: #18734c;
-        }
-    </style>
     <script th:src="@{/js/sidebar.js}"></script>
 </body>
 

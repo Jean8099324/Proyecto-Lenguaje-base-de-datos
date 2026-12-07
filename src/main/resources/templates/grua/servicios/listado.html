@@ -4,6 +4,345 @@
 <head th:replace="~{fragments/head :: head('Servicios de grúa', true)}"></head>
 
 <body>
+    <style>
+        .rv-grua {
+            --g-navy: #10263b;
+            --g-red: #df233f;
+            --g-muted: #52677a;
+            --g-line: #dbe4eb;
+            --g-soft: #f2f6f9;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            min-width: 0
+        }
+
+        .rv-grua .tecnico-incidents-heading {
+            background: var(--g-navy);
+            color: white;
+            border-radius: 16px;
+            border-left: 5px solid var(--g-red);
+            padding: 28px 32px;
+            margin: 0;
+            box-shadow: 0 8px 24px #10263b12
+        }
+
+        .rv-grua .tecnico-incidents-heading h2,
+        .rv-grua .tecnico-incidents-heading p,
+        .rv-grua .tecnico-incidents-heading a,
+        .rv-grua .tecnico-incidents-heading span {
+            color: white !important
+        }
+
+        .rv-grua .tecnico-eyebrow {
+            letter-spacing: .08em;
+            font-size: 12px;
+            text-transform: uppercase
+        }
+
+        .rv-grua .tecnico-incidents-heading h2 {
+            font-size: clamp(24px, 3vw, 36px);
+            margin: 10px 0
+        }
+
+        .rv-grua .tecnico-owned-card,
+        .rv-grua .rv-progress,
+        .rv-grua .tecnico-owned-incidents {
+            background: white;
+            border: 1px solid var(--g-line);
+            border-radius: 16px;
+            padding: 24px;
+            margin: 0;
+            box-shadow: 0 4px 16px #10263b08;
+            min-width: 0
+        }
+
+        .rv-grua h3 {
+            color: var(--g-navy);
+            font-size: 18px;
+            margin: 0 0 16px;
+            font-weight: 750
+        }
+
+        .rv-grua h3>i {
+            color: var(--g-red);
+            margin-right: 6px
+        }
+
+        .rv-grua p {
+            line-height: 1.6
+        }
+
+        .rv-grua .alert {
+            border-radius: 10px;
+            margin: 0;
+            padding: 14px 18px
+        }
+
+        .rv-grua .rv-data {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+            gap: 12px;
+            margin: 16px 0
+        }
+
+        .rv-grua .rv-data>div,
+        .rv-grua .campo-dato {
+            background: var(--g-soft);
+            border: 1px solid var(--g-line);
+            border-radius: 10px;
+            padding: 16px;
+            min-width: 0;
+            overflow-wrap: anywhere
+        }
+
+        .rv-grua .rv-data small,
+        .rv-grua .campo-dato small {
+            display: block;
+            color: var(--g-muted);
+            font-weight: 600;
+            margin-bottom: 7px
+        }
+
+        .rv-grua .rv-data strong {
+            display: block;
+            color: var(--g-navy);
+            font-size: 16px
+        }
+
+        .rv-grua .rv-note {
+            background: var(--g-soft);
+            border-radius: 10px;
+            padding: 16px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere
+        }
+
+        .rv-grua .rv-steps {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 10px;
+            list-style: none;
+            padding: 0;
+            margin: 18px 0 0
+        }
+
+        .rv-grua .rv-steps li {
+            border-top: 4px solid #d3dce4;
+            padding-top: 12px;
+            color: var(--g-muted);
+            font-size: 13px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px
+        }
+
+        .rv-grua .rv-steps li.done {
+            border-color: var(--g-red);
+            color: var(--g-navy);
+            font-weight: 700
+        }
+
+        .rv-grua .rv-steps i {
+            font-size: 20px
+        }
+
+        .rv-grua .rv-steps .done i {
+            color: var(--g-red)
+        }
+
+        .rv-grua .tecnico-owned-card form {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 12px;
+            max-width: 760px;
+            margin-top: 16px
+        }
+
+        .rv-grua label {
+            font-weight: 700;
+            color: var(--g-navy);
+            font-size: 14px
+        }
+
+        .rv-grua input:not([type=hidden]),
+        .rv-grua select,
+        .rv-grua textarea {
+            box-sizing: border-box;
+            width: 100%;
+            min-height: 46px;
+            padding: 12px 14px;
+            border: 1px solid #bac9d5;
+            border-radius: 9px;
+            background: white;
+            color: var(--g-navy);
+            font: inherit
+        }
+
+        .rv-grua textarea {
+            min-height: 96px;
+            resize: vertical
+        }
+
+        .rv-grua :is(input, select, textarea, button, a):focus-visible {
+            outline: 3px solid #4386bd;
+            outline-offset: 3px
+        }
+
+        .rv-grua .btn-primary-custom,
+        .rv-grua .btn-secondary-custom {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 44px;
+            padding: 11px 18px;
+            border-radius: 9px;
+            align-self: flex-start;
+            text-decoration: none;
+            white-space: normal
+        }
+
+        .rv-grua .btn-primary-custom {
+            background: var(--g-red);
+            color: white;
+            border: 1px solid var(--g-red)
+        }
+
+        .rv-grua .btn-primary-custom:hover {
+            background: #b91c34
+        }
+
+        .rv-grua .rv-action {
+            border-top: 4px solid var(--g-red)
+        }
+
+        .rv-grua .tecnico-owned-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+            gap: 16px
+        }
+
+        .rv-grua .tecnico-owned-list .tecnico-owned-card {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 20px;
+            background: var(--g-soft)
+        }
+
+        .rv-grua .tecnico-owned-card-top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px
+        }
+
+        .rv-grua .tecnico-owned-state {
+            background: #e1eaf2;
+            color: var(--g-navy);
+            border-radius: 20px;
+            padding: 6px 10px;
+            font-size: 11px;
+            font-weight: 700
+        }
+
+        .rv-grua .tecnico-owned-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            color: var(--g-muted);
+            margin: 0
+        }
+
+        .rv-grua .tecnico-owned-location {
+            overflow-wrap: anywhere
+        }
+
+        .rv-grua .campo-situacion {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+            gap: 12px
+        }
+
+        .rv-grua .campo-vacio {
+            text-align: center;
+            padding: 30px;
+            background: var(--g-soft);
+            border-radius: 12px
+        }
+
+        .rv-grua .campo-vacio>i {
+            display: block;
+            font-size: 32px;
+            color: var(--g-muted);
+            margin-bottom: 10px
+        }
+
+        .rv-grua .campo-acciones {
+            margin-top: auto
+        }
+
+        .rv-grua .rv-first {
+            border-left: 4px solid var(--g-red) !important
+        }
+
+        .rv-grua .rv-count {
+            font-size: 13px;
+            color: var(--g-muted);
+            margin: 0 0 16px
+        }
+
+        .rv-grua .rv-history {
+            min-width: 0
+        }
+
+        .rv-grua .rv-history>section {
+            border: 1px solid var(--g-line);
+            border-radius: 16px;
+            padding: 24px;
+            background: white
+        }
+
+        .rv-grua .rv-summary {
+            border-left: 4px solid var(--g-red);
+            padding: 16px;
+            background: var(--g-soft);
+            border-radius: 10px
+        }
+
+        .rv-grua .rv-summary strong {
+            color: var(--g-navy)
+        }
+
+        @media(max-width:760px) {
+            .rv-grua .rv-steps {
+                grid-template-columns: repeat(3, minmax(0, 1fr))
+            }
+
+            .rv-grua .tecnico-owned-card,
+            .rv-grua .tecnico-owned-incidents,
+            .rv-grua .rv-progress {
+                padding: 16px
+            }
+
+            .rv-grua .tecnico-incidents-heading {
+                padding: 22px
+            }
+
+            .rv-grua .btn-primary-custom,
+            .rv-grua .btn-secondary-custom {
+                width: 100%;
+                box-sizing: border-box
+            }
+
+            .rv-grua .rv-history>section {
+                padding: 16px
+            }
+        }
+    </style>
     <div class="app-layout">
         <aside th:replace="~{tecnico/sidebar :: sidebar}"></aside>
         <div class="sidebar-overlay" id="sidebarOverlay"></div>
@@ -16,7 +355,7 @@
                 <div th:replace="~{fragments/perfil-topbar :: perfil}"></div>
             </header>
 
-            <main class="page-content tecnico-incidents-page campo-listado">
+            <main class="page-content tecnico-incidents-page rv-grua campo-listado">
                 <section class="page-heading tecnico-incidents-heading">
                     <div>
                         <p class="tecnico-eyebrow"><i class="bi bi-truck-flatbed" aria-hidden="true"></i> Portal del
@@ -120,6 +459,8 @@
                 <section class="tecnico-owned-incidents" aria-labelledby="tituloBolsa">
                     <h3 id="tituloBolsa"><i class="bi bi-inbox" aria-hidden="true"></i> Bolsa de servicios por tomar
                     </h3>
+                    <p class="rv-count" th:text="|Solicitudes pendientes: ${#lists.size(bolsa)}|">Solicitudes pendientes
+                    </p>
                     <p class="tecnico-heading-description">Casos de tu taller. Primero que llega, primero que sale: se
                         toma siempre el primero.</p>
                     <div th:if="${#lists.isEmpty(bolsa)}" class="campo-vacio"><i class="bi bi-inbox"
@@ -129,7 +470,7 @@
                     </div>
                     <div class="tecnico-owned-list" th:unless="${#lists.isEmpty(bolsa)}">
                         <th:block th:each="fila, n : ${bolsa}">
-                            <article class="tecnico-owned-card">
+                            <article class="tecnico-owned-card" th:classappend="${n.first} ? 'rv-first' : ''">
                                 <div class="tecnico-owned-card-top">
                                     <span class="tecnico-owned-type"><strong th:text="|${n.count}.|">1.</strong> <span
                                             th:text="${fila.incidente?.tipoEtiqueta}">Asistencia vial</span></span>

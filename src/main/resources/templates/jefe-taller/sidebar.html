@@ -12,22 +12,23 @@
             </a><button class="close-sidebar" id="closeSidebar" type="button" aria-label="Cerrar menú"><i
                     class="bi bi-x-lg"></i></button></div>
         <nav class="sidebar-nav" aria-label="Menú del jefe de taller">
-            <div class="nav-section"><a class="nav-link active" th:href="@{/jefe-taller/inicio}" aria-current="page"><i
+            <div class="nav-section"><a class="nav-link active" data-taller-nav="resumen"
+                    th:href="@{/jefe-taller/inicio}" aria-current="page"><i
                         class="bi bi-grid-1x2-fill"></i><span>Inicio</span></a></div>
             <div class="nav-section">
-                <a class="nav-link" th:href="@{/jefe-taller/inicio#en-camino}"><i
+                <a class="nav-link" data-taller-nav="en-camino" th:href="@{/jefe-taller/inicio#en-camino}"><i
                         class="bi bi-truck"></i><span>Vehículos en camino</span></a>
-                <a class="nav-link" th:href="@{/jefe-taller/inicio#recepcion}"><i
+                <a class="nav-link" data-taller-nav="recepcion" th:href="@{/jefe-taller/inicio#recepcion}"><i
                         class="bi bi-car-front"></i><span>Recepción de vehículos</span></a>
-                <a class="nav-link" th:href="@{/jefe-taller/inicio#diagnosticos}"><i
+                <a class="nav-link" data-taller-nav="diagnosticos" th:href="@{/jefe-taller/inicio#diagnosticos}"><i
                         class="bi bi-clipboard-check"></i><span>Diagnósticos</span></a>
-                <a class="nav-link" th:href="@{/jefe-taller/inicio#proformas}"><i
+                <a class="nav-link" data-taller-nav="proformas" th:href="@{/jefe-taller/inicio#proformas}"><i
                         class="bi bi-file-earmark-text"></i><span>Proformas</span></a>
-                <a class="nav-link" th:href="@{/jefe-taller/inicio#reparaciones}"><i
+                <a class="nav-link" data-taller-nav="reparaciones" th:href="@{/jefe-taller/inicio#reparaciones}"><i
                         class="bi bi-wrench"></i><span>Reparaciones</span></a>
-                <a class="nav-link" th:href="@{/jefe-taller/inicio#entregas}"><i
+                <a class="nav-link" data-taller-nav="entregas" th:href="@{/jefe-taller/inicio#entregas}"><i
                         class="bi bi-check-circle"></i><span>Vehículos listos</span></a>
-                <a class="nav-link" th:href="@{/jefe-taller/inicio#historial}"><i
+                <a class="nav-link" data-taller-nav="historial" th:href="@{/jefe-taller/inicio#historial}"><i
                         class="bi bi-clock-history"></i><span>Historial de reparaciones</span></a>
             </div>
             <div class="nav-section">
@@ -44,6 +45,7 @@
             <script defer th:src="@{/js/deployment-version.js}"></script>
         </div>
         <script defer th:src="@{/js/certificate-expiry-alert.js}"></script>
+        <script defer th:src="@{/js/taller-navegacion.js}"></script>
     </aside>
 </body>
 
